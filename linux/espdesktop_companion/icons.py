@@ -4,8 +4,8 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
-from PyQt6.QtCore import QRectF, QSize, Qt
-from PyQt6.QtGui import QColor, QFont, QIcon, QImage, QPainter, QPixmap
+from PyQt6.QtCore import QPointF, QRectF, QSize, Qt
+from PyQt6.QtGui import QColor, QFont, QIcon, QImage, QPainter, QPixmap, QPolygonF
 
 from .catalogue import DesktopApp
 
@@ -83,7 +83,55 @@ def app_icon_rgb565a8(app: DesktopApp, side: int) -> bytes | None:
     image = QImage(side, side, QImage.Format.Format_ARGB32_Premultiplied)
     image.fill(Qt.GlobalColor.transparent)
     _draw_icon(image, pixmap)
+    return _rgb565a8(image)
 
+
+# White on this blue reads 5.8:1, and the tile stands out on dark and light cards.
+_MEDIA_TILE = QColor(0x15, 0x65, 0xC0)
+
+
+def media_icon_rgb565a8(kind: str | None, side: int) -> bytes | None:
+    """A white transport glyph ("play-pause", "next", "previous") on a blue tile.
+
+    Drawn here rather than taken from the icon theme: single-colour theme icons
+    come out in the theme's dark text colour, invisible on the display's dark cards.
+    """
+    if side < 16 or side > 512 or kind not in ("play-pause", "next", "previous"):
+        return None
+    image = QImage(side, side, QImage.Format.Format_ARGB32_Premultiplied)
+    image.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(image)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(_MEDIA_TILE)
+    radius = side * 0.18
+    painter.drawRoundedRect(QRectF(2, 2, side - 4, side - 4), radius, radius)
+    painter.setBrush(QColor(255, 255, 255))
+    top, bottom, middle = side * 0.32, side * 0.68, side * 0.5
+
+    def triangle(left: float, right: float, pointing_right: bool = True) -> None:
+        tip, base = (right, left) if pointing_right else (left, right)
+        painter.drawPolygon(QPolygonF([QPointF(base, top), QPointF(tip, middle), QPointF(base, bottom)]))
+
+    def bar(left: float, width: float) -> None:
+        painter.drawRect(QRectF(left, top, width, bottom - top))
+
+    if kind == "play-pause":
+        triangle(side * 0.22, side * 0.50)
+        bar(side * 0.56, side * 0.08)
+        bar(side * 0.70, side * 0.08)
+    elif kind == "next":
+        triangle(side * 0.28, side * 0.62)
+        bar(side * 0.64, side * 0.08)
+    else:
+        bar(side * 0.28, side * 0.08)
+        triangle(side * 0.38, side * 0.72, pointing_right=False)
+    painter.end()
+    return _rgb565a8(image)
+
+
+def _rgb565a8(image: QImage) -> bytes:
+    side = image.width()
     result = bytearray(side * side * 3)
     alpha_offset = side * side * 2
     for y in range(side):

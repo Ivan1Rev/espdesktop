@@ -5,9 +5,11 @@ import configparser
 import hashlib
 import os
 import re
+import secrets
 import shlex
 import shutil
 import subprocess
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -38,6 +40,42 @@ class DesktopApp:
                 return None
             argv = [terminal, "-e", *argv]
         return argv
+
+
+_scope_lock = threading.Lock()
+_scope_supported: bool | None = None
+
+
+def _scope_runner() -> str | None:
+    """systemd-run when the user's systemd can start transient scopes (checked once)."""
+    global _scope_supported
+    runner = shutil.which("systemd-run")
+    if runner is None:
+        return None
+    with _scope_lock:
+        if _scope_supported is None:
+            try:
+                probe = subprocess.run([runner, "--user", "--scope", "--quiet", "--collect", "--", "true"],
+                                       capture_output=True, timeout=5.0, check=False)
+                _scope_supported = probe.returncode == 0
+            except (OSError, subprocess.SubprocessError):
+                _scope_supported = False
+        return runner if _scope_supported else None
+
+
+def detached_argv(argv: list[str], name: str) -> list[str]:
+    """Wrap ``argv`` so the program runs in its own transient systemd scope when possible.
+
+    The companion usually runs as a systemd user service. A plain child, even
+    in a new session, stays in the service's cgroup, so stopping or restarting
+    the companion would also kill every app the display launched.
+    """
+    runner = _scope_runner()
+    if runner is None:
+        return list(argv)
+    stem = re.sub(r"[^A-Za-z0-9:_.-]", "_", name)[:64] or "app"
+    unit = f"app-espdesktop-{stem}-{secrets.token_hex(4)}.scope"
+    return [runner, "--user", "--scope", "--quiet", "--collect", f"--unit={unit}", "--", *argv]
 
 
 def application_directories() -> list[Path]:
@@ -218,9 +256,10 @@ class Catalogue:
         argv = app.launch_argv()
         if argv is None:
             return False
+        stem = app.desktop_id[:-8] if app.desktop_id.endswith(".desktop") else app.desktop_id
         try:
             subprocess.Popen(
-                argv,
+                detached_argv(argv, stem),
                 cwd=str(Path.home()),
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,

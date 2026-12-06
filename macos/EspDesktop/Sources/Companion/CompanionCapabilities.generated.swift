@@ -51,6 +51,13 @@ enum CompanionCapabilities {
         "focus.targets",
         "session.lock",
         "pair.reset",
+        "info.weather",
+        "info.calendar",
+        "info.claude_usage",
+        "info.perf",
+        "info.trading",
+        "info.display",
+        "now_playing.lyrics",
     ]
     static let cardModes: [String: String] = [
         "app": "Applications",

@@ -1,4 +1,4 @@
-"""Execute Companion actions on the KDE desktop."""
+"""Execute Companion actions on the Linux desktop (KDE or Hyprland)."""
 from __future__ import annotations
 
 import os
@@ -36,7 +36,10 @@ class ActionService:
     def __init__(self, config: Config, catalogue: Catalogue, activator: KWinActivator | None = None) -> None:
         self.config = config
         self.catalogue = catalogue
-        self.activator = activator if activator is not None else KWinActivator()
+        if activator is None:
+            from . import hyprland
+            activator = hyprland.HyprlandActivator() if hyprland.running() else KWinActivator()
+        self.activator = activator
 
     def invoke(self, message: dict, locked: bool) -> tuple[str, str]:
         """Return (protocol status, human-readable detail)."""
@@ -73,7 +76,8 @@ class ActionService:
                 return "performed", "Locked the desktop."
             return "failed", "The desktop could not be locked."
         if action_id.startswith("shortcut."):
-            return "not_allowed", "Keyboard shortcuts are not enabled on this desktop yet."
+            # Shortcuts are replayed asynchronously by the client (see shortcuts.py).
+            return "not_allowed", "Keyboard shortcuts are turned off in EspDesktop Companion."
         if action_id.startswith("folder."):
             folder = next((item for item in self.config.folders if item.id == action_id), None)
             if folder is None:

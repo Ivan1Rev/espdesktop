@@ -31,6 +31,7 @@ DEFAULT_OUTPUT = ROOT / "dist" / "linux"
 BUILDER_IMAGE = "espdesktop-linux-builder:1"
 HOST_ARCH = platform.machine()
 CONTRACT = ROOT / "product" / "v2" / "companion_capabilities.json"
+SHORTCUT_PRESETS = ROOT / "product" / "v2" / "app_shortcuts" / "platforms" / "windows"
 
 
 def run(args: list[str]) -> None:
@@ -63,6 +64,11 @@ def copy_package(destination: pathlib.Path) -> None:
     # The runtime reads the protocol contract next to the package. Without this
     # copy an installed deb or bundle cannot start.
     shutil.copy2(CONTRACT, destination / CONTRACT.name)
+    # Keyboard shortcut presets (Windows key conventions also suit Linux).
+    presets = destination / "app_shortcuts"
+    presets.mkdir(exist_ok=True)
+    for source in sorted(SHORTCUT_PRESETS.glob("*.json")):
+        shutil.copy2(source, presets / source.name)
 
 
 def directory_size_kib(root: pathlib.Path) -> int:
@@ -206,6 +212,8 @@ def build_standalone(version: str, output: pathlib.Path) -> pathlib.Path:
                 "/src/linux",
                 "--add-data",
                 "/src/product/v2/companion_capabilities.json:espdesktop_companion",
+                "--add-data",
+                "/src/product/v2/app_shortcuts/platforms/windows:espdesktop_companion/app_shortcuts",
                 "--distpath",
                 "/out",
                 "--workpath",

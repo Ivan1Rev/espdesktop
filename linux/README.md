@@ -21,13 +21,32 @@ Tested on KDE Plasma 6 with Wayland using PyQt6 and Python 3.14.
   fans, covers, buttons, automations, media players and vacuums
 - Enabling the display's native ESPHome button API so Home Assistant can press
   the display's own cards
+- Hyprland: switching to open windows, locking (the shell's own lock screen
+  when it registers `quickshell:lock`, otherwise `loginctl lock-session`; the
+  Lock card reports success only once Hyprland holds the lock), reading the
+  lock state, and highlighting the approved app that is in front
+- Keyboard shortcut cards, sent with `ydotool` (needs the `ydotoold` service;
+  off until **Allow keyboard shortcut cards** is ticked). Command and Control
+  both send Ctrl and Option sends Alt, as on Windows. Shortcuts are refused
+  while the screen is locked or its lock state cannot be read.
+- App presets (and shortcuts on an app's own page) need Hyprland. They come
+  from the Windows preset files and are offered for approved apps they match
+  (for example Chrome, VSCodium, Spotify, Discord, Obsidian). A preset fires
+  only while Hyprland confirms its app is the active window, checked before
+  every key. On Hyprland, letters and punctuation are typed with the active
+  keyboard layout (libxkbcommon); elsewhere they use US key positions.
+- Sound cards: speaker and microphone volume and mute, per-microphone levels
+  and per-app volume, through PipeWire or PulseAudio (`pactl`)
+- PC stat cards: CPU, memory, disks, network throughput and IP address (`psutil`)
+- Play / Pause, Next Track and Previous Track as application actions
+  (`playerctl`). Display firmware 1.6 retired the Companion now-playing card,
+  so track details and artwork are not sent.
 
 ## Not in this first version
 
-- Keyboard shortcut cards. KDE Wayland has no built-in synthetic key input; this
-  needs an optional `ydotool`/`kdotool` path and a foreground-app check.
-- Active-application highlighting and automatic app subpages. KWin exposes
-  window information but not a supported active-window D-Bus property.
+- Active-application highlighting, automatic app subpages and app presets on
+  KDE. KWin exposes window information but not a supported active-window D-Bus
+  property. Hyprland has them.
 - Full Home Assistant dashboards. EspDesktop firmware retires HA entity cards;
   use EspControl firmware for a native HA dashboard.
 - OBS Studio and Apple Shortcuts. Apple Shortcuts do not exist on Linux.
@@ -37,7 +56,9 @@ Tested on KDE Plasma 6 with Wayland using PyQt6 and Python 3.14.
 - KDE Plasma 6 (Plasma 5 may work; it is not tested)
 - PyQt6 with QtNetwork (`python3-pyqt6` on Ubuntu/Debian)
 - KWin scripting, built into KDE Plasma 6, for switching to an existing window
-- `loginctl` for session lock state and locking
+- `loginctl` for session lock state and locking (on Hyprland, `hyprctl`)
+- `systemd-run`, when available, so launched apps keep running if the
+  companion's systemd service stops or restarts
 - `timedatectl` for the timezone sent to the display
 
 QtWebSockets is not required; the companion includes a small RFC 6455 client.

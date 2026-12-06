@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QAction, QCloseEvent, QIcon
+from PyQt6.QtGui import QAction, QCloseEvent, QIcon, QShowEvent
 from PyQt6.QtWidgets import (
     QAbstractItemView,
     QApplication,
@@ -31,6 +31,7 @@ from PyQt6.QtWidgets import (
 )
 
 from .client import CompanionClient
+from . import shortcuts as shortcuts_module
 from .config import Config
 from .ha import HAEntity, HomeAssistantError, validate_ha_url
 from .session import config_home
@@ -80,8 +81,7 @@ def set_autostart(enabled: bool) -> None:
         "Comment=Control this Linux desktop from an EspDesktop display\n"
         f"Exec={command}\n"
         "Terminal=false\n"
-        "X-KDE-autostart-after=panel\n"
-        "OnlyShowIn=KDE;\n",
+        "X-KDE-autostart-after=panel\n",
         encoding="utf-8",
     )
     path.chmod(0o644)
@@ -291,12 +291,20 @@ class SettingsWindow(QMainWindow):
         self.reuse_existing.setChecked(self.config.reuse_existing_apps)
         self.reuse_existing.toggled.connect(self._reuse_existing_changed)
         layout.addWidget(self.reuse_existing)
-        shortcuts = QLabel(
-            "Keyboard shortcut cards are not enabled in this first Linux version. "
-            "Applications, folders, websites and the lock card work now."
+        self.allow_shortcuts = QCheckBox("Allow keyboard shortcut cards (sent with ydotool)")
+        self.allow_shortcuts.setChecked(self.config.shortcuts_enabled)
+        self.allow_shortcuts.toggled.connect(self.client.set_keyboard_shortcuts)
+        layout.addWidget(self.allow_shortcuts)
+        keys = QLabel("In the display editor, ⌘ and ⌃ both send Ctrl and ⌥ sends Alt.")
+        keys.setWordWrap(True)
+        layout.addWidget(keys)
+        self.shortcuts_note = QLabel(
+            "Keyboard shortcuts need ydotool with its ydotoold service running "
+            "(systemctl --user enable --now ydotool). The companion notices when it starts."
         )
-        shortcuts.setWordWrap(True)
-        layout.addWidget(shortcuts)
+        self.shortcuts_note.setWordWrap(True)
+        self.shortcuts_note.setVisible(not shortcuts_module.available())
+        layout.addWidget(self.shortcuts_note)
         return group
 
     # -- populate -------------------------------------------------------
@@ -588,6 +596,11 @@ class SettingsWindow(QMainWindow):
     def _notify(self, title: str, message: str) -> None:
         if not self.isVisible():
             self._tray_notice_shown = True
+
+    def showEvent(self, event: QShowEvent) -> None:
+        # The window is built once and only hidden; ydotoold may have started since.
+        self.shortcuts_note.setVisible(not shortcuts_module.available())
+        super().showEvent(event)
 
     def closeEvent(self, event: QCloseEvent) -> None:
         event.ignore()

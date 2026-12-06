@@ -126,6 +126,10 @@ def main(argv: list[str] | None = None) -> int:
             if not _wait_for_server_exit():
                 print("The running companion did not exit.", flush=True)
                 return 3
+        elif args.background and _server_available():
+            # A sign-in autostart while another copy (the systemd service) already runs.
+            print("EspDesktop Companion is already running.", flush=True)
+            return 0
         elif _send_command("show"):
             print("EspDesktop Companion is already running; asked it to show settings.", flush=True)
             return 0

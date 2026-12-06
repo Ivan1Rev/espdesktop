@@ -42,6 +42,8 @@ def main() -> int:
         "app_icon.unavailable", "app_icon.ack", "app_icon.end",
         "app_icon.abort", "error", "catalogue.definitions.page",
         "shortcut.catalogue.request", "shortcut.catalogue.page", "focus.targets", "session.lock", "pair.reset",
+        "now_playing.lyrics", "info.weather", "info.calendar", "info.claude_usage", "info.perf",
+        "info.trading", "info.display",
     }
     require(set(message_ids) == required_messages, "the typed message registry is incomplete")
 

@@ -121,6 +121,9 @@ class Config:
     client_id: str = ""
     approved_apps: set[str] = field(default_factory=set)
     folders: list[Folder] = field(default_factory=list)
+    # Keyboard shortcut cards (sent with ydotool). Opt-in, as on Windows: they
+    # inject keystrokes. The older "shortcuts_enabled" key was never
+    # user-settable and is ignored.
     shortcuts_enabled: bool = False
     start_at_login: bool = False
     reuse_existing_apps: bool = True
@@ -147,7 +150,7 @@ class Config:
         folders = raw.get("folders")
         if isinstance(folders, list):
             config.folders = [folder for item in folders if (folder := Folder.from_dict(item)) is not None]
-        config.shortcuts_enabled = raw.get("shortcuts_enabled") is True
+        config.shortcuts_enabled = raw.get("allow_keyboard_shortcuts") is True
         config.start_at_login = raw.get("start_at_login") is True
         config.reuse_existing_apps = raw.get("reuse_existing_apps") is not False
         if isinstance(raw.get("ha_url"), str):
@@ -167,7 +170,7 @@ class Config:
             "client_id": self.client_id,
             "approved_apps": sorted(self.approved_apps),
             "folders": [folder.as_dict() for folder in self.folders],
-            "shortcuts_enabled": self.shortcuts_enabled,
+            "allow_keyboard_shortcuts": self.shortcuts_enabled,
             "start_at_login": self.start_at_login,
             "reuse_existing_apps": self.reuse_existing_apps,
             "ha_url": self.ha_url,

@@ -262,6 +262,120 @@ struct SessionLock {
 struct PairReset {
 
 };
+struct InfoWeatherDaysItem {
+  double offset{};
+  double high{};
+  double low{};
+  uint32_t code{};
+  std::optional<uint32_t> rain{};
+};
+struct InfoWeatherHoursItem {
+  uint32_t time{};
+  uint32_t hour{};
+  double temp{};
+  uint32_t code{};
+  bool isDay{};
+};
+struct InfoWeather {
+  uint32_t generation{};
+  uint32_t updated{};
+  std::string location{};
+  std::string unit{};
+  double temp{};
+  double feelsLike{};
+  uint32_t code{};
+  bool isDay{};
+  std::vector<InfoWeatherDaysItem> days{};
+  std::vector<InfoWeatherHoursItem> hours{};
+};
+struct InfoCalendarEventsItem {
+  std::string title{};
+  uint32_t date{};
+  uint32_t start{};
+  std::optional<uint32_t> end{};
+  bool allDay{};
+  uint32_t color{};
+};
+struct InfoCalendar {
+  uint32_t generation{};
+  uint32_t updated{};
+  uint32_t today{};
+  uint32_t month{};
+  std::vector<uint32_t> eventDays{};
+  std::vector<InfoCalendarEventsItem> events{};
+};
+struct InfoClaudeUsage {
+  uint32_t generation{};
+  uint32_t updated{};
+  std::optional<uint32_t> sessionPercent{};
+  std::optional<uint32_t> sessionResetsAt{};
+  std::optional<uint32_t> weekPercent{};
+  std::optional<uint32_t> weekResetsAt{};
+  std::optional<std::string> modelWeekLabel{};
+  std::optional<uint32_t> modelWeekPercent{};
+  std::optional<uint32_t> modelWeekResetsAt{};
+};
+struct InfoPerf {
+  uint32_t generation{};
+  std::optional<uint32_t> cpuPercent{};
+  std::optional<uint32_t> cpuTemp{};
+  std::optional<std::string> cpuName{};
+  std::optional<uint32_t> gpuPercent{};
+  std::optional<uint32_t> gpuTemp{};
+  std::optional<uint32_t> gpuMemUsedMb{};
+  std::optional<uint32_t> gpuMemTotalMb{};
+  std::optional<std::string> gpuName{};
+  std::optional<uint32_t> memUsedMb{};
+  std::optional<uint32_t> memTotalMb{};
+  std::optional<uint32_t> netDownKBps{};
+  std::optional<uint32_t> netUpKBps{};
+  std::optional<uint32_t> fanRpm{};
+  std::optional<uint32_t> diskPercent{};
+};
+struct InfoTradingSymbolsItem {
+  std::string id{};
+  std::string label{};
+};
+struct InfoTradingCandlesItem {
+  double o{};
+  double h{};
+  double l{};
+  double c{};
+};
+struct InfoTrading {
+  uint32_t generation{};
+  uint32_t updated{};
+  std::vector<InfoTradingSymbolsItem> symbols{};
+  uint32_t selected{};
+  std::vector<std::string> timeframes{};
+  uint32_t timeframe{};
+  std::optional<std::string> timeframeName{};
+  std::string name{};
+  std::string price{};
+  std::string change{};
+  std::string changePercent{};
+  bool up{};
+  std::vector<InfoTradingCandlesItem> candles{};
+};
+struct InfoDisplay {
+  uint32_t generation{};
+  std::optional<uint32_t> brightness{};
+  std::optional<bool> nightLightActive{};
+  std::optional<uint32_t> nightLightKelvin{};
+  std::optional<uint32_t> nightLightWarmth{};
+};
+struct NowPlayingLyricsLinesItem {
+  std::optional<uint32_t> t{};
+  std::string text{};
+};
+struct NowPlayingLyrics {
+  uint32_t generation{};
+  std::string state{};
+  bool synced{};
+  uint32_t total{};
+  uint32_t offset{};
+  std::vector<NowPlayingLyricsLinesItem> lines{};
+};
 inline void encode(JsonObject root, const Hello &message) {
   root["type"] = "hello";
   root["protocol"] = COMPANION_PROTOCOL_VERSION;
@@ -560,7 +674,147 @@ inline void encode(JsonObject root, const PairReset &message) {
   root["protocol"] = COMPANION_PROTOCOL_VERSION;
   (void) message;
 }
-using Message = std::variant<Hello, PairRequest, PairAccepted, AuthRequest, AuthAccepted, Capabilities, CatalogueRequest, CataloguePage, ActionInvoke, ActionResult, ValueSet, ValueState, FocusChanged, TimezoneChanged, NowPlaying, SystemMetrics, ArtworkBegin, ArtworkAck, ArtworkEnd, ArtworkAbort, ArtworkRequest, AppIconRequest, AppIconBegin, AppIconUnchanged, AppIconUnavailable, AppIconAck, AppIconEnd, AppIconAbort, Error, CatalogueDefinitionsPage, ShortcutCatalogueRequest, ShortcutCataloguePage, FocusTargets, SessionLock, PairReset>;
+inline void encode(JsonObject root, const InfoWeather &message) {
+  root["type"] = "info.weather";
+  root["protocol"] = COMPANION_PROTOCOL_VERSION;
+  root["generation"] = message.generation;
+  root["updated"] = message.updated;
+  root["location"] = message.location;
+  root["unit"] = message.unit;
+  root["temp"] = message.temp;
+  root["feelsLike"] = message.feelsLike;
+  root["code"] = message.code;
+  root["isDay"] = message.isDay;
+  auto values_days = root["days"].to<JsonArray>();
+  for (const auto &item : message.days) {
+    auto entry = values_days.add<JsonObject>();
+    entry["offset"] = item.offset;
+    entry["high"] = item.high;
+    entry["low"] = item.low;
+    entry["code"] = item.code;
+    if (item.rain) entry["rain"] = *item.rain;
+  }
+  auto values_hours = root["hours"].to<JsonArray>();
+  for (const auto &item : message.hours) {
+    auto entry = values_hours.add<JsonObject>();
+    entry["time"] = item.time;
+    entry["hour"] = item.hour;
+    entry["temp"] = item.temp;
+    entry["code"] = item.code;
+    entry["isDay"] = item.isDay;
+  }
+}
+inline void encode(JsonObject root, const InfoCalendar &message) {
+  root["type"] = "info.calendar";
+  root["protocol"] = COMPANION_PROTOCOL_VERSION;
+  root["generation"] = message.generation;
+  root["updated"] = message.updated;
+  root["today"] = message.today;
+  root["month"] = message.month;
+  auto values_eventDays = root["eventDays"].to<JsonArray>();
+  for (const auto &item : message.eventDays) {
+    values_eventDays.add(item);
+  }
+  auto values_events = root["events"].to<JsonArray>();
+  for (const auto &item : message.events) {
+    auto entry = values_events.add<JsonObject>();
+    entry["title"] = item.title;
+    entry["date"] = item.date;
+    entry["start"] = item.start;
+    if (item.end) entry["end"] = *item.end;
+    entry["allDay"] = item.allDay;
+    entry["color"] = item.color;
+  }
+}
+inline void encode(JsonObject root, const InfoClaudeUsage &message) {
+  root["type"] = "info.claude_usage";
+  root["protocol"] = COMPANION_PROTOCOL_VERSION;
+  root["generation"] = message.generation;
+  root["updated"] = message.updated;
+  if (message.sessionPercent) root["sessionPercent"] = *message.sessionPercent;
+  if (message.sessionResetsAt) root["sessionResetsAt"] = *message.sessionResetsAt;
+  if (message.weekPercent) root["weekPercent"] = *message.weekPercent;
+  if (message.weekResetsAt) root["weekResetsAt"] = *message.weekResetsAt;
+  if (message.modelWeekLabel) root["modelWeekLabel"] = *message.modelWeekLabel;
+  if (message.modelWeekPercent) root["modelWeekPercent"] = *message.modelWeekPercent;
+  if (message.modelWeekResetsAt) root["modelWeekResetsAt"] = *message.modelWeekResetsAt;
+}
+inline void encode(JsonObject root, const InfoPerf &message) {
+  root["type"] = "info.perf";
+  root["protocol"] = COMPANION_PROTOCOL_VERSION;
+  root["generation"] = message.generation;
+  if (message.cpuPercent) root["cpuPercent"] = *message.cpuPercent;
+  if (message.cpuTemp) root["cpuTemp"] = *message.cpuTemp;
+  if (message.cpuName) root["cpuName"] = *message.cpuName;
+  if (message.gpuPercent) root["gpuPercent"] = *message.gpuPercent;
+  if (message.gpuTemp) root["gpuTemp"] = *message.gpuTemp;
+  if (message.gpuMemUsedMb) root["gpuMemUsedMb"] = *message.gpuMemUsedMb;
+  if (message.gpuMemTotalMb) root["gpuMemTotalMb"] = *message.gpuMemTotalMb;
+  if (message.gpuName) root["gpuName"] = *message.gpuName;
+  if (message.memUsedMb) root["memUsedMb"] = *message.memUsedMb;
+  if (message.memTotalMb) root["memTotalMb"] = *message.memTotalMb;
+  if (message.netDownKBps) root["netDownKBps"] = *message.netDownKBps;
+  if (message.netUpKBps) root["netUpKBps"] = *message.netUpKBps;
+  if (message.fanRpm) root["fanRpm"] = *message.fanRpm;
+  if (message.diskPercent) root["diskPercent"] = *message.diskPercent;
+}
+inline void encode(JsonObject root, const InfoTrading &message) {
+  root["type"] = "info.trading";
+  root["protocol"] = COMPANION_PROTOCOL_VERSION;
+  root["generation"] = message.generation;
+  root["updated"] = message.updated;
+  auto values_symbols = root["symbols"].to<JsonArray>();
+  for (const auto &item : message.symbols) {
+    auto entry = values_symbols.add<JsonObject>();
+    entry["id"] = item.id;
+    entry["label"] = item.label;
+  }
+  root["selected"] = message.selected;
+  auto values_timeframes = root["timeframes"].to<JsonArray>();
+  for (const auto &item : message.timeframes) {
+    values_timeframes.add(item);
+  }
+  root["timeframe"] = message.timeframe;
+  if (message.timeframeName) root["timeframeName"] = *message.timeframeName;
+  root["name"] = message.name;
+  root["price"] = message.price;
+  root["change"] = message.change;
+  root["changePercent"] = message.changePercent;
+  root["up"] = message.up;
+  auto values_candles = root["candles"].to<JsonArray>();
+  for (const auto &item : message.candles) {
+    auto entry = values_candles.add<JsonObject>();
+    entry["o"] = item.o;
+    entry["h"] = item.h;
+    entry["l"] = item.l;
+    entry["c"] = item.c;
+  }
+}
+inline void encode(JsonObject root, const InfoDisplay &message) {
+  root["type"] = "info.display";
+  root["protocol"] = COMPANION_PROTOCOL_VERSION;
+  root["generation"] = message.generation;
+  if (message.brightness) root["brightness"] = *message.brightness;
+  if (message.nightLightActive) root["nightLightActive"] = *message.nightLightActive;
+  if (message.nightLightKelvin) root["nightLightKelvin"] = *message.nightLightKelvin;
+  if (message.nightLightWarmth) root["nightLightWarmth"] = *message.nightLightWarmth;
+}
+inline void encode(JsonObject root, const NowPlayingLyrics &message) {
+  root["type"] = "now_playing.lyrics";
+  root["protocol"] = COMPANION_PROTOCOL_VERSION;
+  root["generation"] = message.generation;
+  root["state"] = message.state;
+  root["synced"] = message.synced;
+  root["total"] = message.total;
+  root["offset"] = message.offset;
+  auto values_lines = root["lines"].to<JsonArray>();
+  for (const auto &item : message.lines) {
+    auto entry = values_lines.add<JsonObject>();
+    if (item.t) entry["t"] = *item.t;
+    entry["text"] = item.text;
+  }
+}
+using Message = std::variant<Hello, PairRequest, PairAccepted, AuthRequest, AuthAccepted, Capabilities, CatalogueRequest, CataloguePage, ActionInvoke, ActionResult, ValueSet, ValueState, FocusChanged, TimezoneChanged, NowPlaying, SystemMetrics, ArtworkBegin, ArtworkAck, ArtworkEnd, ArtworkAbort, ArtworkRequest, AppIconRequest, AppIconBegin, AppIconUnchanged, AppIconUnavailable, AppIconAck, AppIconEnd, AppIconAbort, Error, CatalogueDefinitionsPage, ShortcutCatalogueRequest, ShortcutCataloguePage, FocusTargets, SessionLock, PairReset, InfoWeather, InfoCalendar, InfoClaudeUsage, InfoPerf, InfoTrading, InfoDisplay, NowPlayingLyrics>;
 inline std::optional<Message> decode(JsonObjectConst root, Direction direction, SessionState state) {
   if (!number_valid(root["protocol"], COMPANION_PROTOCOL_VERSION, COMPANION_PROTOCOL_VERSION, true) || !root["type"].is<const char *>()) return std::nullopt;
   const std::string type = root["type"].as<std::string>();
@@ -1314,6 +1568,416 @@ inline std::optional<Message> decode(JsonObjectConst root, Direction direction, 
     if (!(state == SessionState::CONNECTED)) return std::nullopt;
 
     PairReset result;
+    return result;
+  }
+  if (type == "info.weather") {
+    if (direction != Direction::MAC_TO_PANEL) return std::nullopt;
+    if (!(state == SessionState::CONNECTED)) return std::nullopt;
+    {
+      if (!(number_valid(root["generation"], 1, 4294967295, true))) return std::nullopt;
+    }
+    {
+      if (!(number_valid(root["updated"], 0, 4294967295, true))) return std::nullopt;
+    }
+    {
+      if (!(string_valid(root["location"], 1, 48))) return std::nullopt;
+    }
+    {
+      if (!(string_valid(root["unit"], 1, 1) && (std::string_view(root["unit"].as<const char *>()) == "C" || std::string_view(root["unit"].as<const char *>()) == "F"))) return std::nullopt;
+    }
+    {
+      if (!(number_valid(root["temp"], -150, 150, false))) return std::nullopt;
+    }
+    {
+      if (!(number_valid(root["feelsLike"], -150, 150, false))) return std::nullopt;
+    }
+    {
+      if (!(number_valid(root["code"], 0, 99, true))) return std::nullopt;
+    }
+    {
+      if (!(root["isDay"].is<bool>())) return std::nullopt;
+    }
+    {
+      if (!(root["days"].is<JsonArrayConst>() && root["days"].size() <= 3)) return std::nullopt;
+      for (JsonVariantConst item : root["days"].as<JsonArrayConst>()) {
+        if (!(item.is<JsonObjectConst>())) return std::nullopt;
+        {
+          if (!(number_valid(item.as<JsonObjectConst>()["offset"], -1, 1, false))) return std::nullopt;
+        }
+        {
+          if (!(number_valid(item.as<JsonObjectConst>()["high"], -150, 150, false))) return std::nullopt;
+        }
+        {
+          if (!(number_valid(item.as<JsonObjectConst>()["low"], -150, 150, false))) return std::nullopt;
+        }
+        {
+          if (!(number_valid(item.as<JsonObjectConst>()["code"], 0, 99, true))) return std::nullopt;
+        }
+        if (!item.as<JsonObjectConst>()["rain"].isUnbound()) {
+          if (!(number_valid(item.as<JsonObjectConst>()["rain"], 0, 100, true))) return std::nullopt;
+        }
+      }
+    }
+    {
+      if (!(root["hours"].is<JsonArrayConst>() && root["hours"].size() <= 6)) return std::nullopt;
+      for (JsonVariantConst item : root["hours"].as<JsonArrayConst>()) {
+        if (!(item.is<JsonObjectConst>())) return std::nullopt;
+        {
+          if (!(number_valid(item.as<JsonObjectConst>()["time"], 0, 4294967295, true))) return std::nullopt;
+        }
+        {
+          if (!(number_valid(item.as<JsonObjectConst>()["hour"], 0, 23, true))) return std::nullopt;
+        }
+        {
+          if (!(number_valid(item.as<JsonObjectConst>()["temp"], -150, 150, false))) return std::nullopt;
+        }
+        {
+          if (!(number_valid(item.as<JsonObjectConst>()["code"], 0, 99, true))) return std::nullopt;
+        }
+        {
+          if (!(item.as<JsonObjectConst>()["isDay"].is<bool>())) return std::nullopt;
+        }
+      }
+    }
+    InfoWeather result;
+    result.generation = root["generation"].as<uint32_t>();
+    result.updated = root["updated"].as<uint32_t>();
+    result.location = root["location"].as<std::string>();
+    result.unit = root["unit"].as<std::string>();
+    result.temp = root["temp"].as<double>();
+    result.feelsLike = root["feelsLike"].as<double>();
+    result.code = root["code"].as<uint32_t>();
+    result.isDay = root["isDay"].as<bool>();
+    for (JsonVariantConst item : root["days"].as<JsonArrayConst>()) {
+      result.days.push_back({item["offset"].as<double>(), item["high"].as<double>(), item["low"].as<double>(), item["code"].as<uint32_t>(), item["rain"].isUnbound() ? std::nullopt : std::optional<uint32_t>{item["rain"].as<uint32_t>()}});
+    }
+    for (JsonVariantConst item : root["hours"].as<JsonArrayConst>()) {
+      result.hours.push_back({item["time"].as<uint32_t>(), item["hour"].as<uint32_t>(), item["temp"].as<double>(), item["code"].as<uint32_t>(), item["isDay"].as<bool>()});
+    }
+    return result;
+  }
+  if (type == "info.calendar") {
+    if (direction != Direction::MAC_TO_PANEL) return std::nullopt;
+    if (!(state == SessionState::CONNECTED)) return std::nullopt;
+    {
+      if (!(number_valid(root["generation"], 1, 4294967295, true))) return std::nullopt;
+    }
+    {
+      if (!(number_valid(root["updated"], 0, 4294967295, true))) return std::nullopt;
+    }
+    {
+      if (!(number_valid(root["today"], 19700101, 99991231, true))) return std::nullopt;
+    }
+    {
+      if (!(number_valid(root["month"], 197001, 999912, true))) return std::nullopt;
+    }
+    {
+      if (!(root["eventDays"].is<JsonArrayConst>() && root["eventDays"].size() <= 31)) return std::nullopt;
+      for (JsonVariantConst item : root["eventDays"].as<JsonArrayConst>()) {
+        if (!(number_valid(item, 1, 31, true))) return std::nullopt;
+      }
+    }
+    {
+      if (!(root["events"].is<JsonArrayConst>() && root["events"].size() <= 6)) return std::nullopt;
+      for (JsonVariantConst item : root["events"].as<JsonArrayConst>()) {
+        if (!(item.is<JsonObjectConst>())) return std::nullopt;
+        {
+          if (!(string_valid(item.as<JsonObjectConst>()["title"], 1, 64))) return std::nullopt;
+        }
+        {
+          if (!(number_valid(item.as<JsonObjectConst>()["date"], 19700101, 99991231, true))) return std::nullopt;
+        }
+        {
+          if (!(number_valid(item.as<JsonObjectConst>()["start"], 0, 4294967295, true))) return std::nullopt;
+        }
+        if (!item.as<JsonObjectConst>()["end"].isUnbound()) {
+          if (!(number_valid(item.as<JsonObjectConst>()["end"], 0, 4294967295, true))) return std::nullopt;
+        }
+        {
+          if (!(item.as<JsonObjectConst>()["allDay"].is<bool>())) return std::nullopt;
+        }
+        {
+          if (!(number_valid(item.as<JsonObjectConst>()["color"], 0, 7, true))) return std::nullopt;
+        }
+      }
+    }
+    InfoCalendar result;
+    result.generation = root["generation"].as<uint32_t>();
+    result.updated = root["updated"].as<uint32_t>();
+    result.today = root["today"].as<uint32_t>();
+    result.month = root["month"].as<uint32_t>();
+    for (JsonVariantConst item : root["eventDays"].as<JsonArrayConst>()) {
+      result.eventDays.push_back(item.as<uint32_t>());
+    }
+    for (JsonVariantConst item : root["events"].as<JsonArrayConst>()) {
+      result.events.push_back({item["title"].as<std::string>(), item["date"].as<uint32_t>(), item["start"].as<uint32_t>(), item["end"].isUnbound() ? std::nullopt : std::optional<uint32_t>{item["end"].as<uint32_t>()}, item["allDay"].as<bool>(), item["color"].as<uint32_t>()});
+    }
+    return result;
+  }
+  if (type == "info.claude_usage") {
+    if (direction != Direction::MAC_TO_PANEL) return std::nullopt;
+    if (!(state == SessionState::CONNECTED)) return std::nullopt;
+    {
+      if (!(number_valid(root["generation"], 1, 4294967295, true))) return std::nullopt;
+    }
+    {
+      if (!(number_valid(root["updated"], 0, 4294967295, true))) return std::nullopt;
+    }
+    if (!root["sessionPercent"].isUnbound()) {
+      if (!(number_valid(root["sessionPercent"], 0, 100, true))) return std::nullopt;
+    }
+    if (!root["sessionResetsAt"].isUnbound()) {
+      if (!(number_valid(root["sessionResetsAt"], 0, 4294967295, true))) return std::nullopt;
+    }
+    if (!root["weekPercent"].isUnbound()) {
+      if (!(number_valid(root["weekPercent"], 0, 100, true))) return std::nullopt;
+    }
+    if (!root["weekResetsAt"].isUnbound()) {
+      if (!(number_valid(root["weekResetsAt"], 0, 4294967295, true))) return std::nullopt;
+    }
+    if (!root["modelWeekLabel"].isUnbound()) {
+      if (!(string_valid(root["modelWeekLabel"], 1, 24))) return std::nullopt;
+    }
+    if (!root["modelWeekPercent"].isUnbound()) {
+      if (!(number_valid(root["modelWeekPercent"], 0, 100, true))) return std::nullopt;
+    }
+    if (!root["modelWeekResetsAt"].isUnbound()) {
+      if (!(number_valid(root["modelWeekResetsAt"], 0, 4294967295, true))) return std::nullopt;
+    }
+    InfoClaudeUsage result;
+    result.generation = root["generation"].as<uint32_t>();
+    result.updated = root["updated"].as<uint32_t>();
+    if (!root["sessionPercent"].isUnbound()) result.sessionPercent = root["sessionPercent"].as<uint32_t>();
+    if (!root["sessionResetsAt"].isUnbound()) result.sessionResetsAt = root["sessionResetsAt"].as<uint32_t>();
+    if (!root["weekPercent"].isUnbound()) result.weekPercent = root["weekPercent"].as<uint32_t>();
+    if (!root["weekResetsAt"].isUnbound()) result.weekResetsAt = root["weekResetsAt"].as<uint32_t>();
+    if (!root["modelWeekLabel"].isUnbound()) result.modelWeekLabel = root["modelWeekLabel"].as<std::string>();
+    if (!root["modelWeekPercent"].isUnbound()) result.modelWeekPercent = root["modelWeekPercent"].as<uint32_t>();
+    if (!root["modelWeekResetsAt"].isUnbound()) result.modelWeekResetsAt = root["modelWeekResetsAt"].as<uint32_t>();
+    return result;
+  }
+  if (type == "info.perf") {
+    if (direction != Direction::MAC_TO_PANEL) return std::nullopt;
+    if (!(state == SessionState::CONNECTED)) return std::nullopt;
+    {
+      if (!(number_valid(root["generation"], 1, 4294967295, true))) return std::nullopt;
+    }
+    if (!root["cpuPercent"].isUnbound()) {
+      if (!(number_valid(root["cpuPercent"], 0, 100, true))) return std::nullopt;
+    }
+    if (!root["cpuTemp"].isUnbound()) {
+      if (!(number_valid(root["cpuTemp"], 0, 150, true))) return std::nullopt;
+    }
+    if (!root["cpuName"].isUnbound()) {
+      if (!(string_valid(root["cpuName"], 1, 32))) return std::nullopt;
+    }
+    if (!root["gpuPercent"].isUnbound()) {
+      if (!(number_valid(root["gpuPercent"], 0, 100, true))) return std::nullopt;
+    }
+    if (!root["gpuTemp"].isUnbound()) {
+      if (!(number_valid(root["gpuTemp"], 0, 150, true))) return std::nullopt;
+    }
+    if (!root["gpuMemUsedMb"].isUnbound()) {
+      if (!(number_valid(root["gpuMemUsedMb"], 0, 1048576, true))) return std::nullopt;
+    }
+    if (!root["gpuMemTotalMb"].isUnbound()) {
+      if (!(number_valid(root["gpuMemTotalMb"], 0, 1048576, true))) return std::nullopt;
+    }
+    if (!root["gpuName"].isUnbound()) {
+      if (!(string_valid(root["gpuName"], 1, 32))) return std::nullopt;
+    }
+    if (!root["memUsedMb"].isUnbound()) {
+      if (!(number_valid(root["memUsedMb"], 0, 16777216, true))) return std::nullopt;
+    }
+    if (!root["memTotalMb"].isUnbound()) {
+      if (!(number_valid(root["memTotalMb"], 0, 16777216, true))) return std::nullopt;
+    }
+    if (!root["netDownKBps"].isUnbound()) {
+      if (!(number_valid(root["netDownKBps"], 0, 100000000, true))) return std::nullopt;
+    }
+    if (!root["netUpKBps"].isUnbound()) {
+      if (!(number_valid(root["netUpKBps"], 0, 100000000, true))) return std::nullopt;
+    }
+    if (!root["fanRpm"].isUnbound()) {
+      if (!(number_valid(root["fanRpm"], 0, 100000, true))) return std::nullopt;
+    }
+    if (!root["diskPercent"].isUnbound()) {
+      if (!(number_valid(root["diskPercent"], 0, 100, true))) return std::nullopt;
+    }
+    InfoPerf result;
+    result.generation = root["generation"].as<uint32_t>();
+    if (!root["cpuPercent"].isUnbound()) result.cpuPercent = root["cpuPercent"].as<uint32_t>();
+    if (!root["cpuTemp"].isUnbound()) result.cpuTemp = root["cpuTemp"].as<uint32_t>();
+    if (!root["cpuName"].isUnbound()) result.cpuName = root["cpuName"].as<std::string>();
+    if (!root["gpuPercent"].isUnbound()) result.gpuPercent = root["gpuPercent"].as<uint32_t>();
+    if (!root["gpuTemp"].isUnbound()) result.gpuTemp = root["gpuTemp"].as<uint32_t>();
+    if (!root["gpuMemUsedMb"].isUnbound()) result.gpuMemUsedMb = root["gpuMemUsedMb"].as<uint32_t>();
+    if (!root["gpuMemTotalMb"].isUnbound()) result.gpuMemTotalMb = root["gpuMemTotalMb"].as<uint32_t>();
+    if (!root["gpuName"].isUnbound()) result.gpuName = root["gpuName"].as<std::string>();
+    if (!root["memUsedMb"].isUnbound()) result.memUsedMb = root["memUsedMb"].as<uint32_t>();
+    if (!root["memTotalMb"].isUnbound()) result.memTotalMb = root["memTotalMb"].as<uint32_t>();
+    if (!root["netDownKBps"].isUnbound()) result.netDownKBps = root["netDownKBps"].as<uint32_t>();
+    if (!root["netUpKBps"].isUnbound()) result.netUpKBps = root["netUpKBps"].as<uint32_t>();
+    if (!root["fanRpm"].isUnbound()) result.fanRpm = root["fanRpm"].as<uint32_t>();
+    if (!root["diskPercent"].isUnbound()) result.diskPercent = root["diskPercent"].as<uint32_t>();
+    return result;
+  }
+  if (type == "info.trading") {
+    if (direction != Direction::MAC_TO_PANEL) return std::nullopt;
+    if (!(state == SessionState::CONNECTED)) return std::nullopt;
+    {
+      if (!(number_valid(root["generation"], 1, 4294967295, true))) return std::nullopt;
+    }
+    {
+      if (!(number_valid(root["updated"], 0, 4294967295, true))) return std::nullopt;
+    }
+    {
+      if (!(root["symbols"].is<JsonArrayConst>() && root["symbols"].size() <= 12)) return std::nullopt;
+      for (JsonVariantConst item : root["symbols"].as<JsonArrayConst>()) {
+        if (!(item.is<JsonObjectConst>())) return std::nullopt;
+        {
+          if (!(string_valid(item.as<JsonObjectConst>()["id"], 1, 24))) return std::nullopt;
+        }
+        {
+          if (!(string_valid(item.as<JsonObjectConst>()["label"], 1, 12))) return std::nullopt;
+        }
+      }
+    }
+    {
+      if (!(number_valid(root["selected"], 0, 11, true))) return std::nullopt;
+    }
+    {
+      if (!(root["timeframes"].is<JsonArrayConst>() && root["timeframes"].size() <= 8)) return std::nullopt;
+      for (JsonVariantConst item : root["timeframes"].as<JsonArrayConst>()) {
+        if (!(string_valid(item, 1, 8))) return std::nullopt;
+      }
+    }
+    {
+      if (!(number_valid(root["timeframe"], 0, 7, true))) return std::nullopt;
+    }
+    if (!root["timeframeName"].isUnbound()) {
+      if (!(string_valid(root["timeframeName"], 1, 24))) return std::nullopt;
+    }
+    {
+      if (!(string_valid(root["name"], 0, 48))) return std::nullopt;
+    }
+    {
+      if (!(string_valid(root["price"], 0, 24))) return std::nullopt;
+    }
+    {
+      if (!(string_valid(root["change"], 0, 24))) return std::nullopt;
+    }
+    {
+      if (!(string_valid(root["changePercent"], 0, 16))) return std::nullopt;
+    }
+    {
+      if (!(root["up"].is<bool>())) return std::nullopt;
+    }
+    {
+      if (!(root["candles"].is<JsonArrayConst>() && root["candles"].size() <= 40)) return std::nullopt;
+      for (JsonVariantConst item : root["candles"].as<JsonArrayConst>()) {
+        if (!(item.is<JsonObjectConst>())) return std::nullopt;
+        {
+          if (!(number_valid(item.as<JsonObjectConst>()["o"], -1000000000, 1000000000, false))) return std::nullopt;
+        }
+        {
+          if (!(number_valid(item.as<JsonObjectConst>()["h"], -1000000000, 1000000000, false))) return std::nullopt;
+        }
+        {
+          if (!(number_valid(item.as<JsonObjectConst>()["l"], -1000000000, 1000000000, false))) return std::nullopt;
+        }
+        {
+          if (!(number_valid(item.as<JsonObjectConst>()["c"], -1000000000, 1000000000, false))) return std::nullopt;
+        }
+      }
+    }
+    InfoTrading result;
+    result.generation = root["generation"].as<uint32_t>();
+    result.updated = root["updated"].as<uint32_t>();
+    for (JsonVariantConst item : root["symbols"].as<JsonArrayConst>()) {
+      result.symbols.push_back({item["id"].as<std::string>(), item["label"].as<std::string>()});
+    }
+    result.selected = root["selected"].as<uint32_t>();
+    for (JsonVariantConst item : root["timeframes"].as<JsonArrayConst>()) {
+      result.timeframes.push_back(item.as<std::string>());
+    }
+    result.timeframe = root["timeframe"].as<uint32_t>();
+    if (!root["timeframeName"].isUnbound()) result.timeframeName = root["timeframeName"].as<std::string>();
+    result.name = root["name"].as<std::string>();
+    result.price = root["price"].as<std::string>();
+    result.change = root["change"].as<std::string>();
+    result.changePercent = root["changePercent"].as<std::string>();
+    result.up = root["up"].as<bool>();
+    for (JsonVariantConst item : root["candles"].as<JsonArrayConst>()) {
+      result.candles.push_back({item["o"].as<double>(), item["h"].as<double>(), item["l"].as<double>(), item["c"].as<double>()});
+    }
+    return result;
+  }
+  if (type == "info.display") {
+    if (direction != Direction::MAC_TO_PANEL) return std::nullopt;
+    if (!(state == SessionState::CONNECTED)) return std::nullopt;
+    {
+      if (!(number_valid(root["generation"], 1, 4294967295, true))) return std::nullopt;
+    }
+    if (!root["brightness"].isUnbound()) {
+      if (!(number_valid(root["brightness"], 0, 100, true))) return std::nullopt;
+    }
+    if (!root["nightLightActive"].isUnbound()) {
+      if (!(root["nightLightActive"].is<bool>())) return std::nullopt;
+    }
+    if (!root["nightLightKelvin"].isUnbound()) {
+      if (!(number_valid(root["nightLightKelvin"], 1000, 25000, true))) return std::nullopt;
+    }
+    if (!root["nightLightWarmth"].isUnbound()) {
+      if (!(number_valid(root["nightLightWarmth"], 0, 100, true))) return std::nullopt;
+    }
+    InfoDisplay result;
+    result.generation = root["generation"].as<uint32_t>();
+    if (!root["brightness"].isUnbound()) result.brightness = root["brightness"].as<uint32_t>();
+    if (!root["nightLightActive"].isUnbound()) result.nightLightActive = root["nightLightActive"].as<bool>();
+    if (!root["nightLightKelvin"].isUnbound()) result.nightLightKelvin = root["nightLightKelvin"].as<uint32_t>();
+    if (!root["nightLightWarmth"].isUnbound()) result.nightLightWarmth = root["nightLightWarmth"].as<uint32_t>();
+    return result;
+  }
+  if (type == "now_playing.lyrics") {
+    if (direction != Direction::MAC_TO_PANEL) return std::nullopt;
+    if (!(state == SessionState::CONNECTED)) return std::nullopt;
+    {
+      if (!(number_valid(root["generation"], 1, 4294967295, true))) return std::nullopt;
+    }
+    {
+      if (!(string_valid(root["state"], 1, 11) && (std::string_view(root["state"].as<const char *>()) == "ok" || std::string_view(root["state"].as<const char *>()) == "none" || std::string_view(root["state"].as<const char *>()) == "loading" || std::string_view(root["state"].as<const char *>()) == "unsupported"))) return std::nullopt;
+    }
+    {
+      if (!(root["synced"].is<bool>())) return std::nullopt;
+    }
+    {
+      if (!(number_valid(root["total"], 0, 400, true))) return std::nullopt;
+    }
+    {
+      if (!(number_valid(root["offset"], 0, 400, true))) return std::nullopt;
+    }
+    {
+      if (!(root["lines"].is<JsonArrayConst>() && root["lines"].size() <= 64)) return std::nullopt;
+      for (JsonVariantConst item : root["lines"].as<JsonArrayConst>()) {
+        if (!(item.is<JsonObjectConst>())) return std::nullopt;
+        if (!item.as<JsonObjectConst>()["t"].isUnbound()) {
+          if (!(number_valid(item.as<JsonObjectConst>()["t"], 0, 86400000, true))) return std::nullopt;
+        }
+        {
+          if (!(string_valid(item.as<JsonObjectConst>()["text"], 0, 96))) return std::nullopt;
+        }
+      }
+    }
+    NowPlayingLyrics result;
+    result.generation = root["generation"].as<uint32_t>();
+    result.state = root["state"].as<std::string>();
+    result.synced = root["synced"].as<bool>();
+    result.total = root["total"].as<uint32_t>();
+    result.offset = root["offset"].as<uint32_t>();
+    for (JsonVariantConst item : root["lines"].as<JsonArrayConst>()) {
+      result.lines.push_back({item["t"].isUnbound() ? std::nullopt : std::optional<uint32_t>{item["t"].as<uint32_t>()}, item["text"].as<std::string>()});
+    }
     return result;
   }
   return std::nullopt;

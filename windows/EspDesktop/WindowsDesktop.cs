@@ -26,6 +26,8 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
     private static readonly StartApp Explorer = new(ExplorerId, "File Explorer", "", ExplorerExe);
     private readonly SystemMetrics metrics = new();
     private readonly CoughButton cough = new(Audio.MuteDefaultInputForCough, Audio.RestoreCoughInputs);
+    private readonly WindowsMedia media = new();
+    public INowPlayingSource? NowPlaying => media;
     private readonly SemaphoreSlim shortcutReplay = new(1, 1);
     private Dictionary<string, object?>? latestMetrics;
     private long lastMetricsAt;
@@ -62,7 +64,11 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
                 0, foregroundCallback, 0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
         }
         Audio.StartNotifications(() => DesktopChanged?.Invoke());
+        media.SetEnabled(settings.NowPlaying);
     }
+
+    // Settings switch: show what's playing on the display's Music widget.
+    public void NowPlayingChanged() => media.SetEnabled(settings.NowPlaying);
 
     public void StopNotifications()
     {
@@ -73,6 +79,7 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
             foregroundCallback = null;
         }
         Audio.StopNotifications();
+        media.SetEnabled(false);
     }
 
     public void SessionChanged(bool locked)
@@ -96,7 +103,11 @@ internal sealed class WindowsDesktop(LocalSettings settings, ObsConnection? obs 
     }
 
     public void Suspend() => cough.ReleaseAll();
-    public void Dispose() => cough.Dispose();
+    public void Dispose()
+    {
+        cough.Dispose();
+        media.Dispose();
+    }
     public void Changed() => CatalogueRevision++;
     public void ObsChanged() => ObsCatalogueRevision++;
     public bool Allowed(StartApp app) => settings.AllApps || settings.AllowedApps.Contains(app.Id);

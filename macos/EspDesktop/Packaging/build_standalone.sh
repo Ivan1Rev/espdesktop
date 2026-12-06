@@ -55,6 +55,24 @@ SPARKLE_ROOT="${PROJECT_DIR}/.build/artifacts/sparkle/Sparkle"
 SPARKLE_FRAMEWORK="${SPARKLE_ROOT}/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework"
 mkdir -p "${APP_DIR}/Contents/Frameworks"
 ditto "${SPARKLE_FRAMEWORK}" "${APP_DIR}/Contents/Frameworks/Sparkle.framework"
+# Music on the display: the MediaRemote adapter reads macOS Now Playing (every
+# player, browser tabs included) on macOS 15.4 and later. Without it the app
+# falls back to AppleScript (Apple Music and Spotify only), so a local build may
+# go on without it; a release build may not.
+MEDIAREMOTE_ADAPTER="${PROJECT_DIR}/.build/mediaremote-adapter"
+if "${SCRIPT_DIR}/build_mediaremote_adapter.sh" "${MEDIAREMOTE_ADAPTER}"; then
+    ditto "${MEDIAREMOTE_ADAPTER}/MediaRemoteAdapter.framework" \
+        "${APP_DIR}/Contents/Frameworks/MediaRemoteAdapter.framework"
+    mkdir -p "${APP_DIR}/Contents/Helpers" "${APP_DIR}/Contents/Resources/MediaRemoteAdapter"
+    cp "${MEDIAREMOTE_ADAPTER}/MediaRemoteAdapterTestClient" "${APP_DIR}/Contents/Helpers/"
+    cp "${MEDIAREMOTE_ADAPTER}/mediaremote-adapter.pl" "${MEDIAREMOTE_ADAPTER}/LICENSE" \
+        "${APP_DIR}/Contents/Resources/MediaRemoteAdapter/"
+elif [[ "${ESPDESKTOP_RELEASE_BUILD:-0}" == "1" ]]; then
+    echo "The MediaRemote adapter is required for release builds." >&2
+    exit 1
+else
+    echo "warning: building without the MediaRemote adapter; Music will only follow Apple Music and Spotify." >&2
+fi
 PROTOCOL_VERSION="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["protocol"]["version"])' "${REPOSITORY_DIR}/product/v2/companion_capabilities.json")"
 plutil -replace SUFeedURL -string "https://espdesktop.com/updates/companion-appcast-v${PROTOCOL_VERSION}.xml" "${APP_DIR}/Contents/Info.plist"
 plutil -replace SUPublicEDKey -string "$(cat "${SCRIPT_DIR}/sparkle-public-key.txt")" "${APP_DIR}/Contents/Info.plist"
@@ -79,6 +97,14 @@ plutil -lint "${APP_DIR}/Contents/Info.plist"
 plutil -lint "${APP_DIR}/Contents/Resources/PrivacyInfo.xcprivacy"
 
 SIGNING_IDENTITY="${CODE_SIGN_IDENTITY:--}"
+# The adapter is loaded by /usr/bin/perl, not by EspDesktop; sign it like the app's other code.
+for component in \
+    "${APP_DIR}/Contents/Helpers/MediaRemoteAdapterTestClient" \
+    "${APP_DIR}/Contents/Frameworks/MediaRemoteAdapter.framework"; do
+    if [[ -e "${component}" ]]; then
+        codesign --force --options runtime --sign "${SIGNING_IDENTITY}" "${component}"
+    fi
+done
 SPARKLE_EMBEDDED="${APP_DIR}/Contents/Frameworks/Sparkle.framework/Versions/B"
 # Sign nested executable code from the inside out before signing the outer app.
 for component in \

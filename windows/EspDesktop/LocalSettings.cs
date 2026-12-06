@@ -41,6 +41,8 @@ internal sealed class LocalSettings
     public bool ObsBreakNeedsReview { get; set; }
     public string ClientId { get; set; } = "";
     public string MicMuteSource { get; set; } = "system";
+    // Send the playing song to the display's Music widget and player.
+    public bool NowPlaying { get; set; } = true;
     public HashSet<string> AllowedApps { get; set; } = [];
     public List<ApprovedFolder> Folders { get; set; } = [];
 

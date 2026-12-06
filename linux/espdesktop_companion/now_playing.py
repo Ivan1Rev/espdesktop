@@ -24,6 +24,14 @@ Only then does this module send anything, so stock firmware never sees it.
 * Lyrics (V2 phase P5): a panel that also lists ``now_playing_lyrics`` asks with
   ``spotify.lyrics.<g>``; the extension fetches them and lyrics.py turns them
   into ``now_playing.lyrics`` frames (sent only after such a request).
+* Any player (phase N15): ``bridge`` is a music.MusicHub, which follows the
+  Spotify extension or any MPRIS player (SoundCloud, YouTube Music, Apple
+  Music in a browser, Tidal, VLC...). The spotify.* action ids stay (they are
+  the panel's); the hub sends them to the player the display shows.
+  ``applicationIdentifier`` / ``applicationName`` name the source and the
+  optional ``controls`` list says what the player offers. Covers of other
+  players come from their ``mpris:artUrl`` (https, file:// or data:, same size
+  limits), lyrics from LRCLIB (lrclib.py).
 """
 from __future__ import annotations
 
@@ -53,6 +61,7 @@ from .protocol import (
 )
 from . import lyrics as lyrics_text
 from .spotify_bridge import QueueItem, SpotifyQueue, SpotifyState, command_status
+from .music import PlayerState
 
 FEATURE = "now_playing_popup"
 APPLICATION_ID = "spotify"
@@ -68,6 +77,8 @@ ARTWORK_MAGIC = b"ARTW"
 ARTWORK_HEADER_BYTES = 12
 ARTWORK_TIMEOUT_MS = 12000
 ARTWORK_HOST = "i.scdn.co"
+MAX_ART_URL_BYTES = 8192
+CONTROL_NAMES = ("play_pause", "next", "previous", "seek", "like", "queue", "lyrics", "shuffle")
 MAX_ARTWORK_DOWNLOAD_BYTES = 2 * 1024 * 1024
 ARTWORK_DOWNLOAD_TIMEOUT_MS = 5000
 ARTWORK_REFETCH_DELAY_S = 10.0  # after a failed download, on artwork.request
@@ -173,7 +184,10 @@ def clean_text(value: str, maximum_bytes: int) -> str:
 
 
 def lyrics_possible(state: SpotifyState | None) -> bool:
-    """Lyrics exist only for Spotify catalogue tracks (not local files, podcasts or ads)."""
+    """Spotify: catalogue tracks only (not local files, podcasts or ads). Other
+    players: any song with a title (LRCLIB is asked by title and artist)."""
+    if isinstance(state, PlayerState):
+        return bool(state.uri and state.title)
     return likeable(state)
 
 
@@ -181,6 +195,7 @@ def likeable(state: SpotifyState | None) -> bool:
     """Only Spotify catalogue tracks have a heart (not episodes, ads or local files)."""
     return (
         state is not None
+        and not isinstance(state, PlayerState)
         and state.uri.startswith("spotify:track:")
         and not state.is_local
         and state.media_type in ("track", "unknown")
@@ -231,6 +246,17 @@ def up_next_entries(items: Sequence[QueueItem]) -> list[dict]:
     return entries
 
 
+def spotify_controls(state: SpotifyState) -> list[str]:
+    """What the extension's Spotify offers for this song."""
+    controls = ["play_pause", "next", "previous", "seek"]
+    if likeable(state):
+        controls.append("like")
+    controls.append("queue")
+    if lyrics_possible(state):
+        controls.append("lyrics")
+    return controls
+
+
 def build_now_playing(
     state: SpotifyState | None,
     queue: SpotifyQueue | None,
@@ -238,6 +264,7 @@ def build_now_playing(
     *,
     has_artwork: bool,
     now: float,
+    controls: Sequence[str] | None = None,
 ) -> dict:
     """now_playing fields (without artworkSHA256, which the transfer decides).
 
@@ -245,10 +272,14 @@ def build_now_playing(
     it is open with nothing loaded ("stopped"). upNext is included only when
     the queue belongs to the current track.
     """
+    source_id, source = APPLICATION_ID, APPLICATION_NAME
+    if isinstance(state, PlayerState):
+        source_id = bound(state.source_id or "mpris", NOW_PLAYING_TEXT_BYTES)
+        source = clean_text(state.source_name or "Music", NOW_PLAYING_TEXT_BYTES)
     fields: dict = {
         "generation": generation,
-        "applicationIdentifier": APPLICATION_ID,
-        "applicationName": APPLICATION_NAME,
+        "applicationIdentifier": source_id,
+        "applicationName": source,
     }
     if state is None or not state.uri:
         fields.update(
@@ -282,9 +313,13 @@ def build_now_playing(
     )
     if likeable(state) and isinstance(state.liked, bool):
         fields["liked"] = state.liked
-    if queue is not None and queue.uri == state.uri:
+    if queue is not None and queue.uri == state.uri and not isinstance(state, PlayerState):
         fields["upNext"] = up_next_entries(queue.items)
         fields["upNextTotal"] = max(0, min(queue.total, MAX_UP_NEXT_TOTAL))
+    if controls is None:
+        controls = state.controls + (("lyrics",) if lyrics_possible(state) else ()) \
+            if isinstance(state, PlayerState) else spotify_controls(state)
+    fields["controls"] = [name for name in CONTROL_NAMES if name in set(controls)]
     return fields
 
 
@@ -302,6 +337,11 @@ def validate_extension_fields(fields: dict) -> bool:
     """
     if "liked" in fields and not isinstance(fields["liked"], bool):
         return False
+    if "controls" in fields:
+        controls = fields["controls"]
+        if not isinstance(controls, list) or len(controls) > 8 or \
+                any(item not in CONTROL_NAMES for item in controls) or len(set(controls)) != len(controls):
+            return False
     if "upNextTotal" in fields:
         total = fields["upNextTotal"]
         if isinstance(total, bool) or not isinstance(total, int) or not 0 <= total <= MAX_UP_NEXT_TOTAL:
@@ -383,6 +423,61 @@ def artwork_url_allowed(
         and not qurl.userInfo()
         and qurl.port() in (expected_port, *((443,) if port is None and scheme == "https" else ()))
     )
+
+
+def open_artwork_url_allowed(url: object) -> bool:
+    """Covers of other players (phase N15): https from a named public host (no
+    address literal, no local name, no credentials, standard port), a local
+    file:// path, or a data: image."""
+    if not isinstance(url, str) or not url or len(url) > MAX_ART_URL_BYTES:
+        return False
+    if url.startswith("data:image/"):
+        return ";base64," in url[:64]
+    if any(ord(char) <= 0x20 or ord(char) == 0x7F or char == "\\" for char in url):
+        return False
+    try:
+        parsed = urlsplit(url)
+        port = parsed.port
+    except ValueError:
+        return False
+    if parsed.scheme == "file":
+        return parsed.netloc in ("", "localhost") and parsed.path.startswith("/")
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme != "https" or not host or parsed.username is not None or parsed.password is not None:
+        return False
+    if port not in (None, 443) or "." not in host or host.endswith((".local", ".lan", ".home.arpa", ".internal")):
+        return False
+    if host.replace(".", "").isdigit() or ":" in host or host == "localhost":
+        return False
+    return True
+
+
+def read_local_artwork(url: str, max_bytes: int = MAX_ARTWORK_DOWNLOAD_BYTES) -> bytes:
+    """The bytes of a file:// or data: cover (raises ArtworkError)."""
+    import base64
+    import os
+    from urllib.parse import unquote
+
+    if url.startswith("data:"):
+        try:
+            data = base64.b64decode(url.split(";base64,", 1)[1], validate=False)
+        except (ValueError, IndexError) as error:
+            raise ArtworkError("the data: image is invalid") from error
+        if len(data) > max_bytes:
+            raise ArtworkError("the image is larger than 2 MB")
+        return data
+    path = unquote(urlsplit(url).path)
+    try:
+        info = os.stat(path)
+        if not os.path.isfile(path) or info.st_size > max_bytes:
+            raise ArtworkError("the cover file is missing or larger than 2 MB")
+        with open(path, "rb") as handle:
+            data = handle.read(max_bytes + 1)
+    except OSError as error:
+        raise ArtworkError(f"the cover file cannot be read: {error.strerror or error}") from error
+    if len(data) > max_bytes:
+        raise ArtworkError("the image is larger than 2 MB")
+    return data
 
 
 def sniff_image_format(data: bytes) -> bytes | None:
@@ -501,10 +596,12 @@ class ArtworkFetcher(QObject):
         allowed_port: int | None = None,
         max_download_bytes: int = MAX_ARTWORK_DOWNLOAD_BYTES,
         timeout_ms: int = ARTWORK_DOWNLOAD_TIMEOUT_MS,
+        open_sources: bool = False,
         logger: Callable[[str], None] | None = None,
         parent: QObject | None = None,
     ) -> None:
         super().__init__(parent)
+        self._open = open_sources
         self._network = network or QNetworkAccessManager(self)
         self._scheme = allowed_scheme
         self._host = allowed_host
@@ -516,7 +613,9 @@ class ArtworkFetcher(QObject):
         self._next_token = 0
 
     def allowed(self, url: object) -> bool:
-        return artwork_url_allowed(url, scheme=self._scheme, host=self._host, port=self._port)
+        if artwork_url_allowed(url, scheme=self._scheme, host=self._host, port=self._port):
+            return True
+        return self._open and open_artwork_url_allowed(url)
 
     @property
     def busy(self) -> bool:
@@ -528,6 +627,16 @@ class ArtworkFetcher(QObject):
         if not self.allowed(url):
             return None
         self._next_token += 1
+        if url.startswith(("file:", "data:")):
+            # A local cover: read and convert now, answer from the event loop.
+            token = self._next_token
+            try:
+                result = FetchResult(token, url, side, process_artwork(read_local_artwork(url, self._max_download),
+                                                                       side, maximum_bytes))
+            except ArtworkError as error:
+                result = FetchResult(token, url, side, None, str(error))
+            QTimer.singleShot(0, lambda: self.finished.emit(result))
+            return token
         request = QNetworkRequest(QUrl(url))
         request.setAttribute(
             QNetworkRequest.Attribute.RedirectPolicyAttribute,
@@ -981,7 +1090,7 @@ class NowPlayingService(QObject):
             logger=self._log,
             parent=self,
         )
-        self.fetcher = fetcher or ArtworkFetcher(logger=self._log, parent=self)
+        self.fetcher = fetcher or ArtworkFetcher(open_sources=True, logger=self._log, parent=self)
         self.fetcher.finished.connect(self._on_artwork_fetched)
         self._enabled = False
         self._lyrics_enabled = False
@@ -1396,7 +1505,10 @@ class NowPlayingService(QObject):
         generation = self._generation
         now = self._monotonic()
         art = self._art
-        built = build_now_playing(self._state, self._queue, generation, has_artwork=art is not None, now=now)
+        controls_for = getattr(self.bridge, "controls_for", None)
+        controls = controls_for(self._state) if callable(controls_for) else None
+        built = build_now_playing(self._state, self._queue, generation, has_artwork=art is not None, now=now,
+                                  controls=controls)
         force_artwork = self._force_artwork
         if not (forced or force_artwork or self._changed(built, now)):
             return False

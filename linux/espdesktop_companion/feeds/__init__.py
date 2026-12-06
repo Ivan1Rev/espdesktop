@@ -15,12 +15,14 @@ Layout:
     weather.py    info.weather   Open-Meteo forecast
     perf.py       info.perf      extended PC statistics every two seconds
     display.py    info.display   monitor brightness and night light
+    claude_usage.py  info.claude_usage  Claude plan usage saved by linux/tools/claude_usage_statusline.py
+    trading.py    info.trading   watchlist candles from Yahoo Finance (unofficial endpoint)
+    calendar.py   info.calendar  month grid and next events from iCalendar links
 
 Adding a feed: write ``<kind>.py`` with a ``Feed`` subclass (``kind``,
 ``DEFAULTS``, timing attributes, ``collect()`` and, for display requests,
 ``handle_action()``), add it to ``FEED_CLASSES`` below, and make sure the
 contract (product/v2/companion_capabilities.json) declares ``info.<kind>``.
-The contract already carries calendar, claude_usage and trading.
 
 Try a collector without a display: ``python3 -m espdesktop_companion.feeds``.
 """
@@ -53,6 +55,9 @@ FEED_CLASSES: tuple[tuple[str, str], ...] = (
     ("weather", "WeatherFeed"),
     ("perf", "PerfFeed"),
     ("display", "DisplayFeed"),
+    ("claude_usage", "ClaudeUsageFeed"),
+    ("trading", "TradingFeed"),
+    ("calendar", "CalendarFeed"),
 )
 
 

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "protocolVersion": 4,
   "capabilityVersion": 25,
-  "contractSha256": "8e320c72c5dedd4d6f717b0bf8e23b014d4e5b7c7109df55f29fbc21aa49099b",
+  "contractSha256": "dd4285fb42176edb4a1a255ce16818f8b71671e0e32907d5c75ee3b22d2d6b5f",
   "supportedDevices": [
     "guition-esp32-s3-4848s040"
   ],

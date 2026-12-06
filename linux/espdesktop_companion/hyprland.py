@@ -1,4 +1,4 @@
-"""Hyprland support: focus an existing window, lock the screen, read the lock state.
+"""Hyprland support: focus or close an app's window, lock the screen, read the lock state.
 
 Used instead of KWin scripting and loginctl when the companion runs inside a
 Hyprland session (HYPRLAND_INSTANCE_SIGNATURE is set).
@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -15,6 +16,8 @@ from .catalogue import DesktopApp
 
 # The lock global registered by the quickshell desktop shell (its Super+L action).
 LOCK_GLOBAL = "quickshell:lock"
+# A window address as hyprctl reports it; it is put into a Lua string, so nothing else passes.
+_ADDRESS = re.compile(r"0x[0-9a-fA-F]{1,16}")
 
 
 def running() -> bool:
@@ -97,6 +100,59 @@ def active_window_classes(timeout: float = 1.0) -> set[str] | None:
     return {str(window.get(key, "")).strip().lower() for key in ("class", "initialClass")} - {""}
 
 
+def app_window(app: DesktopApp, timeout: float = 1.5) -> str | None:
+    """Address of the app's most recently focused window: "" when it has none, None when
+    Hyprland cannot be asked. Matches class/initialClass against the app's targets."""
+    if not running():
+        return None
+    targets = HyprlandActivator._targets(app)
+    if not targets:
+        return ""
+    result = _hyprctl("clients", "-j", timeout=timeout)
+    if result is None or result.returncode != 0:
+        return None
+    try:
+        clients = json.loads(result.stdout)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(clients, list):
+        return None
+    clients = [client for client in clients if isinstance(client, dict)]
+    # Most recently focused first, so a second press returns to the same window.
+    clients.sort(key=lambda c: c.get("focusHistoryID", 1 << 30) if isinstance(c.get("focusHistoryID"), int)
+                 else 1 << 30)
+    for target in targets:
+        for client in clients:
+            ids = {str(client.get(k, "")).lower() for k in ("class", "initialClass")}
+            address = str(client.get("address", ""))
+            if target in ids and _ADDRESS.fullmatch(address):
+                return address
+    return ""
+
+
+def close_window_at(address: str) -> bool:
+    """Ask the window at ``address`` to close (as its close button would). Never any other window."""
+    if not _ADDRESS.fullmatch(address):
+        return False
+    return _dispatch(f'hl.dsp.window.close({{ window = "address:{address}" }})')
+
+
+def close_app_window(app: DesktopApp) -> str:
+    """Close the app's most recently focused window.
+
+    Returns "performed", "not_found" (the app has no window), "not_allowed" (not
+    Hyprland) or "failed" (Hyprland could not be asked or refused).
+    """
+    if not running():
+        return "not_allowed"
+    address = app_window(app)
+    if address is None:
+        return "failed"
+    if not address:
+        return "not_found"
+    return "performed" if close_window_at(address) else "failed"
+
+
 class HyprlandActivator:
     """Find and focus an existing window; returns False when no window matches."""
 
@@ -104,26 +160,10 @@ class HyprlandActivator:
         return running()
 
     def activate(self, app: DesktopApp, timeout_ms: int = 1500) -> bool:
-        if not running():
+        address = app_window(app, timeout_ms / 1000)
+        if not address:
             return False
-        targets = self._targets(app)
-        if not targets:
-            return False
-        result = _hyprctl("clients", "-j", timeout=timeout_ms / 1000)
-        if result is None or result.returncode != 0:
-            return False
-        try:
-            clients = json.loads(result.stdout)
-        except json.JSONDecodeError:
-            return False
-        # Most recently focused first, so a second press returns to the same window.
-        clients.sort(key=lambda c: c.get("focusHistoryID", 1 << 30))
-        for target in targets:
-            for client in clients:
-                ids = {str(client.get(k, "")).lower() for k in ("class", "initialClass")}
-                if target in ids and client.get("address"):
-                    return _dispatch(f'hl.dsp.focus({{ window = "address:{client["address"]}" }})')
-        return False
+        return _dispatch(f'hl.dsp.focus({{ window = "address:{address}" }})')
 
     @staticmethod
     def _targets(app: DesktopApp) -> list[str]:

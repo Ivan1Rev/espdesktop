@@ -1,6 +1,7 @@
 """Shortcuts, sound controls, PC stats and media actions: message building and contract checks."""
 from __future__ import annotations
 
+import json
 import os
 import re
 import signal
@@ -607,6 +608,114 @@ class FocusTests(unittest.TestCase):
                 self.assertNotIn("  ", preset.label, (template.name, preset.id))
 
 
+CLIENTS = json.dumps([
+    {"address": "0x5a1", "class": "kitty", "initialClass": "kitty", "focusHistoryID": 0},
+    {"address": "0x5b2", "class": "obsidian", "initialClass": "obsidian", "focusHistoryID": 3},
+    {"address": "0x5c3", "class": "obsidian", "initialClass": "obsidian", "focusHistoryID": 1},
+])
+OBSIDIAN = app("linux.obsidian", "obsidian.desktop", "Obsidian", ("obsidian",), "obsidian")
+NO_WINDOW = app("linux.gimp", "gimp.desktop", "GIMP", ("gimp",), "gimp")
+
+
+class WindowCloseTests(unittest.TestCase):
+    """window.close.<app id>: a fake hyprctl; no real window is touched."""
+
+    def setUp(self) -> None:
+        from espdesktop_companion.actions import ActionService
+        from espdesktop_companion.config import Config
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        config = Config(path=Path(folder.name) / "config.json")
+        config.approved_apps = {OBSIDIAN.id, NO_WINDOW.id}
+        self.catalogue = catalogue.Catalogue(config)
+        self.catalogue.apps = [OBSIDIAN, NO_WINDOW, app("linux.kitty", "kitty.desktop", "kitty", ("kitty",))]
+        self.catalogue.launch = mock.Mock(side_effect=AssertionError("a close must never launch"))
+        activator = mock.Mock()
+        activator.activate.side_effect = AssertionError("a close must never focus")
+        self.service = ActionService(config, self.catalogue, activator=activator)
+
+    def close(self, app_id: str, locked: bool = False) -> tuple[str, str]:
+        return self.service.invoke({"kind": "action", "requestId": "r1", "actionId": "window.close." + app_id},
+                                   locked=locked)
+
+    def dispatched(self, tools: FakeTools) -> list[tuple[str, ...]]:
+        return [call for call in tools.calls if call[1:2] == ("dispatch",)]
+
+    def test_closes_the_apps_most_recently_focused_window(self) -> None:
+        tools = FakeTools(hyprctl={("clients", "-j"): CLIENTS, ("dispatch",): "ok"})
+        tools.patch(self, hyprland_session=True)
+        self.assertEqual(self.close(OBSIDIAN.id)[0], "performed")
+        self.assertEqual(self.dispatched(tools),
+                         [("hyprctl", "dispatch", 'hl.dsp.window.close({ window = "address:0x5c3" })')])
+
+    def test_app_without_a_window_is_not_found(self) -> None:
+        tools = FakeTools(hyprctl={("clients", "-j"): CLIENTS})
+        tools.patch(self, hyprland_session=True)
+        self.assertEqual(self.close(NO_WINDOW.id)[0], "not_found")
+        self.assertEqual(self.dispatched(tools), [])  # never the active window instead
+
+    def test_unknown_or_unapproved_apps_are_not_allowed(self) -> None:
+        tools = FakeTools()
+        tools.patch(self, hyprland_session=True)
+        for app_id in ("linux.kitty", "linux.nothing", "", "window.close.linux.obsidian"):
+            with self.subTest(app_id):
+                self.assertEqual(self.close(app_id)[0], "not_allowed")
+        self.assertEqual(tools.calls, [])
+
+    def test_locked_or_not_hyprland_is_not_allowed(self) -> None:
+        tools = FakeTools()
+        tools.patch(self, hyprland_session=True)
+        self.assertEqual(self.close(OBSIDIAN.id, locked=True)[0], "not_allowed")
+        tools.patch(self, hyprland_session=False)
+        self.assertEqual(self.close(OBSIDIAN.id), ("not_allowed", "Closing windows works only on Hyprland."))
+        self.assertEqual(tools.calls, [])
+
+    def test_hyprland_failures(self) -> None:
+        tools = FakeTools(hyprctl={("clients", "-j"): completed(["hyprctl"], "", 1)})
+        tools.patch(self, hyprland_session=True)
+        self.assertEqual(self.close(OBSIDIAN.id)[0], "failed")
+        tools.hyprctl_answers.update({("clients", "-j"): CLIENTS, ("dispatch",): "window not found"})
+        self.assertEqual(self.close(OBSIDIAN.id)[0], "failed")
+
+    def test_odd_addresses_never_reach_lua(self) -> None:
+        clients = json.dumps([{"address": '0x1" }) hl.dsp.exit() --', "class": "obsidian", "focusHistoryID": 0}])
+        tools = FakeTools(hyprctl={("clients", "-j"): clients})
+        tools.patch(self, hyprland_session=True)
+        self.assertEqual(self.close(OBSIDIAN.id)[0], "not_found")
+        self.assertFalse(hyprland.close_window_at("address:0x1"))
+        self.assertEqual(self.dispatched(tools), [])
+
+    def test_focus_uses_the_same_matching(self) -> None:
+        tools = FakeTools(hyprctl={("clients", "-j"): CLIENTS, ("dispatch",): "ok"})
+        tools.patch(self, hyprland_session=True)
+        self.assertTrue(hyprland.HyprlandActivator().activate(OBSIDIAN))
+        self.assertFalse(hyprland.HyprlandActivator().activate(NO_WINDOW))
+        self.assertEqual(self.dispatched(tools),
+                         [("hyprctl", "dispatch", 'hl.dsp.focus({ window = "address:0x5c3" })')])
+
+    def test_capability_only_on_hyprland(self) -> None:
+        tools = FakeTools()
+        tools.patch(self, hyprland_session=True)
+        values = capabilities_for(24, True)
+        self.assertIn("window_close", values)
+        self.assertTrue(valid("capabilities", values=values))
+        tools.patch(self, hyprland_session=False)
+        self.assertNotIn("window_close", capabilities_for(24, True))
+        self.assertNotIn("window_close", capabilities_for(24, True, window_close=False))
+        self.assertIn("window_close", capabilities_for(22, False, window_close=True))
+
+    def test_names_match_the_contract(self) -> None:
+        from espdesktop_companion import actions, client
+        contract = Path(__file__).resolve().parents[2] / "product" / "v2" / "companion_capabilities.json"
+        if not contract.is_file():
+            self.skipTest("no contract checkout")
+        protocol = json.loads(contract.read_text(encoding="utf-8"))["protocol"]
+        if "windowCloseCapability" not in protocol:
+            self.skipTest("this contract has no window close yet")
+        self.assertEqual(protocol["windowCloseCapability"], client.WINDOW_CLOSE_CAPABILITY)
+        self.assertEqual(protocol["windowCloseActionPrefix"], actions.WINDOW_CLOSE_PREFIX)
+
+
 class ClientSafetyTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
@@ -708,6 +817,31 @@ class ClientSafetyTests(unittest.TestCase):
         lock.assert_called_once()
         self.assertEqual(self.results(), ["performed"])
         self.assertIn(("session.lock", {"locked": True}), self.sent)
+
+    def test_window_close_runs_off_the_qt_thread_without_focus_bookkeeping(self) -> None:
+        from espdesktop_companion import actions
+        self.client.lock_known = True
+        self.client.locked = False
+        calls: list[tuple[str, str]] = []
+
+        def invoke(message: dict, locked: bool) -> tuple[str, str]:
+            calls.append((message["actionId"], threading.current_thread().name))
+            return "performed", "Closed a window."
+
+        with mock.patch.object(self.client.actions, "invoke", side_effect=invoke), \
+                mock.patch.object(shortcuts, "wait_for_active", side_effect=AssertionError("no focus wait")), \
+                mock.patch.object(self.client.now_playing, "invoke_action", side_effect=AssertionError("not Spotify")):
+            self.client._handle_action({"kind": "action", "requestId": "r5",
+                                        "actionId": actions.WINDOW_CLOSE_PREFIX + "linux.obsidian"})
+            self.wait_for_results(1)
+        self.assertEqual(self.results(), ["performed"])
+        self.assertEqual(calls[0][0], "window.close.linux.obsidian")
+        self.assertNotEqual(calls[0][1], threading.main_thread().name)
+        self.client.locked = True
+        with mock.patch.object(self.client.actions, "invoke", side_effect=AssertionError("locked")):
+            self.client._handle_action({"kind": "action", "requestId": "r6",
+                                        "actionId": "window.close.linux.obsidian"})
+        self.assertEqual(self.results(), ["performed", "not_allowed"])
 
     def test_ydotool_starting_later_is_advertised(self) -> None:
         self.client._shortcuts_available = False

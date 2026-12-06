@@ -45,6 +45,12 @@ protocol CompanionSessionResources: AnyObject {
     func obsAudioValues() -> [String: Int]
     func setOBSCough(_ value: Int, controlIdentifier: String, from session: ObjectIdentifier) async -> Bool
     func abandonOBSCough(from session: ObjectIdentifier)
+    // Music (now playing) for displays that ask for it.
+    var nowPlayingAllowed: Bool { get }
+    func currentNowPlayingTrack() -> NowPlayingTrack?
+    func nowPlayingArtwork(for track: NowPlayingTrack, side: Int, maximumBytes: Int) -> NowPlayingArtwork?
+    func performNowPlaying(_ command: NowPlayingCommand) async -> Bool
+    func nowPlayingLyrics(for track: NowPlayingTrack) async -> NowPlayingLyrics.Prepared
 }
 
 @MainActor
@@ -67,6 +73,8 @@ enum CompanionSessionEvent {
     case status(String)
     case capabilities(systemMetrics: Bool)
     case publishCurrentState
+    /// A display's Music session started or ended.
+    case nowPlaying
 }
 
 @MainActor
@@ -82,6 +90,11 @@ extension CompanionSessionResources {
     func obsAudioValues() -> [String: Int] { [:] }
     func setOBSCough(_ value: Int, controlIdentifier: String, from session: ObjectIdentifier) async -> Bool { false }
     func abandonOBSCough(from session: ObjectIdentifier) {}
+    var nowPlayingAllowed: Bool { false }
+    func currentNowPlayingTrack() -> NowPlayingTrack? { nil }
+    func nowPlayingArtwork(for track: NowPlayingTrack, side: Int, maximumBytes: Int) -> NowPlayingArtwork? { nil }
+    func performNowPlaying(_ command: NowPlayingCommand) async -> Bool { false }
+    func nowPlayingLyrics(for track: NowPlayingTrack) async -> NowPlayingLyrics.Prepared { .none }
     func appleShortcutActions() -> [AppleShortcut] { [] }
     func remoteCompanionCatalogues() -> RemoteCompanionCatalogues { .empty }
     func focusedCompanionActionIdentifiers(for targets: [(id: String, url: URL)]) async -> [String] {

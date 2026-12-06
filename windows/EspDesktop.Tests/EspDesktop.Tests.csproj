@@ -11,6 +11,7 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <EmbeddedResource Include="../../compatibility/fixtures/companion_protocol_v4.json" LogicalName="ProtocolFixtures.json" />
+    <EmbeddedResource Include="../../common/assets/text_glyphs.yaml" LogicalName="TextGlyphs.yaml" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
     <PackageReference Include="System.IO.Ports" Version="11.0.0" />

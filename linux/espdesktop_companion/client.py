@@ -11,7 +11,7 @@ from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
 
 from . import audio, hyprland, media, shortcuts
-from .actions import LOCK_ACTION_ID, ActionService
+from .actions import LOCK_ACTION_ID, WINDOW_CLOSE_PREFIX, ActionService
 from .background import Background
 from .catalogue import Catalogue
 from .config import Config, Pairing
@@ -36,6 +36,9 @@ from .protocol import (
 )
 from .session import lock_state, timezone_identifier
 from .spotify_bridge import SpotifyBridge
+from .music import MusicHub, media_config
+from .mpris import MprisWatcher
+from .lrclib import LrclibClient
 from .websocket import WebSocketConnection, WebSocketError, WebSocketEvent
 
 try:  # the info feeds are an add-on: a problem in them must never stop the companion
@@ -52,6 +55,7 @@ BASE_CAPABILITIES = [
     "url_card_focus",
 ]
 CAPABILITIES = BASE_CAPABILITIES + ["keyboard_shortcuts_unavailable"]
+WINDOW_CLOSE_CAPABILITY = "window_close"  # sent only on Hyprland; stock firmware ignores it
 
 # Display capability versions (auth.accepted capabilityVersion), as on Windows.
 SYSTEM_METRICS_VERSION = 2
@@ -64,11 +68,15 @@ def log(message: str) -> None:
     print(f"espdesktop: {message}", file=sys.stderr, flush=True)
 
 
-def capabilities_for(capability_version: int, keyboard_shortcuts: bool) -> list[str]:
+def capabilities_for(capability_version: int, keyboard_shortcuts: bool,
+                     window_close: bool | None = None) -> list[str]:
+    """``window_close`` (closing an app's window) defaults to whether Hyprland runs."""
     values = list(BASE_CAPABILITIES)
     values.append("keyboard_shortcuts" if keyboard_shortcuts else "keyboard_shortcuts_unavailable")
     if capability_version >= ON_DEMAND_SHORTCUTS_VERSION:
         values.append("shortcut_catalogue_on_demand")
+    if hyprland.running() if window_close is None else window_close:
+        values.append(WINDOW_CLOSE_CAPABILITY)
     return values
 
 PAIRING_ERRORS = {
@@ -141,6 +149,7 @@ class CompanionClient(QObject):
         self._timezone_timer.timeout.connect(self._poll_timezone)
         self._catalogue_time = 0.0
         self._catalogue_generation = 0
+        self._catalogue_sent: str | None = None  # last catalogue sent this session (see _send_catalogue)
         self._definition_generation = 0
         self._icon_generation = 0
         self._icon_queue: list[tuple[str, bytes, str]] = []
@@ -182,8 +191,19 @@ class CompanionClient(QObject):
         # App icons and album art share the one binary transfer slot.
         self.binary_slot = BinaryTransferSlot()
         self.spotify = SpotifyBridge(logger=log, parent=self)
+        # Phase N15: the Music widget follows any MPRIS player too (music.py);
+        # the Spotify extension stays the source for Spotify while connected.
+        self.media_config = None
+        try:
+            self.media_config = media_config(self.config.path.parent,
+                                             logger=lambda text: log(text.replace("Info feeds:", "Music:")))
+        except Exception as error:  # noqa: BLE001 - defaults then
+            log(f"Music: media.json unavailable: {error!r}")
+        self.mpris = MprisWatcher(logger=log, parent=self)
+        self.music = MusicHub(self.spotify, self.mpris, config=self.media_config,
+                              lyrics=LrclibClient(logger=log, parent=self), logger=log, parent=self)
         self.now_playing = NowPlayingService(
-            self.spotify,
+            self.music,
             send_message=self._send_now_playing_message,
             send_binary=self._send_artwork_frame,
             slot=self.binary_slot,
@@ -239,6 +259,13 @@ class CompanionClient(QObject):
         if self._spotify_started:
             return
         self._spotify_started = True
+        try:
+            if self.media_config is not None:
+                self.media_config.load()  # media.json, written with defaults the first time
+                self.mpris.set_poll_seconds(self.media_config.section("music").get("poll_seconds", 1))
+            self.mpris.start()
+        except Exception as error:  # noqa: BLE001 - optional
+            log(f"Music: MPRIS players could not start: {error!r}")
         try:
             self.spotify.start()
         except Exception as error:  # noqa: BLE001 - the pop-up is optional
@@ -549,6 +576,10 @@ class CompanionClient(QObject):
                 self.spotify.stop()
             except Exception as error:  # noqa: BLE001 - quitting must not fail
                 log(f"Spotify link: could not stop: {error!r}")
+            try:
+                self.mpris.stop()
+            except Exception as error:  # noqa: BLE001 - quitting must not fail
+                log(f"Music: could not stop the MPRIS reader: {error!r}")
         if self.feeds is not None:
             try:
                 self.feeds.shutdown()
@@ -841,7 +872,7 @@ class CompanionClient(QObject):
             if time.monotonic() - self._catalogue_time > 60:
                 self.catalogue.refresh()
                 self._catalogue_time = time.monotonic()
-            self._send_catalogue()
+            self._send_catalogue(force=True)
             self._send_definitions()
         elif message_type == "action.invoke":
             self._handle_action(message)
@@ -966,7 +997,7 @@ class CompanionClient(QObject):
         self._send({"actionId": "", "actionIds": []}, "focus.changed", "connected")
         self._send({"identifier": self._timezone}, "timezone.changed", "connected")
         self._catalogue_time = time.monotonic()
-        self._send_catalogue()
+        self._send_catalogue(force=True)
         self._send_definitions()
         self._lock_timer.start()
         self._timezone_timer.start()
@@ -1011,7 +1042,12 @@ class CompanionClient(QObject):
         self._send({"values": values}, "capabilities", "connected")
         log(f"connected (display capability {self.capability_version}); capabilities: {', '.join(values)}")
 
-    def _send_catalogue(self) -> None:
+    def _send_catalogue(self, force: bool = False) -> bool:
+        """Sends the catalogue; unless `force`, only when it differs from the last one sent this session.
+
+        The display refreshes every card for a new catalogue, so an identical resend (a microphone list
+        or app refresh that changed nothing) is skipped. Returns True when it was sent.
+        """
         try:
             items = self.catalogue.items()
         except Exception:  # noqa: BLE001 - catalogue failures must not drop the session
@@ -1019,6 +1055,13 @@ class CompanionClient(QObject):
         items = items + media.catalogue_items()
         if self.capability_version >= audio.INPUT_LEVEL_VERSION:
             items = items + list(self._audio_inputs)
+        try:
+            digest = json.dumps(items, sort_keys=True, separators=(",", ":"), default=str)
+        except (TypeError, ValueError):
+            digest = None
+        if not force and digest is not None and digest == self._catalogue_sent:
+            return False
+        self._catalogue_sent = digest
         pages = [items[index:index + 48] for index in range(0, len(items), 48)] or [[]]
         self._catalogue_generation = (self._catalogue_generation % 0xFFFFFFFF) + 1
         generation = self._catalogue_generation
@@ -1033,6 +1076,7 @@ class CompanionClient(QObject):
                 "catalogue.page",
                 "connected",
             )
+        return True
 
     def _shortcut_apps(self):
         # Presets replay only once their app is confirmed in front, which needs
@@ -1156,6 +1200,12 @@ class CompanionClient(QObject):
                 return status, detail
 
             self.keyboard.run(replay, finish)
+            return
+        if action_id.startswith(WINDOW_CLOSE_PREFIX):
+            # hyprctl runs on a worker. A close does no focus bookkeeping: nothing
+            # waits for a window to come to the front, and the next focus poll
+            # reports whatever has focus afterwards.
+            self.background.run(lambda: self.actions.invoke(message, False), finish)
             return
         if media.is_media_action(action_id):
             def transport() -> tuple[str, str]:

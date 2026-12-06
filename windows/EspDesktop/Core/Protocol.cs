@@ -52,6 +52,14 @@ internal static class Protocol
         return data;
     }
 
+    // The size of a message as Serialize writes it.
+    public static int EncodedSize(string type, Dictionary<string, object?> fields)
+    {
+        var message = new Dictionary<string, object?> { ["protocol"] = Version, ["type"] = type };
+        foreach (var (name, value) in fields) message[name] = value;
+        return JsonSerializer.SerializeToUtf8Bytes(message, JsonOptions).Length;
+    }
+
     public static bool Valid(JsonElement value, string direction, string state)
     {
         if (value.ValueKind != JsonValueKind.Object || !Unique(value) ||

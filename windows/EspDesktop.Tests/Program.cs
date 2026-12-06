@@ -101,6 +101,7 @@ using (var fixtures = JsonDocument.Parse(stream))
 }
 
 CoughChecks.Run(Check);
+await NowPlayingChecks.Run(Check);
 
 Check(DisplayEndpoint.Parse("192.168.1.2").Socket.AbsoluteUri == "wss://192.168.1.2:8443/companion/v4", "default display port");
 var panelEndpoint = DisplayEndpoint.Parse("https://panel.local:9443/path?tab=device#fragment");
@@ -300,7 +301,8 @@ server.Map(SocketPath, async context =>
             return;
         }
         Check(seq == 8, "repair stale authentication sequence");
-        await Send(socket, "auth.accepted", ("capabilityVersion", 24));
+        await Send(socket, "auth.accepted", ("capabilityVersion", 24),
+            ("features", new[] { "now_playing_popup", "now_playing_lyrics" }), ("artworkSide", 220));
 #if WINDOWS
         if (windowsBackend is not null)
         {
@@ -383,6 +385,35 @@ server.Map(SocketPath, async context =>
         await Send(socket, "value.set", ("controlId", FakeDesktop.Speaker), ("value", 20), ("requestId", "locked-volume"));
         await FindMessage(socket, "action.result", m => Text(m, "requestId") == "locked-volume" && Text(m, "status") == "not_allowed");
         Check(desktop.SpeakerLevel == 65, "locked audio command left the level unchanged");
+
+        // Now playing for the Music widget (custom firmware): the song, its
+        // cover in ARTW chunks, and the player's buttons while Windows is locked.
+        desktop.Media.Set(FakeMedia.Song("Session song"));
+        var song = await FindMessage(socket, "now_playing", m => Text(m, "title") == "Session song");
+        Check(Valid(song, "mac_to_panel", "connected") && Text(song, "applicationName") == "Spotify" &&
+              song.GetProperty("controls").EnumerateArray().Select(c => c.GetString()).Contains("lyrics"),
+            "send now_playing to a display that asks for it");
+        var songGeneration = UInt(song, "generation");
+        var cover = await FindMessage(socket, "artwork.begin", m => UInt(m, "generation") == songGeneration);
+        Check(UInt(cover, "byteLength") == FakeMedia.Jpeg.Length, "announce the cover");
+        await Send(socket, "artwork.ack", ("generation", songGeneration), ("nextOffset", 0));
+        var chunk = new byte[13000];
+        WebSocketReceiveResult chunkRead;
+        do chunkRead = await socket.ReceiveAsync(new ArraySegment<byte>(chunk), lifetime.Token);
+        while (chunkRead.MessageType == WebSocketMessageType.Text);
+        Check(chunkRead.Count == 12 + FakeMedia.Jpeg.Length && chunk.AsSpan(0, 4).SequenceEqual("ARTW"u8) &&
+              BinaryPrimitives.ReadUInt32BigEndian(chunk.AsSpan(4)) == songGeneration &&
+              chunk.AsSpan(12, FakeMedia.Jpeg.Length).SequenceEqual(FakeMedia.Jpeg), "send the cover in ARTW chunks");
+        await Send(socket, "artwork.ack", ("generation", songGeneration), ("nextOffset", FakeMedia.Jpeg.Length));
+        await FindMessage(socket, "artwork.end", m => UInt(m, "generation") == songGeneration);
+        await Send(socket, "action.invoke", ("kind", "action"), ("actionId", "spotify.play_pause"), ("requestId", "media-1"));
+        await FindMessage(socket, "action.result", m => Text(m, "requestId") == "media-1" && Text(m, "status") == "performed");
+        lock (desktop.Media.Commands)
+            Check(desktop.Media.Commands.SequenceEqual([(MediaCommand.PlayPause, 0L)]), "play/pause works while Windows is locked");
+        await Send(socket, "action.invoke", ("kind", "action"), ("actionId", $"spotify.lyrics.{songGeneration}"), ("requestId", "media-2"));
+        await FindMessage(socket, "action.result", m => Text(m, "requestId") == "media-2" && Text(m, "status") == "performed");
+        await FindMessage(socket, "now_playing.lyrics", m => Valid(m, "mac_to_panel", "connected") &&
+            UInt(m, "generation") == songGeneration && Text(m, "state") == "ok");
         desktop.Locked = false;
 
         await Send(socket, "app_icon.request", ("appId", "windows.test"));
@@ -448,7 +479,7 @@ if (native is not null)
 #endif
 Check(!desktop.CoughActive, "ending the connection releases its cough hold");
 Check(desktop.Actions == 1 && authorizedRequests == 1, "authenticated dispatch and lock enforcement");
-Console.WriteLine("Passed real TLS WebSocket pairing, certificate pinning, counter repair, catalogue, audio dispatch, lock enforcement and icon transfer tests.");
+Console.WriteLine("Passed real TLS WebSocket pairing, certificate pinning, counter repair, catalogue, audio dispatch, lock enforcement, icon transfer and now playing tests.");
 await VerifyUpdateRequired();
 await VerifyAddressRecovery();
 await VerifyPairingSaveFailure();
@@ -1400,4 +1431,6 @@ sealed class FakeDesktop : IDesktop
         yield return new(ObsFader, obsLevel);
     }
     public Dictionary<string, object?> Metrics(uint generation) => Message("system_metrics", ("generation", generation), ("available", false));
+    public FakeMedia Media { get; } = new();
+    public INowPlayingSource? NowPlaying => Media;
 }

@@ -36,6 +36,8 @@ internal interface IDesktop
     void AbandonObsHolds(object owner) { }
     IEnumerable<AudioValue> Values();
     Dictionary<string, object?> Metrics(uint generation);
+    // The player shown by the display's Music widget (custom firmware only).
+    INowPlayingSource? NowPlaying => null;
 }
 
 // Desktop events that should reach the display immediately instead of on the
@@ -88,8 +90,8 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
         {
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
             deadline.CancelAfter(TimeSpan.FromSeconds(8));
-            using var client = new Link(pairing.Fingerprint, _ => { });
-            await client.Connect(DisplayEndpoint.Parse(pairing.Address).Socket, deadline.Token);
+            using var client = new Link(DisplayEndpoint.Parse(pairing.Address), pairing.Fingerprint, _ => { });
+            await client.Connect(deadline.Token);
             var sequence = pairing.Sequence == uint.MaxValue ? 1u : pairing.Sequence + 1;
             var nonce = Guid.NewGuid().ToString();
             var fields = new List<(string Name, object? Value)>
@@ -214,7 +216,8 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
                     client.Editor = new UsbEditorTunnel(client.SendBinary, connected.Token);
                     editorChanged(new UsbDisplayEditor(client.Editor));
                 }
-                var session = new Connected(client, desktop, UInt(reply, "capabilityVersion"), connected.Token);
+                var session = new Connected(client, desktop, UInt(reply, "capabilityVersion"),
+                    NowPlayingFeatures.Parse(reply), connected.Token);
                 active = session;
                 try
                 {
@@ -292,8 +295,10 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
         _ => fallback
     };
 
-    private sealed class Connected(Link link, IDesktop desktop, uint capabilityVersion, CancellationToken token)
+    private sealed class Connected(Link link, IDesktop desktop, uint capabilityVersion, NowPlayingFeatures features,
+        CancellationToken token)
     {
+        private NowPlayingService? nowPlaying;
         private uint catalogueGeneration, definitionGeneration, metricGeneration, iconGeneration;
         private int revision = -1, obsRevision = -1;
         private string zone = "";
@@ -338,18 +343,39 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
                 ? null : () => changed?.TrySetResult();
             if (notifier is not null && changedHandler is not null)
                 notifier.DesktopChanged += changedHandler;
+            // Now playing runs only for a display that asks for it (custom
+            // firmware) and while the Windows side offers a player source.
+            var media = features.Enabled ? desktop.NowPlaying : null;
+            var mediaChanged = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            Action wakeMedia = () => Volatile.Read(ref mediaChanged).TrySetResult();
+            if (media is not null)
+            {
+                nowPlaying = new NowPlayingService(media, features, SendMedia, SendArtworkChunk,
+                    () => iconTransfer is not null || iconRequests.Count > 0, wakeMedia,
+                    Limit("artworkChunkBytes"), Limit("maximumArtworkBytes"), Limit("maximumTextFrameBytes"), null, lifetime.Token);
+                media.Changed += wakeMedia;
+            }
             try
             {
                 await Publish(fastOnly: false);
+                if (nowPlaying is not null) await nowPlaying.Start();
                 while (!token.IsCancellationRequested)
                 {
                     var signal = changed?.Task;
-                    if (signal is null) await Task.WhenAny(tick, read);
-                    else await Task.WhenAny(tick, read, signal);
+                    var mediaSignal = nowPlaying is null ? null : Volatile.Read(ref mediaChanged).Task;
+                    var waits = new List<Task> { tick, read };
+                    if (signal is not null) waits.Add(signal);
+                    if (mediaSignal is not null) waits.Add(mediaSignal);
+                    await Task.WhenAny(waits);
                     if (read.IsCompleted)
                     {
                         await Handle(await read);
                         read = link.Read("connected", lifetime.Token);
+                    }
+                    if (mediaSignal?.IsCompleted == true && nowPlaying is not null)
+                    {
+                        Volatile.Write(ref mediaChanged, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+                        await nowPlaying.Pump();
                     }
                     if (signal?.IsCompleted == true)
                     {
@@ -370,6 +396,8 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
                 pairingReset.TrySetResult(false);
                 if (capabilityVersion >= CoughVersion) desktop.SetCoughValue(0, this);
                 desktop.AbandonObsHolds(this);
+                if (media is not null) media.Changed -= wakeMedia;
+                nowPlaying?.End();
                 if (notifier is not null && changedHandler is not null)
                     notifier.DesktopChanged -= changedHandler;
                 changed = null;
@@ -381,6 +409,22 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
 
         private Task Send(string type, params (string Name, object? Value)[] fields) =>
             link.Send(Message(type, fields), "connected", token);
+
+        // now_playing, artwork.* and now_playing.lyrics. A message the contract
+        // refuses is dropped instead of ending the session.
+        private async Task<bool> SendMedia(string type, Dictionary<string, object?> fields)
+        {
+            var message = Message(type);
+            foreach (var (name, value) in fields) message[name] = value;
+            try { await link.Send(message, "connected", token); return true; }
+            catch (InvalidOperationException) { return false; }
+        }
+
+        private async Task<bool> SendArtworkChunk(byte[] frame)
+        {
+            await link.SendBinary(frame, token);
+            return true;
+        }
 
         private const uint CoughVersion = 11;
         private const uint OnDemandShortcutsVersion = 23;
@@ -490,11 +534,13 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
                 iconTransfer = null;
                 await NextIcon();
             }
+            if (nowPlaying is not null) await nowPlaying.Tick();
         }
 
         private async Task Handle(JsonElement m)
         {
             token.ThrowIfCancellationRequested();
+            if (nowPlaying is not null && await nowPlaying.HandlePanelMessage(m)) return;
             switch (Text(m, "type"))
             {
                 case "error" when Text(m, "code") == "pairing_reset":
@@ -516,6 +562,13 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
                     break;
                 case "action.invoke":
                     var action = Text(m, "actionId");
+                    // The Music player's buttons work while Windows is locked, as on Linux.
+                    if (nowPlaying is not null && await nowPlaying.Invoke(action) is { } mediaStatus)
+                    {
+                        await Send("action.result", ("requestId", Text(m, "requestId")), ("status", mediaStatus));
+                        await nowPlaying.Pump();
+                        break;
+                    }
                     if ((action.StartsWith("obs.", StringComparison.Ordinal) && capabilityVersion < 13) ||
                         (action.StartsWith("obs.output.", StringComparison.Ordinal) && capabilityVersion < 17) ||
                         (action.StartsWith("obs.brb.", StringComparison.Ordinal) && capabilityVersion < 18) ||
@@ -591,11 +644,15 @@ internal sealed class DisplaySession(IDesktop desktop, Action<Pairing> save, Act
                 if (pixels is null) { await Send("app_icon.unavailable", ("appId", request.Id)); continue; }
                 var hash = Hash(pixels);
                 if (hash == request.Hash) { await Send("app_icon.unchanged", ("appId", request.Id), ("sha256", hash)); continue; }
+                // App icons go first: park an in-flight cover (artwork.abort).
+                if (nowPlaying is not null) await nowPlaying.Artwork.YieldToIcons();
                 var generation = Next(ref iconGeneration);
                 iconTransfer = new(request.Id, generation, pixels);
                 await Send("app_icon.begin", ("appId", request.Id), ("generation", generation), ("byteLength", pixels.Length),
                     ("sha256", hash), ("format", "rgb565a8"));
             }
+            // No icon left: hand the binary channel back to a waiting cover.
+            if (iconTransfer is null && nowPlaying is not null) await nowPlaying.Artwork.StartDeferred();
         }
 
         private async Task<bool> Chunk(Transfer transfer, byte[] tag, int maximum)

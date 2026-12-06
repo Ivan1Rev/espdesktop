@@ -149,6 +149,7 @@ struct NowPlaying {
   double playbackRate{};
   bool hasArtwork{};
   std::optional<std::string> artworkSHA256{};
+  std::optional<std::vector<std::string>> controls{};
 };
 struct SystemMetricsStorageDevicesItem {
   std::string id{};
@@ -303,6 +304,7 @@ struct InfoCalendar {
   uint32_t month{};
   std::vector<uint32_t> eventDays{};
   std::vector<InfoCalendarEventsItem> events{};
+  std::optional<uint32_t> calendars{};
 };
 struct InfoClaudeUsage {
   uint32_t generation{};
@@ -508,6 +510,12 @@ inline void encode(JsonObject root, const NowPlaying &message) {
   root["playbackRate"] = message.playbackRate;
   root["hasArtwork"] = message.hasArtwork;
   if (message.artworkSHA256) root["artworkSHA256"] = *message.artworkSHA256;
+  if (message.controls) {
+  auto values_controls = root["controls"].to<JsonArray>();
+  for (const auto &item : *message.controls) {
+    values_controls.add(item);
+  }
+  }
 }
 inline void encode(JsonObject root, const SystemMetrics &message) {
   root["type"] = "system_metrics";
@@ -725,6 +733,7 @@ inline void encode(JsonObject root, const InfoCalendar &message) {
     entry["allDay"] = item.allDay;
     entry["color"] = item.color;
   }
+  if (message.calendars) root["calendars"] = *message.calendars;
 }
 inline void encode(JsonObject root, const InfoClaudeUsage &message) {
   root["type"] = "info.claude_usage";
@@ -1155,6 +1164,12 @@ inline std::optional<Message> decode(JsonObjectConst root, Direction direction, 
     if (!root["artworkSHA256"].isUnbound()) {
       if (!(string_valid(root["artworkSHA256"], 1, 64) && hex_valid(root["artworkSHA256"]))) return std::nullopt;
     }
+    if (!root["controls"].isUnbound()) {
+      if (!(root["controls"].is<JsonArrayConst>() && root["controls"].size() <= 8)) return std::nullopt;
+      for (JsonVariantConst item : root["controls"].as<JsonArrayConst>()) {
+        if (!(string_valid(item, 1, 10) && (std::string_view(item.as<const char *>()) == "play_pause" || std::string_view(item.as<const char *>()) == "next" || std::string_view(item.as<const char *>()) == "previous" || std::string_view(item.as<const char *>()) == "seek" || std::string_view(item.as<const char *>()) == "like" || std::string_view(item.as<const char *>()) == "queue" || std::string_view(item.as<const char *>()) == "lyrics" || std::string_view(item.as<const char *>()) == "shuffle"))) return std::nullopt;
+      }
+    }
     NowPlaying result;
     result.generation = root["generation"].as<uint32_t>();
     result.applicationIdentifier = root["applicationIdentifier"].as<std::string>();
@@ -1169,6 +1184,12 @@ inline std::optional<Message> decode(JsonObjectConst root, Direction direction, 
     result.playbackRate = root["playbackRate"].as<double>();
     result.hasArtwork = root["hasArtwork"].as<bool>();
     if (!root["artworkSHA256"].isUnbound()) result.artworkSHA256 = root["artworkSHA256"].as<std::string>();
+    if (!root["controls"].isUnbound()) {
+    result.controls.emplace();
+    for (JsonVariantConst item : root["controls"].as<JsonArrayConst>()) {
+      result.controls->push_back(item.as<std::string>());
+    }
+    }
     return result;
   }
   if (type == "system_metrics") {
@@ -1701,6 +1722,9 @@ inline std::optional<Message> decode(JsonObjectConst root, Direction direction, 
         }
       }
     }
+    if (!root["calendars"].isUnbound()) {
+      if (!(number_valid(root["calendars"], 0, 8, true))) return std::nullopt;
+    }
     InfoCalendar result;
     result.generation = root["generation"].as<uint32_t>();
     result.updated = root["updated"].as<uint32_t>();
@@ -1712,6 +1736,7 @@ inline std::optional<Message> decode(JsonObjectConst root, Direction direction, 
     for (JsonVariantConst item : root["events"].as<JsonArrayConst>()) {
       result.events.push_back({item["title"].as<std::string>(), item["date"].as<uint32_t>(), item["start"].as<uint32_t>(), item["end"].isUnbound() ? std::nullopt : std::optional<uint32_t>{item["end"].as<uint32_t>()}, item["allDay"].as<bool>(), item["color"].as<uint32_t>()});
     }
+    if (!root["calendars"].isUnbound()) result.calendars = root["calendars"].as<uint32_t>();
     return result;
   }
   if (type == "info.claude_usage") {

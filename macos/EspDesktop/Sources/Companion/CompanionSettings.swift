@@ -1210,6 +1210,26 @@ struct CompanionSettings: View {
             .controlSize(.regular)
             .frame(minHeight: 48)
         }
+        Section {
+            VStack(alignment: .leading, spacing: 4) {
+                CompanionPermissionRow(
+                    title: "Show What's Playing",
+                    information: "Send the song, artist and album art playing on this Mac to displays with a "
+                        + "Music widget, and let them play, pause, skip, seek and show lyrics (from LRCLIB). "
+                        + "Works with Apple Music, Spotify, TIDAL and other apps, and with SoundCloud, "
+                        + "YouTube Music and other sites in your browser.",
+                    isEnabled: $store.nowPlayingEnabled
+                )
+                if store.nowPlayingEnabled {
+                    Text(store.nowPlayingStatus)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .controlSize(.regular)
+            .frame(minHeight: 48)
+        }
         if !accessibilityGranted {
             Section {
                 CompanionAccessibilityRow()

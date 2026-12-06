@@ -14,6 +14,13 @@ if ! command -v swift >/dev/null 2>&1; then
 fi
 
 cd "$SCRIPT_DIR"
+# Music on the display reads macOS Now Playing through the MediaRemote adapter.
+# Without cmake the app still runs and follows Apple Music and Spotify only.
+if "$SCRIPT_DIR/Packaging/build_mediaremote_adapter.sh" "$SCRIPT_DIR/.build/mediaremote-adapter"; then
+  export ESPDESKTOP_MEDIAREMOTE_ADAPTER_DIR="$SCRIPT_DIR/.build/mediaremote-adapter"
+else
+  echo "Continuing without the MediaRemote adapter (install cmake to include it)."
+fi
 echo "Building and starting EspDesktop…"
 echo "Leave this Terminal window open while testing. Stop the app with Control-C."
 swift run "EspDesktop"

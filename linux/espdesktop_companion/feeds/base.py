@@ -226,6 +226,7 @@ class Feed:
     def __init__(self, logger: Logger | None = None) -> None:
         self._log: Logger = logger or default_log
         self.settings: dict = copy.deepcopy(self.DEFAULTS)
+        self._store: Callable[[str, object], bool] | None = None
 
     @property
     def message_type(self) -> str:
@@ -252,6 +253,28 @@ class Feed:
     def collect(self) -> dict:
         """Gather the data and return the message fields. Worker thread; bounded time."""
         raise NotImplementedError
+
+    def requested(self) -> None:
+        """The display asked for this kind again (``info.<kind>.refresh``). Qt thread; must not block."""
+
+    def next_interval(self) -> float:
+        """Seconds until the next regular collection, asked after each success (default: ``interval``)."""
+        return self.interval
+
+    def bind_store(self, store: Callable[[str, object], bool] | None) -> None:
+        """The manager hands over a way to save a value in this feed's feeds.json section."""
+        self._store = store
+
+    def remember(self, key: str, value: object) -> bool:
+        """Save a choice made on the display in feeds.json (Qt thread). False when it could not be saved."""
+        self.settings[key] = copy.deepcopy(value)
+        if self._store is None:
+            return False
+        try:
+            return bool(self._store(key, value))
+        except Exception as error:  # noqa: BLE001 - the choice still holds until the companion restarts
+            self._log(f"Info feed {self.kind}: could not save {key}: {error!r}")
+            return False
 
     def handle_action(self, verb: str, args: tuple[str, ...], locked: bool) -> str | None:
         """A display request other than ``refresh``. Return an action.result status

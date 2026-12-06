@@ -10,6 +10,8 @@
     "appIconSide": 240,
     "appIconsCapability": "app_icons",
     "appIconsAlphaCapability": "app_icons_alpha",
+    "windowCloseCapability": "window_close",
+    "windowCloseActionPrefix": "window.close.",
     "messages": [
       {
         "id": "hello",
@@ -531,6 +533,26 @@
             "maxLength": 64,
             "pattern": "hex64",
             "optional": true
+          },
+          "controls": {
+            "type": "array",
+            "optional": true,
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 10,
+              "enum": [
+                "play_pause",
+                "next",
+                "previous",
+                "seek",
+                "like",
+                "queue",
+                "lyrics",
+                "shuffle"
+              ]
+            }
           }
         },
         "states": [
@@ -1294,6 +1316,12 @@
                 }
               }
             }
+          },
+          "calendars": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 8,
+            "optional": true
           }
         },
         "states": [

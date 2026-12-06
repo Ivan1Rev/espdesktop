@@ -8,3 +8,8 @@ You may obtain a copy of the License at
     https://www.apache.org/licenses/LICENSE-2.0
 
 This software is provided "AS IS", without warranties or conditions of any kind.
+
+This product's macOS companion bundles mediaremote-adapter
+(https://github.com/ungive/mediaremote-adapter),
+Copyright (c) 2025, Jonas van den Berg and contributors,
+licensed under the BSD 3-Clause License (see that project's LICENSE file).

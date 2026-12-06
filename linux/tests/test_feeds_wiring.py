@@ -136,10 +136,10 @@ class InfoFeedWiringTests(unittest.TestCase):
 
     # -- the real feeds are there and idle -------------------------------------------
 
-    def test_the_client_has_the_three_feeds_and_starts_nothing(self) -> None:
+    def test_the_client_has_the_six_feeds_and_starts_nothing(self) -> None:
         manager = self.client.feeds
         self.assertIsNotNone(manager)
-        self.assertEqual(manager.kinds, ("weather", "perf", "display"))
+        self.assertEqual(manager.kinds, ("weather", "perf", "display", "claude_usage", "trading", "calendar"))
         self.assertEqual(manager.active, ())
         self.assertIsNone(manager._pool)
         self.assertFalse(manager._timer.isActive())
@@ -156,7 +156,7 @@ class InfoFeedWiringTests(unittest.TestCase):
             self.client.start()
         path = self.folder / "feeds.json"
         data = json.loads(path.read_text(encoding="utf-8"))
-        self.assertEqual(list(data), ["version", "weather", "perf", "display"])
+        self.assertEqual(list(data), ["version", "weather", "perf", "display", "claude_usage", "trading", "calendar"])
         self.assertEqual(data["weather"], {"enabled": True, "label": "London", "latitude": 51.5072,
                                            "longitude": -0.1276, "unit": "C", "interval_seconds": 900})
         self.assertEqual(path.stat().st_mode & 0o777, 0o600)

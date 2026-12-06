@@ -14,6 +14,8 @@ from .kwin import KWinActivator
 from .session import lock_session
 
 LOCK_ACTION_ID = "shortcut.command+control+q"
+# window.close.<app action id>: close that app's most recent window (Hyprland only).
+WINDOW_CLOSE_PREFIX = "window.close."
 
 
 def valid_web_url(encoded: str) -> str | None:
@@ -88,6 +90,9 @@ class ActionService:
                 return "opened", f"Opened {folder.label}"
             return "failed", "The desktop could not open the folder."
 
+        if action_id.startswith(WINDOW_CLOSE_PREFIX):
+            return self.close_window(action_id[len(WINDOW_CLOSE_PREFIX):])
+
         app = self.catalogue.find(action_id)
         if app is None:
             return "not_allowed", "That application is not approved."
@@ -96,3 +101,19 @@ class ActionService:
         if not self.catalogue.launch(app):
             return "failed", f"The desktop could not launch {app.name}."
         return "opened", f"Launched {app.name}"
+
+    def close_window(self, app_id: str) -> tuple[str, str]:
+        """Close an approved app's most recently focused window (Hyprland only; runs hyprctl)."""
+        from . import hyprland
+        app = self.catalogue.find(app_id) if app_id else None
+        if app is None:
+            return "not_allowed", "That application is not approved."
+        if not hyprland.running():
+            return "not_allowed", "Closing windows works only on Hyprland."
+        status = hyprland.close_app_window(app)
+        detail = {
+            "performed": f"Closed a {app.name} window.",
+            "not_found": f"{app.name} has no open window.",
+            "not_allowed": "Closing windows works only on Hyprland.",
+        }.get(status, f"The {app.name} window could not be closed.")
+        return status, detail

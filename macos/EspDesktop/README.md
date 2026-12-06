@@ -52,6 +52,25 @@ Release setup: store the private Ed25519 seed in the repository secret `SPARKLE_
 
 Ad-hoc local app builds embed Sparkle and disable library validation only for that local signature. Developer ID release builds retain library validation and sign Sparkle's nested helper components with the same signing identity as the app.
 
+### Music (now playing)
+
+Displays with a **Music** widget (custom firmware that lists `now_playing_popup` when it connects) show what this Mac is playing: song, artist, album art, the app or browser it plays in, and the position. Tapping the player can play/pause, skip forward or back, and seek; the lyrics view shows lyrics from [LRCLIB](https://lrclib.net) (time-synced when available). The heart and **Up next** are not available from a Mac. Stock firmware never receives any of this. **Show What's Playing** under **Settings → Displays** turns it off; the line under the switch says which source is in use.
+
+Where the information comes from:
+
+| Source | Players | macOS |
+| --- | --- | --- |
+| macOS Now Playing, read through the bundled [MediaRemote adapter](https://github.com/ungive/mediaremote-adapter) | Everything Control Centre shows under Now Playing: Apple Music, Spotify, TIDAL, Deezer, Amazon Music, VLC, Podcasts, and browser tabs (SoundCloud, YouTube Music, YouTube, Apple Music on the web, …) in Safari, Chrome, Edge, Firefox, Arc and Brave | 13 and newer, including 15.4+ and 26 |
+| AppleScript (fallback) | Apple Music and Spotify only | 13 and newer |
+
+Apple restricted the private MediaRemote framework to Apple's own programs in macOS 15.4. The adapter asks Apple's `/usr/bin/perl` (which is still allowed) to load a small helper framework and stream every change. EspDesktop runs the adapter's own self-test first; if it fails, or the adapter is missing from the build, EspDesktop falls back to AppleScript, and browser players cannot be shown. The self-test can briefly add a silent test entry to Now Playing when nothing is playing. With AppleScript, macOS asks once whether EspDesktop may control **Music** and **Spotify** (System Settings → Privacy & Security → Automation).
+
+The source name on the display is the app's name (**Apple Music**, **Spotify**, **TIDAL**, …), the name of an installed web app (a YouTube Music or SoundCloud web app added to the Dock), or the browser's name for a tab (macOS does not say which site a tab is playing). When several players are active, the display follows the one macOS treats as current.
+
+Lyrics: when the lyrics view opens, EspDesktop asks LRCLIB once per song for the title, artist, album and length (no account, no key; the request names EspDesktop and its version only). Answers are kept for the last 20 songs, and a rate-limit answer pauses LRCLIB requests for a while.
+
+Building: `Packaging/build_mediaremote_adapter.sh` fetches the pinned adapter commit and builds it with `cmake` (`brew install cmake`). `Packaging/build_standalone.sh` runs it and embeds the framework in `Contents/Frameworks`, its test client in `Contents/Helpers` and the Perl script and licence in `Contents/Resources/MediaRemoteAdapter`. A local build without `cmake` continues with a warning (AppleScript only); a release build (`ESPDESKTOP_RELEASE_BUILD=1`) stops. `Run EspDesktop.command` builds the adapter when it can and points the app at it with `ESPDESKTOP_MEDIAREMOTE_ADAPTER_DIR`.
+
 ### Keyboard shortcut permission
 
 Use **Open Settings** beside **Enable Keyboard Shortcuts**, then enable **EspDesktop** under Privacy & Security → Accessibility. Return to EspDesktop to refresh the status. The keyboard shortcut setup row disappears once access is enabled and reappears if access is revoked. macOS owns this permission; the app cannot grant it itself.

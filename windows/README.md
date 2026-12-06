@@ -32,6 +32,14 @@ In the display editor, open **System → Connectors → Companion** to check pai
 - Add OBS controls after connecting to OBS Studio on the PC. Open **Tools → WebSocket Server Settings** in OBS, enable the server, then enter its port and password on the **OBS Studio** page in EspDesktop. With current display firmware, the editor offers scenes and source visibility, mixer controls, Break, outputs, replay, Studio Mode, and Multiview.
 - Set **Microphone mute source** to **Microsoft Teams** under **Display → Windows integration** to make the display’s Mic Mute card read and toggle Teams’ own mute state instead of the Windows input device. Teams must be running. This uses Windows UI Automation and is experimental; it may depend on the Teams version and language. The default remains the system microphone. The card’s **Hold to end Teams call** option confirms ending the current call through Teams’ Leave/Hang up button.
 
+### Music widget (now playing)
+
+With display firmware that has the **Music** widget, EspDesktop sends the song that is playing on the PC to the display: title, artist, album, the cover, the position and whether it plays. It follows the players Windows shows in its own media controls (the volume flyout): Spotify, Apple Music, iTunes, Media Player, VLC, Tidal, Deezer and other apps, and browser tabs playing SoundCloud, YouTube Music, YouTube or other sites in Edge, Chrome, Firefox, Brave, Opera or Vivaldi. When several play at once, the display follows the one Windows treats as current, else the one that started last, and keeps it while paused. The player shows the app’s name, or for a browser tab the site when the song’s title names it (otherwise the browser’s name).
+
+The player’s play/pause, previous, next and seek buttons control that app, also while Windows is locked. A button the app does not offer is hidden or dimmed on the display. The heart and the **Up next** list are not available from Windows. The lyrics button shows lyrics from [LRCLIB](https://lrclib.net), time-synced when LRCLIB has them; EspDesktop asks LRCLIB only when you open the lyrics view and sends the song’s title, artist, album and length, nothing about you or your PC.
+
+Turn it off with **Show what’s playing on the display** under **Display → Windows integration**. The display then shows nothing playing.
+
 Use **Start EspDesktop when I sign in** to keep the display connected after login. To stop the app, choose **Quit EspDesktop** from its notification area icon.
 
 ### iRacing shortcuts

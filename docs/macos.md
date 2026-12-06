@@ -23,3 +23,9 @@ Open the DMG, drag **EspDesktop** to **Applications**, then open it. Allow **Loc
 4. Choose **Configure Screen** to [set up your first layout](/features/first-run).
 
 [Get pairing help](/getting-started/troubleshooting#the-display-will-not-pair).
+
+## Music on your display
+
+The display's Music widget shows what your Mac is playing: Apple Music, Spotify and other apps, and SoundCloud, YouTube Music and other sites playing in Safari, Chrome, Edge, Firefox, Arc or Brave. You can play, pause, skip and seek from the display, and open time-synced lyrics.
+
+If macOS asks whether EspDesktop may control **Music** or **Spotify**, choose **Allow**. To stop sharing, turn off **Show What's Playing** in EspDesktop's **Settings → Displays**.

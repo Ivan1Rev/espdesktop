@@ -141,6 +141,16 @@ final class CompanionStore: NSObject, ObservableObject {
     @Published private(set) var launchAtLoginEnabled = false
     @Published private(set) var launchAtLoginMessage = ""
     @Published private(set) var systemMetricsStatus = "Waiting for a display connection"
+    /// Share what's playing with displays that show Music (on by default).
+    @Published var nowPlayingEnabled: Bool {
+        didSet {
+            guard nowPlayingEnabled != oldValue else { return }
+            defaults.set(nowPlayingEnabled, forKey: Keys.nowPlayingEnabled)
+            publishToConnectedDisplays { $0.nowPlayingPermissionChanged() }
+            updateNowPlayingMonitor()
+        }
+    }
+    @Published private(set) var nowPlayingStatus = "Waiting for a display that shows Music"
 
     private enum Keys {
         static let onboardingCompleted = "companion.onboarding.completed"
@@ -149,6 +159,7 @@ final class CompanionStore: NSObject, ObservableObject {
         static let approvedFolders = "approvedFolders"
         static let approvedAppleShortcuts = "approvedAppleShortcuts"
         static let allAppleShortcutsApproved = "allAppleShortcutsApproved"
+        static let nowPlayingEnabled = "companion.nowPlaying.enabled"
     }
     private static let preferencesSuite = "io.espdesktop.app"
     private let defaults: UserDefaults
@@ -162,6 +173,7 @@ final class CompanionStore: NSObject, ObservableObject {
     private var systemMetricsActive = false
     private let mediaController: any MediaControlling
     private let systemMetricsProvider: any SystemMetricsProviding
+    private let nowPlayingMonitor: NowPlayingMonitor?
     private let remoteCatalogueStore = RemoteCompanionCatalogueStore()
     private var latestSystemMetricsSnapshot: CompanionSystemMetricsSnapshot?
     private let sessionLock = MacSessionLockMonitor()
@@ -183,17 +195,20 @@ final class CompanionStore: NSObject, ObservableObject {
     override convenience init() {
         self.init(
             mediaController: SystemMediaController(),
-            systemMetricsProvider: SystemMetricsProvider()
+            systemMetricsProvider: SystemMetricsProvider(),
+            nowPlayingMonitor: NowPlayingMonitor()
         )
     }
 
     init(
         mediaController: any MediaControlling,
         systemMetricsProvider: any SystemMetricsProviding,
-        defaults: UserDefaults? = nil
+        defaults: UserDefaults? = nil,
+        nowPlayingMonitor: NowPlayingMonitor? = nil
     ) {
         self.mediaController = mediaController
         self.systemMetricsProvider = systemMetricsProvider
+        self.nowPlayingMonitor = nowPlayingMonitor
         let stableDefaults = defaults ?? (Bundle.main.bundleIdentifier == Self.preferencesSuite
             ? UserDefaults.standard
             : (UserDefaults(suiteName: Self.preferencesSuite) ?? .standard))
@@ -213,6 +228,7 @@ final class CompanionStore: NSObject, ObservableObject {
             ?? []
         let records = savedDisplays.load { KeychainStore.accounts(service: KeychainStore.service) }
         onboardingCompleted = stableDefaults.bool(forKey: Keys.onboardingCompleted) || !records.isEmpty
+        nowPlayingEnabled = stableDefaults.object(forKey: Keys.nowPlayingEnabled) as? Bool ?? true
         super.init()
         if #available(macOS 14.2, *) { appVolumeController = AppVolumeController() }
         displays = records.map(makeDisplay)
@@ -252,6 +268,10 @@ final class CompanionStore: NSObject, ObservableObject {
             latestSystemMetricsSnapshot = snapshot
             systemMetricsStatus = "Sharing processor, memory, storage, network and battery statistics"
             for display in metricsDisplays { display.connection.publishSystemMetrics(snapshot) }
+        }
+        nowPlayingMonitor?.onStatus = { [weak self] message in self?.nowPlayingStatus = message }
+        nowPlayingMonitor?.onChange = { [weak self] track in
+            self?.publishToConnectedDisplays { $0.publishNowPlaying(track) }
         }
         if supportsLaunchAtLogin { refreshLaunchAtLoginStatus() }
         applicationFolderMonitor = ApplicationFolderMonitor(
@@ -1016,7 +1036,21 @@ final class CompanionStore: NSObject, ObservableObject {
             display.connection.publishOBSAudioValues(OBSConnection.audioValues(obs.state), force: true)
             display.connection.publishMediaControlValues(lastAppVolumeValues, unavailable: [])
             refreshAppVolumeValues()
+        case .nowPlaying:
+            updateNowPlayingMonitor()
         }
+    }
+
+    /// Follow the Mac's player only while a connected display shows Music.
+    private func updateNowPlayingMonitor() {
+        guard let nowPlayingMonitor else { return }
+        let wanted = nowPlayingEnabled && connectedDisplays.contains { $0.connection.nowPlayingActive }
+        if wanted {
+            nowPlayingMonitor.start()
+        } else if nowPlayingMonitor.running {
+            nowPlayingMonitor.stop()
+        }
+        if !nowPlayingEnabled { nowPlayingStatus = "Off" }
     }
 
     private func updateConnectionStatus(_ message: String, state: CompanionConnectionState,
@@ -1074,6 +1108,7 @@ final class CompanionStore: NSObject, ObservableObject {
             appleShortcutsTimer?.invalidate()
             appleShortcutsTimer = nil
         }
+        updateNowPlayingMonitor()
     }
 
     private func refreshSharedAppleShortcuts() {
@@ -1564,4 +1599,24 @@ final class CompanionStore: NSObject, ObservableObject {
     }
 }
 
-extension CompanionStore: CompanionSessionResources {}
+extension CompanionStore: CompanionSessionResources {
+    // Music (now playing): see NowPlayingSystem.swift.
+    var nowPlayingAllowed: Bool { nowPlayingEnabled && nowPlayingMonitor != nil }
+
+    func currentNowPlayingTrack() -> NowPlayingTrack? {
+        guard let nowPlayingMonitor, nowPlayingMonitor.running else { return nil }
+        return nowPlayingMonitor.track
+    }
+
+    func nowPlayingArtwork(for track: NowPlayingTrack, side: Int, maximumBytes: Int) -> NowPlayingArtwork? {
+        nowPlayingMonitor?.artwork(for: track, side: side, maximumBytes: maximumBytes)
+    }
+
+    func performNowPlaying(_ command: NowPlayingCommand) async -> Bool {
+        await nowPlayingMonitor?.perform(command) ?? false
+    }
+
+    func nowPlayingLyrics(for track: NowPlayingTrack) async -> NowPlayingLyrics.Prepared {
+        await nowPlayingMonitor?.lyrics(for: track) ?? .none
+    }
+}

@@ -106,8 +106,13 @@ class FeedManager(QObject):
                 refresh_gap=feed.refresh_gap,
                 rng=rng,
             )
-            self._entries[feed.kind] = _Entry(feed, schedule)
+            entry = _Entry(feed, schedule)
+            self._entries[feed.kind] = entry
             config.register(feed.kind, feed.DEFAULTS)
+            try:
+                feed.bind_store(lambda key, value, entry=entry: self._remember(entry, key, value))
+            except Exception as error:  # noqa: BLE001 - the feed still works, its choices are just not saved
+                self._log(f"Info feed {feed.kind}: cannot save its choices: {error!r}")
         self._finished.connect(self._deliver, Qt.ConnectionType.QueuedConnection)
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
@@ -221,6 +226,10 @@ class FeedManager(QObject):
         if entry is None or not entry.active:
             return "not_allowed", ""  # the display never asked for this kind
         if verb == "refresh" and not args:
+            try:
+                entry.feed.requested()
+            except Exception as error:  # noqa: BLE001 - the refresh still happens
+                self._log(f"Info feed {kind}: could not note a request: {error!r}")
             self.refresh(kind)
             return "performed", ""
         try:
@@ -237,6 +246,18 @@ class FeedManager(QObject):
         return status, ""
 
     # -- settings ----------------------------------------------------------------------
+
+    def _remember(self, entry: _Entry, key: str, value: object) -> bool:
+        """Save a choice a feed made on the display's request (Qt thread)."""
+        if self._closed:
+            return False
+        saved = self._config.set(entry.feed.kind, key, value)
+        if saved:
+            # The feed already uses this value: do not treat the saved file as a settings change.
+            for settings in (entry.settings, entry.pending):
+                if settings is not None:
+                    settings[key] = copy.deepcopy(value)
+        return saved
 
     def _check_config(self, force: bool = False) -> None:
         now = self._clock()
@@ -411,6 +432,12 @@ class FeedManager(QObject):
                 self._log(f"Info feed {kind}: working again")
             entry.state = copy.deepcopy(result)
             entry.state_time = self._wall()
+            try:
+                interval = float(entry.feed.next_interval())
+                if interval > 0 and math.isfinite(interval):
+                    entry.schedule.interval = interval
+            except Exception as error:  # noqa: BLE001 - keep the interval in use
+                self._log(f"Info feed {kind}: could not plan its next run: {error!r}")
             entry.schedule.succeeded(now)
             if entry.active:
                 self._publish(entry)

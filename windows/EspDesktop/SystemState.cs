@@ -209,6 +209,7 @@ internal static partial class Audio
     }
 
     private static readonly List<EndpointRegistration> Registrations = [];
+    private static void Check(int hr) { if (hr < 0) Marshal.ThrowExceptionForHR(hr); }
 
     public static void StartNotifications(Action changed)
     {

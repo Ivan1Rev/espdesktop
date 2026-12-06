@@ -112,6 +112,10 @@ final class CompanionConnection: NSObject {
     private var definitionGeneration: UInt32 = 0
     private var lastPublishedSystemMetrics: CompanionSystemMetricsSnapshot?
     private var lastSystemMetricsPublication = Date.distantPast
+    // Music (custom firmware only): what auth.accepted offered, and the publisher.
+    private var nowPlayingFeatures = NowPlayingWire.SessionFeatures(features: [], artworkSide: nil)
+    private lazy var nowPlaying = makeNowPlayingPublisher()
+    var nowPlayingActive: Bool { sessionAuthenticated && nowPlaying.enabled }
     private static let maximumTextFrameBytes = CompanionCapabilities.maximumTextFrameBytes
     private var connectionGeneration: UInt64 = 0
     private func makeSessionDelegate() -> CompanionSessionDelegate {
@@ -336,6 +340,7 @@ final class CompanionConnection: NSObject {
         endpointRecovery.verifiedFingerprint = nil
         authenticationRequestOutstanding = false
         resetAppIconTransferState(clearPendingRequests: true)
+        endNowPlayingSession()
         connectionTimeoutTask?.cancel()
         connectionTimeoutTask = nil
         heartbeatTask?.cancel()
@@ -742,6 +747,7 @@ final class CompanionConnection: NSObject {
         focusTargets = []
         applicationFocusPublisher.reset()
         resetAppIconTransferState(clearPendingRequests: true)
+        endNowPlayingSession()
         remoteCatalogueDefinitionsSupported = false
         expandedShortcutsSupported = false
         onDemandShortcutsSupported = false
@@ -912,6 +918,8 @@ final class CompanionConnection: NSObject {
             if let task { startHeartbeat(for: task) }
             publishTimezone()
             publishCatalogue()
+            nowPlayingFeatures = NowPlayingWire.sessionFeatures(object)
+            startNowPlayingSession()
             onEvent?(.publishCurrentState)
         case .catalogueRequest:
             guard sessionAuthenticated else { return false }
@@ -935,6 +943,17 @@ final class CompanionConnection: NSObject {
             guard sessionAuthenticated else { return false }
             let requestIdentifier = payload.requestId
             let kind = payload.kind
+            if kind == "action", let actionIdentifier = payload.actionId,
+               actionIdentifier.hasPrefix(NowPlayingWire.actionPrefix) {
+                // The panel's Music player. Media controls work while the Mac is locked.
+                let requestingTask = task
+                let reply: @MainActor (String) -> Void = { [weak self, weak requestingTask] status in
+                    guard let self, let requestingTask, self.task === requestingTask, self.sessionAuthenticated else { return }
+                    self.sendJSON(["type": "action.result", "requestId": requestIdentifier, "status": status])
+                }
+                if !nowPlaying.enabled || !nowPlaying.invoke(actionIdentifier, done: reply) { reply("not_allowed") }
+                return true
+            }
             if kind == "action", let actionIdentifier = payload.actionId {
                 if (actionIdentifier.hasPrefix("obs.") && !supportsOBSCards) ||
                     (actionIdentifier.hasPrefix("obs.output.") && !supportsOBSOutputs) ||
@@ -990,6 +1009,8 @@ final class CompanionConnection: NSObject {
             } else { return false }
         case .appIconRequest(let payload):
             guard sessionAuthenticated else { return false }
+            // App icons go first: park in-flight album art (artwork.abort), then take the slot.
+            nowPlaying.yieldToIcons()
             if let index = pendingAppIconRequests.firstIndex(where: { $0.appId == payload.appId }) {
                 pendingAppIconRequests[index] = payload
             } else {
@@ -1085,9 +1106,15 @@ final class CompanionConnection: NSObject {
                     updateConnectionStatus(message, state: .failed)
                 }
             }
-        case .artworkAck, .artworkAbort, .artworkRequest:
-            // Older panels can still send these protocol v4 messages.
+        case .artworkAck(let payload):
             guard sessionAuthenticated else { return false }
+            nowPlaying.artworkAcknowledged(generation: payload.generation, nextOffset: Int(payload.nextOffset))
+        case .artworkAbort(let payload):
+            guard sessionAuthenticated else { return false }
+            nowPlaying.artworkAborted(generation: payload.generation)
+        case .artworkRequest(let payload):
+            guard sessionAuthenticated else { return false }
+            nowPlaying.artworkRequested(generation: payload.generation)
         default:
             return false
         }
@@ -1102,6 +1129,103 @@ final class CompanionConnection: NSObject {
         case "authentication_failed": return authenticating
         default: return false
         }
+    }
+
+    // MARK: Music (now playing)
+
+    private func makeNowPlayingPublisher() -> NowPlayingPublisher {
+        var environment = NowPlayingEnvironment(
+            sendMessage: { [weak self] type, fields in self?.sendNowPlayingMessage(type, fields) ?? false },
+            sendBinary: { [weak self] frame in self?.sendArtworkFrame(frame) ?? false },
+            artwork: { [weak self] track, side, maximumBytes in
+                self?.resources.nowPlayingArtwork(for: track, side: side, maximumBytes: maximumBytes)
+            },
+            perform: { [weak self] command in
+                guard let self else { return false }
+                return await self.resources.performNowPlaying(command)
+            },
+            lyrics: { [weak self] track in
+                guard let self else { return .none }
+                return await self.resources.nowPlayingLyrics(for: track)
+            })
+        environment.iconsPending = { [weak self] in
+            guard let self else { return false }
+            return self.appIconData != nil || !self.pendingAppIconRequests.isEmpty
+        }
+        environment.slotFreed = { [weak self] in self?.processNextAppIconRequest() }
+        environment.maximumTextBytes = Self.maximumTextFrameBytes
+        environment.maximumArtworkBytes = CompanionCapabilities.maximumArtworkBytes
+        environment.artworkChunkBytes = CompanionCapabilities.artworkChunkBytes
+        environment.protocolVersion = CompanionCapabilities.protocolVersion
+        return NowPlayingPublisher(environment: environment)
+    }
+
+    /// Start (or restart) the Music session with what this display offered in
+    /// auth.accepted, if the user allows sharing what's playing.
+    private func startNowPlayingSession() {
+        guard sessionAuthenticated else { return }
+        let features = resources.nowPlayingAllowed
+            ? nowPlayingFeatures : NowPlayingWire.SessionFeatures(features: [], artworkSide: nil)
+        nowPlaying.startSession(features, track: resources.currentNowPlayingTrack())
+        if features.popup {
+            print("[EspDesktop] Music: on (artwork \(nowPlaying.artworkSide)px\(features.lyrics ? ", lyrics" : ""))")
+        }
+        onEvent?(.nowPlaying)
+    }
+
+    private func endNowPlayingSession() {
+        let wasActive = nowPlaying.enabled
+        nowPlaying.endSession()
+        nowPlayingFeatures = NowPlayingWire.SessionFeatures(features: [], artworkSide: nil)
+        if wasActive { onEvent?(.nowPlaying) }
+    }
+
+    /// The user turned Music sharing on or off.
+    func nowPlayingPermissionChanged() {
+        guard sessionAuthenticated else { return }
+        if resources.nowPlayingAllowed {
+            startNowPlayingSession()
+        } else {
+            let wasActive = nowPlaying.enabled
+            nowPlaying.endSession()
+            if wasActive { onEvent?(.nowPlaying) }
+        }
+    }
+
+    /// The Mac's current song changed (nil: nothing is playing).
+    func publishNowPlaying(_ track: NowPlayingTrack?) {
+        nowPlaying.update(track: track)
+    }
+
+    private func sendNowPlayingMessage(_ type: String, _ fields: [String: Any]) -> Bool {
+        guard sessionAuthenticated, task != nil else { return false }
+        var object = fields
+        object["type"] = type
+        if sendJSON(object) { return true }
+        // Generated schemas older than now_playing.lyrics cannot check it; use the contract check instead.
+        guard type == NowPlayingLyrics.messageType, NowPlayingLyrics.valid(fields) else {
+            print("[EspDesktop] Music: refused to send \(type)")
+            return false
+        }
+        object["protocol"] = CompanionCapabilities.protocolVersion
+        guard JSONSerialization.isValidJSONObject(object),
+              let data = try? JSONSerialization.data(withJSONObject: object),
+              data.count <= Self.maximumTextFrameBytes,
+              let value = String(data: data, encoding: .utf8) else { return false }
+        send(value)
+        return true
+    }
+
+    private func sendArtworkFrame(_ frame: Data) -> Bool {
+        guard sessionAuthenticated, let sendingTask = task else { return false }
+        sendingTask.send(.data(frame)) { [weak self, weak sendingTask] error in
+            guard error != nil else { return }
+            Task { @MainActor [weak self, weak sendingTask] in
+                guard let self, let sendingTask, self.task === sendingTask else { return }
+                self.handleConnectionFailure(for: sendingTask, reason: "Album art chunk send failed")
+            }
+        }
+        return true
     }
 
     func publishSystemMetrics(_ snapshot: CompanionSystemMetricsSnapshot, force: Bool = false) {
@@ -1168,7 +1292,12 @@ final class CompanionConnection: NSObject {
     }
 
     private func processNextAppIconRequest() {
-        guard sessionAuthenticated, appIconData == nil, !pendingAppIconRequests.isEmpty else { return }
+        guard sessionAuthenticated, appIconData == nil, !nowPlaying.artworkInFlight else { return }
+        guard !pendingAppIconRequests.isEmpty else {
+            // The binary slot is free: parked album art may go now.
+            nowPlaying.startDeferredArtwork()
+            return
+        }
         handleAppIconRequest(pendingAppIconRequests.removeFirst())
     }
 
@@ -1209,17 +1338,20 @@ final class CompanionConnection: NSObject {
         sendJSON(message)
     }
 
-    private func sendJSON(_ object: [String: Any]) {
+    @discardableResult
+    private func sendJSON(_ object: [String: Any]) -> Bool {
         var envelope = object
         envelope["protocol"] = CompanionCapabilities.protocolVersion
         guard JSONSerialization.isValidJSONObject(envelope),
               let data = try? JSONSerialization.data(withJSONObject: envelope), data.count <= Self.maximumTextFrameBytes,
-              let value = String(data: data, encoding: .utf8) else { return }
+              let value = String(data: data, encoding: .utf8) else { return false }
         let state: CompanionProtocolState = sessionAuthenticated ? .connected : {
             if case .pair = mode { return .pairing }; return .authenticating
         }()
-        guard CompanionProtocolDecoder.decode(data, direction: .macToPanel, state: state) != nil else { return }
+        guard CompanionProtocolDecoder.decode(data, direction: .macToPanel, state: state) != nil else { return false }
+        guard task != nil else { return false }
         send(value)
+        return true
     }
 
     func publishCatalogue(obsActions: [OBSConnection.CatalogueEntry]? = nil, includeDefinitions: Bool = true) {

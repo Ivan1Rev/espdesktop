@@ -114,10 +114,10 @@ internal sealed class SettingsWindow : Window
         this.smoke = smoke;
         this.discover = discover ?? Discovery.Find;
         this.requestPairingPrompt = requestPairingPrompt ?? DisplayPairingPrompt.Request;
+        this.store = store ?? new LocalStore();
         this.pairDisplay = pairDisplay ?? ((address, code, token, saved) =>
             DisplaySession.PairAsync(address, code, token, saved,
                 Environment.MachineName + " (Windows)", this.store.ClientId()));
-        this.store = store ?? new LocalStore();
         desktop = new(this.store.Settings, obs);
         obs.CatalogueChanged += desktop.ObsChanged;
         obs.RestoreBreakSettings(this.store.Settings.ObsBreakChoices, this.store.Settings.ObsBreakNeedsReview);
@@ -882,6 +882,16 @@ internal sealed class SettingsWindow : Window
         permissions.Children.Add(Paragraph(
             "Microsoft Teams reads and toggles Teams' own Mute button through Windows accessibility. " +
             "Teams must be running. This is experimental and may depend on the Teams version and language."));
+        permissions.Children.Add(Toggle("Show what’s playing on the display", store.Settings.NowPlaying, value =>
+        {
+            store.Settings.NowPlaying = value;
+            desktop.NowPlayingChanged();
+            Save();
+        }));
+        permissions.Children.Add(Paragraph(
+            "The display's Music widget shows the song, cover and position from Spotify, Apple Music, " +
+            "Media Player, browser tabs (SoundCloud, YouTube Music) and other apps that appear in Windows’ " +
+            "media controls, and its buttons control them. Lyrics come from LRCLIB."));
         permissions.Children.Add(Toggle("Start EspDesktop when I sign in", LocalStore.StartsAtLogin, enabled =>
         {
             try { LocalStore.StartsAtLogin = enabled; }

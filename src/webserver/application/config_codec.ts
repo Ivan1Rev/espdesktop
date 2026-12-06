@@ -1,3 +1,4 @@
+import { normalizeWidgetOptions } from "./config_widget_options";
 import { canExposeCard, cardExposure, setCardExposure } from "../model/home_assistant_cards";
 import { isRetiredLayoutCard, removeRetiredCards, removeRetiredSubpageRecords } from "../features/retired_cards";
 import { retiredSavedCardType } from "../model/card";
@@ -443,6 +444,16 @@ export function createConfigCodecFeature(
         if (b)
             normalizeSavedConfigSecurity(b, normalizeSavedConfigSecurityFields, normalizeSavedConfigSecurityOptions);
         normalizeWithRegisteredCardType(b);
+        if (b && b.type === "widget") {
+            // Fork add-on (spec D1): hook normalize_widget_options.
+            b.entity = "";
+            b.icon = "Auto";
+            b.icon_on = "Auto";
+            b.sensor = "";
+            b.unit = "";
+            b.precision = "";
+            b.options = normalizeWidgetOptions(b.options);
+        }
         var normalizedSavedStatic: any = !!(b && normalizeSavedConfigStatic(b));
         if (b)
             normalizeSavedConfigImage(b, normalizeSavedConfigImageFields, normalizeSavedConfigImageOptions);
@@ -452,7 +463,7 @@ export function createConfigCodecFeature(
             normalizeSavedConfigSubpage(b, normalizeSavedConfigSubpageFields, normalizeSavedConfigSubpageOptions);
         var normalizedSavedOccupancy: any = !!(b && normalizeSavedConfigOccupancy(b, normalizeSavedConfigOccupancyFields, normalizeSavedConfigOccupancyOptions));
         var normalizedSavedSwitch: any = !!(b && normalizeSavedConfigSwitch(b, normalizeSwitchConfirmationOptions));
-        if (b && !normalizedSavedSwitch && !normalizedSavedAccess && !normalizedSavedOccupancy && !normalizedSavedStatic && !normalizedSavedFan && !normalizedSavedMower && b.type !== "action" && b.type !== "alarm" && b.type !== "alarm_action" && !isClimateCardType(b.type) && b.type !== "media" && b.type !== "companion" && b.type !== "subpage" && b.type !== "image" && b.type !== "light_control" && b.type !== "vacuum" && b.type !== "weather" && !cardLargeNumbersSupported(b)) {
+        if (b && !normalizedSavedSwitch && !normalizedSavedAccess && !normalizedSavedOccupancy && !normalizedSavedStatic && !normalizedSavedFan && !normalizedSavedMower && b.type !== "action" && b.type !== "alarm" && b.type !== "alarm_action" && !isClimateCardType(b.type) && b.type !== "media" && b.type !== "companion" && b.type !== "subpage" && b.type !== "image" && b.type !== "light_control" && b.type !== "vacuum" && b.type !== "weather" && b.type !== "widget" && !cardLargeNumbersSupported(b)) {
             b.options = "";
         }
         if (b && cardColorOptions) b.options = [b.options || "", cardColorOptions].filter(Boolean).join(",");
@@ -631,6 +642,10 @@ export function createConfigCodecFeature(
         }
         else if (type === "presence") {
             options = normalizePresenceOptions(options);
+        }
+        else if (type === "widget") {
+            // Fork add-on (spec D1): hook normalize_widget_options.
+            options = normalizeWidgetOptions(options);
         }
         else if (type === "image") {
             options = normalizeImageOptions(options, b && b.entity);

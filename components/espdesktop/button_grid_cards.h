@@ -201,9 +201,16 @@ inline void companion_layout_card_app_icon(CompanionAppIconImageData &source, lv
   const bool vertical = width_compensation_vertical_axis();
   const int corrected_side = (side * compensation + 128) / 256;
   lv_obj_set_size(image, side, side);
+  // "Centre card content" adds half of the space the visible artwork leaves
+  // free; with the setting OFF the offset is zero and this is the stock call.
+  const auto centre = card_content_centered()
+      ? espdesktop::app_icon::centered_artwork_offset(
+            width, height, label_height, gap, canvas, insets,
+            vertical ? side : corrected_side, vertical ? corrected_side : side)
+      : espdesktop::card_content::Offset{};
   lv_obj_align(image, LV_ALIGN_TOP_LEFT,
-      -(insets.left * (vertical ? side : corrected_side) + canvas / 2) / canvas,
-      -(insets.top * (vertical ? corrected_side : side) + canvas / 2) / canvas);
+      -(insets.left * (vertical ? side : corrected_side) + canvas / 2) / canvas + centre.x,
+      -(insets.top * (vertical ? corrected_side : side) + canvas / 2) / canvas + centre.y);
 #if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 4, 0)
   if (compensation == 256) {
     lv_image_set_inner_align(image, LV_IMAGE_ALIGN_CONTAIN);

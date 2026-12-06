@@ -147,6 +147,39 @@ target_link_libraries(companion_protocol_test PRIVATE ArduinoJson)
 add_test(NAME companion_protocol_test COMMAND companion_protocol_test
   ${CMAKE_CURRENT_SOURCE_DIR}/../../compatibility/fixtures/companion_protocol_v4.json)
 
+add_executable(now_playing_popup_test now_playing_popup_test.cpp)
+target_compile_features(now_playing_popup_test PRIVATE cxx_std_17)
+target_compile_options(now_playing_popup_test PRIVATE -Wall -Wextra -Werror)
+target_include_directories(now_playing_popup_test PRIVATE ../../components/espdesktop)
+add_test(NAME now_playing_popup_test COMMAND now_playing_popup_test)
+
+add_executable(now_playing_lyrics_test now_playing_lyrics_test.cpp)
+target_compile_features(now_playing_lyrics_test PRIVATE cxx_std_17)
+target_compile_options(now_playing_lyrics_test PRIVATE -Wall -Wextra -Werror)
+target_include_directories(now_playing_lyrics_test PRIVATE ../../components/espdesktop)
+add_test(NAME now_playing_lyrics_test COMMAND now_playing_lyrics_test)
+
+add_executable(widget_card_logic_test widget_card_logic_test.cpp)
+target_compile_features(widget_card_logic_test PRIVATE cxx_std_17)
+target_compile_options(widget_card_logic_test PRIVATE -Wall -Wextra -Werror)
+target_include_directories(widget_card_logic_test PRIVATE ../../components/espdesktop)
+add_test(NAME widget_card_logic_test COMMAND widget_card_logic_test)
+
+add_executable(debug_remote_test debug_remote_test.cpp)
+target_compile_features(debug_remote_test PRIVATE cxx_std_17)
+target_compile_options(debug_remote_test PRIVATE -Wall -Wextra -Werror)
+target_include_directories(debug_remote_test PRIVATE ../../components/espdesktop)
+add_test(NAME debug_remote_test COMMAND debug_remote_test)
+
+# Full-screen sheets add-on (components/espdesktop/sheets): pure logic only.
+foreach(sheet_test calculator_logic_test timer_logic_test sheet_logic_test now_playing_art_test)
+  add_executable(${sheet_test} ${sheet_test}.cpp)
+  target_compile_features(${sheet_test} PRIVATE cxx_std_17)
+  target_compile_options(${sheet_test} PRIVATE -Wall -Wextra -Werror)
+  target_include_directories(${sheet_test} PRIVATE ../../components/espdesktop/sheets)
+  add_test(NAME ${sheet_test} COMMAND ${sheet_test})
+endforeach()
+
 add_executable(companion_pairing_policy_test companion_pairing_policy_test.cpp)
 target_compile_features(companion_pairing_policy_test PRIVATE cxx_std_17)
 target_compile_options(companion_pairing_policy_test PRIVATE -Wall -Wextra -Werror)
@@ -543,6 +576,12 @@ add_test(NAME portrait_subpage_order_test COMMAND
   ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/portrait_subpage_order_test.py)
 add_test(NAME clock_screensaver_time_test COMMAND
   ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/clock_screensaver_time_test.py)
+add_test(NAME clock_bar_time_format_test COMMAND
+  ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/clock_bar_time_format_test.py)
+add_test(NAME now_playing_wiring_test COMMAND
+  ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/now_playing_wiring_test.py)
+add_test(NAME artwork_post_process_test COMMAND ${Python3_EXECUTABLE}
+  ${CMAKE_CURRENT_SOURCE_DIR}/artwork_post_process_test.py ${CMAKE_CXX_COMPILER})
 add_executable(camera_refresh_policy_test camera_refresh_policy_test.cpp)
 target_compile_features(camera_refresh_policy_test PRIVATE cxx_std_17)
 target_compile_options(camera_refresh_policy_test PRIVATE -Wall -Wextra -Werror)
@@ -585,6 +624,12 @@ target_compile_features(card_icon_layout_test PRIVATE cxx_std_17)
 target_compile_options(card_icon_layout_test PRIVATE -Wall -Wextra -Werror)
 target_include_directories(card_icon_layout_test PRIVATE ../../components/espdesktop)
 add_test(NAME card_icon_layout_test COMMAND card_icon_layout_test)
+
+add_executable(card_content_layout_test card_content_layout_test.cpp)
+target_compile_features(card_content_layout_test PRIVATE cxx_std_17)
+target_compile_options(card_content_layout_test PRIVATE -Wall -Wextra -Werror)
+target_include_directories(card_content_layout_test PRIVATE ../../components/espdesktop)
+add_test(NAME card_content_layout_test COMMAND card_content_layout_test)
 
 add_test(NAME left_edge_navigation_test COMMAND ${Python3_EXECUTABLE}
   ${CMAKE_CURRENT_SOURCE_DIR}/left_edge_navigation_test.py ${CMAKE_CXX_COMPILER})

@@ -19,6 +19,8 @@ enum class ControlModalKind {
   LIGHT_CONTROL,
   MEDIA_CONTROL,
   WEATHER_FORECAST,
+  NOW_PLAYING,
+  SHEET,
 };
 
 using ControlModalCloseCallback = void (*)();

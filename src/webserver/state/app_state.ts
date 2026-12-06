@@ -29,13 +29,15 @@ export function createInitialState(deviceConfig: DeviceConfig): AppState {
   const buttons = Array.from({ length: deviceConfig.slots }, emptyCardConfig);
   return {
     grid, sizes: {}, buttons, onColor: WEB_UI_COLORS.primary,
-    selectedSlots: [], lastClickedSlot: -1, clockBarSelectedItem: "", activeTab: "screen",
+    selectedSlots: [], lastClickedSlot: -1, clockBarSelectedItem: "", sheetPreview: null, activeTab: "screen",
     clockBarOn: false, _clockBarStateValues: {}, clockBarTimeOn: true,
     clockBarNightModeOn: false,
+    clockBarSecondsOn: false, clockBarAmPmOn: false,
+    clockBarNowPlayingOn: false, nowPlayingAutoOpenOn: false,
     networkStatusOn: true, batteryStatusOn: false,
 
     networkTransport: "wifi", wifiStrengthPercent: 100,
-    subpageChevronsOn: true, autoOpenAppSubpages: true, returnHomeOnAppSwitch: true, subpageTitleBarOn: true, presenceEntity: "",
+    subpageChevronsOn: true, cardContentCenteredOn: false, autoOpenAppSubpages: true, returnHomeOnAppSwitch: true, subpageTitleBarOn: true, presenceEntity: "",
     screensaverCameraEntity: "", screensaverCameraImageMode: "Fit", screensaverCameraDimming: 0, screensaverCameraDimmingSupported: false, screensaverCameraSupported: false,
     clockDateSupported: false, clockDateOn: false,
     clockOverlaySupported: false,

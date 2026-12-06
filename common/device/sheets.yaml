@@ -1,0 +1,83 @@
+# =============================================================================
+# FULL-SCREEN SHEETS (fork add-on)
+# =============================================================================
+# Included by builds/guition-esp32-s3-4848s040.factory.yaml (the V2 release
+# build) and builds/spotify-popup.yaml. Adds:
+#   - the `sheets` component (components/espdesktop/sheets): the sheet
+#     framework, the tools launcher, the calculator and the timer. Loading it
+#     defines ESPDESKTOP_SHEETS; without it none of that code exists and
+#     components/espdesktop/sheets_api.h turns every call into a no-op.
+#   - a 24 px icon font with only the glyphs the sheet chrome draws (the stock
+#     24 px status font is shared by every device and has neither
+#     chevron-down nor plus / minus / backspace). A sheet that needs another
+#     24 px glyph adds it to the list at the bottom of this file.
+#   - boot wiring: compiled modules cannot use id(), so the fonts, the
+#     screensaver wake script, the night test and the clock-bar refresh are
+#     bound here.
+# The component is found through the extra external_components source in
+# those two build YAMLs (path components/espdesktop).
+# =============================================================================
+
+sheets:
+
+esphome:
+  on_boot:
+    # After the other boot handlers. No sheet is built here: a sheet's widgets
+    # exist only while it is shown.
+    - priority: -265
+      then:
+        - lambda: |-
+            espdesktop::sheets::Bindings bindings;
+            // Existing font roles of this panel (device/fonts.yaml).
+            bindings.fonts.small = id(font_text_small)->get_lv_font();
+            bindings.fonts.body = id(font_text_body)->get_lv_font();
+            bindings.fonts.title = id(font_text_title)->get_lv_font();
+            bindings.fonts.display_small = id(font_cover_art_artist)->get_lv_font();
+            bindings.fonts.display = id(font_media_control_title)->get_lv_font();
+            bindings.fonts.number = id(font_number_value)->get_lv_font();
+            bindings.fonts.number_large = id(font_number_value_large)->get_lv_font();
+            bindings.fonts.icon = id(font_icon_main)->get_lv_font();
+            bindings.fonts.icon_small = id(font_icon_sheet)->get_lv_font();
+            bindings.wake = []() { id(screensaver_wake).execute(); };
+            // Same night test as screensaver_idle_check / screensaver_wake:
+            // an alert (the timer) never wakes the panel during the night
+            // schedule.
+            bindings.night_active = []() -> bool {
+              auto now = id(panel_time).now();
+              return screen_schedule_night_active(
+                  id(screen_schedule_trigger).state,
+                  id(schedule_enabled).state,
+                  false,
+                  now.is_valid(),
+                  now.is_valid() ? now.hour : 0,
+                  (int) id(schedule_on_hour).state,
+                  (int) id(schedule_off_hour).state,
+                  "Sensor Off");
+            };
+            // The per-second clock-bar tick is skipped while a sheet covers
+            // the bar (common/addon/time.yaml); this brings the time up to
+            // date in the same frame that uncovers it.
+            bindings.refresh_clock_bar = []() { id(clock_bar_time_refresh).execute(); };
+            // Debug state only: proves that the bar is left alone under a sheet.
+            bindings.clock_bar_text = []() -> const char * { return lv_label_get_text(id(display_time)); };
+            espdesktop::sheets::bind(bindings);
+
+font:
+  - file: '${mdi_font_file}'
+    id: font_icon_sheet
+    size: 24
+    bpp: 4
+    glyphs:
+      - "\U000F0140"  # mdi-chevron-down (close a first-level sheet)
+      - "\U000F0141"  # mdi-chevron-left (back from a deeper sheet)
+      - "\U000F0156"  # mdi-close
+      - "\U000F0450"  # mdi-refresh
+      - "\U000F0415"  # mdi-plus
+      - "\U000F0374"  # mdi-minus
+      - "\U000F0B5C"  # mdi-backspace-outline (calculator)
+      # Spotify sheet (now_playing_sheet.cpp) and the clock-bar now-playing icon.
+      - "\U000F02D1"  # mdi-heart (a liked song)
+      - "\U000F02D5"  # mdi-heart-outline
+      - "\U000F0411"  # mdi-playlist-play (up next)
+      - "\U000F0CB8"  # mdi-playlist-music (lyrics)
+      - "\U000F0387"  # mdi-music-note (clock bar)

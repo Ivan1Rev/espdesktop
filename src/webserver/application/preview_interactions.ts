@@ -1,3 +1,4 @@
+import { sheetPreviewKindForCard } from "./sheet_preview";
 import type { CardConfig } from "../contracts/types";
 import type { SettingsDraft } from "../state/types";
 import { generatedCardElements } from "../model/generated_page_cards";
@@ -446,6 +447,20 @@ export function createPreviewInteractionsFeature(
                 editCardTitle(title);
                 return;
             }
+            if (e.target.closest(".sp-sheet-badge")) {
+                var sheetCard: any = e.target.closest("[data-slot]");
+                var sheetSlot: any = sheetCard ? parseInt(sheetCard.getAttribute("data-slot"), 10) : 0;
+                if (sheetSlot > 0 && !runtime.didDrag) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    ctx().setSelected([sheetSlot]);
+                    ctx().setLastClicked(sheetSlot);
+                    showSheetPreview(sheetSlot);
+                    renderPreview();
+                    renderButtonSettings();
+                    return;
+                }
+            }
             if (e.target.closest(".sp-subpage-badge")) {
                 var btnEl: any = e.target.closest("[data-slot]");
                 if (btnEl) {
@@ -731,9 +746,17 @@ export function createPreviewInteractionsFeature(
         else {
             c.setSelected([slot]);
             c.setLastClicked(slot);
+            showSheetPreview(slot);
         }
         renderPreview();
         renderButtonSettings();
+    }
+    // Fork add-on: a card that opens a pop-up on the panel shows a picture of
+    // that pop-up over the screen preview while it is selected.
+    function showSheetPreview(slot: number): boolean {
+        const kind = sheetPreviewKindForCard(ctx().buttons[slot - 1]);
+        state.sheetPreview = kind ? { page: state.editingSubpage || null, slot, kind } : null;
+        return !!kind;
     }
     function selectButton(this: any, slot?: any) {
         if (isConfigLocked())

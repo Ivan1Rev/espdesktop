@@ -99,6 +99,10 @@
     "purpose": "Gives the 7-inch V3 firmware capacity for up to 28 slots during grid trials.",
     "remove_when": "Grid slot capacity is generated from device profile data."
   },
+  "ESPDESKTOP_NOW_PLAYING_POPUP": {
+    "purpose": "Turns on the V2 Spotify now-playing path (Companion now_playing fields, pushed 480 px artwork, lyrics and the Spotify sheets); set only by common/device/now_playing_popup.yaml.",
+    "remove_when": "The now-playing feature is always built in, or it moves to generated component configuration."
+  },
   "ESPDESKTOP_S3_DISPLAY_RESET_TEST": {
     "purpose": "Enables the S3 development build’s display capture, resync, and LCD reset diagnostics.",
     "remove_when": "The shifted-image investigation is complete and the diagnostic page is removed."

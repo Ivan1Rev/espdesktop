@@ -57,6 +57,24 @@ int main() {
   assert(fit_side(100, 100, 40, 5, 8, {2, 2, 2, 2}) == 110);
   assert(fit_side(100, 40, 40, 5, 8, {}) == 1);
 
+  // "Centre card content": extra offset that centres the visible artwork.
+  using espdesktop::app_icon::centered_artwork_offset;
+  const auto centred = [](int width, int height, int label, const espdesktop::app_icon::Insets &insets,
+                          int side_x, int side_y, int x, int y) {
+    const auto offset = centered_artwork_offset(width, height, label, 5, 8, insets, side_x, side_y);
+    assert(offset.x == x && offset.y == y);
+  };
+  centred(100, 100, 20, {}, 75, 75, 12, 0);    // Height-limited: centre across.
+  centred(200, 100, 0, {}, 100, 100, 50, 0);   // Wide card without a label.
+  centred(100, 200, 40, {}, 100, 100, 0, 27);  // Tall card: centre above the label.
+  centred(100, 100, 20, {}, 40, 40, 30, 17);   // Compact icon: both directions.
+  // Padded canvas: the 55px artwork is centred, not the 110px canvas.
+  centred(100, 100, 40, {2, 2, 2, 2}, 110, 110, 22, 0);
+  centred(100, 100, 20, {}, 71, 75, 14, 0);    // Pixel-shape correction on one axis.
+  centred(100, 100, 20, {}, 300, 300, 0, 0);   // Too large: stock position.
+  assert(centered_artwork_offset(100, 100, 20, 5, 0, {}, 75, 75).x == 0);
+  assert(centered_artwork_offset(100, 100, 20, 5, 8, {4, 0, 4, 0}, 75, 75).x == 0);
+
   std::array<uint8_t, 64> alpha{};
   const auto check = [&](uint16_t left, uint16_t top) {
     const auto insets = espdesktop::app_icon::artwork_insets(alpha.data(), 8, true);

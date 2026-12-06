@@ -145,6 +145,22 @@ export function createAppStateEventHandlersFeature(
                 state.clockBarNightModeOn = d.value === true || val === "ON";
                 syncClockBarUi();
             },
+            "switch-screen__clock_bar_seconds": function (this: any, val?: any, d?: any) {
+                state.clockBarSecondsOn = d.value === true || val === "ON";
+                syncClockBarUi();
+            },
+            "switch-screen__clock_bar_am_pm": function (this: any, val?: any, d?: any) {
+                state.clockBarAmPmOn = d.value === true || val === "ON";
+                syncClockBarUi();
+            },
+            "switch-screen__clock_bar_now_playing": function (this: any, val?: any, d?: any) {
+                state.clockBarNowPlayingOn = d.value === true || val === "ON";
+                syncClockBarUi();
+            },
+            "switch-now_playing__auto_open": function (this: any, val?: any, d?: any) {
+                state.nowPlayingAutoOpenOn = d.value === true || val === "ON";
+                syncClockBarUi();
+            },
             "switch-screen__network_status_icon": function (this: any, val?: any, d?: any) {
                 state.networkStatusOn = d.value === true || val === "ON";
                 syncClockBarUi();
@@ -168,6 +184,11 @@ export function createAppStateEventHandlersFeature(
             },
             "switch-screen__subpage_chevron": function (this: any, val?: any, d?: any) {
                 state.subpageChevronsOn = d.value === true || val === "ON";
+                syncClockBarUi();
+                renderPreview();
+            },
+            "switch-screen__card_content_centered": function (this: any, val?: any, d?: any) {
+                state.cardContentCenteredOn = d.value === true || val === "ON";
                 syncClockBarUi();
                 renderPreview();
             },

@@ -94,6 +94,8 @@ WEB_FIXED_MDI_ICON_CODEPOINTS = {
     "tune-vertical": "F066A", "tune-vertical-variant": "F1543", "upload": "F0552", "video": "F0567",
     "view-grid-plus": "F0F8D", "webhook": "F062F",
     # Fixed browser badges and previews, including previews of old layouts.
+    # Widget card (fork add-on): the tools kind, its kind value and the picker badge.
+    "tools": "F1064", "widgets": "F072C",
     "air-conditioner": "F001B", "air-humidifier": "F1099", "battery-outline": "F008E",
     "bell-ring": "F009E", "blinds": "F00AC", "blinds-horizontal": "F1A2B",
     "camera": "F0100", "ceiling-light-multiple": "F18DD", "door": "F081A",

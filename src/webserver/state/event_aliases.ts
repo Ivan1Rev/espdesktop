@@ -7,6 +7,10 @@ export const SSE_ALIAS_GROUPS = {
   clockBar: ["switch-screen__clock_bar", "switch-screen_clock_bar", "switch-clock_bar_enabled"],
   clockBarTime: ["switch-screen__clock_bar_time", "switch-screen_clock_bar_time", "switch-clock_bar_time_enabled"],
   clockBarNightMode: ["switch-screen__clock_bar_night_mode_icon", "switch-screen_clock_bar_night_mode_icon", "switch-clock_bar_night_mode_enabled"],
+  clockBarSeconds: ["switch-screen__clock_bar_seconds", "switch-screen_clock_bar_seconds", "switch-clock_bar_seconds_enabled"],
+  clockBarAmPm: ["switch-screen__clock_bar_am_pm", "switch-screen_clock_bar_am_pm", "switch-clock_bar_am_pm_enabled"],
+  clockBarNowPlaying: ["switch-screen__clock_bar_now_playing", "switch-screen_clock_bar_now_playing", "switch-clock_bar_now_playing_enabled"],
+  nowPlayingAutoOpen: ["switch-now_playing__auto_open", "switch-now_playing_auto_open", "switch-now_playing_auto_open_enabled"],
   networkStatus: ["switch-screen__network_status_icon", "switch-screen_network_status_icon", "switch-network_status_enabled"],
   batteryStatus: ["switch-screen__battery_status", "switch-screen_battery_status", "switch-battery_status_enabled"],
 
@@ -14,6 +18,7 @@ export const SSE_ALIAS_GROUPS = {
   autoOpenAppSubpages: ["switch-companion__auto_open_app_subpages", "switch-companion_auto_open_app_subpages", "switch-companion_auto_open_app_subpages_enabled"],
   returnHomeOnAppSwitch: ["switch-companion__return_home_on_app_switch", "switch-companion_return_home_on_app_switch", "switch-companion_return_home_on_app_switch_enabled"],
   subpageChevron: ["switch-screen__subpage_chevron", "switch-screen_subpage_chevron", "switch-subpage_chevrons_enabled"],
+  cardContentCentered: ["switch-screen__card_content_centered", "switch-screen_card_content_centered", "switch-card_content_centered_enabled"],
   screensaverTimeout: ["number-screensaver_timeout", "number-screen_saver__timeout", "number-screen_saver_timeout"],
   clockScreensaver: ["switch-screen_saver__clock", "switch-screen_saver_clock", "switch-clock_screensaver_enabled"],
 
@@ -48,6 +53,10 @@ export function applySseHandlerAliases(handlers: SseHandlers): void {
   addSseAliases(handlers, SSE_ALIAS_GROUPS.clockBar, "switch-screen__clock_bar");
   addSseAliases(handlers, SSE_ALIAS_GROUPS.clockBarTime, "switch-screen__clock_bar_time");
   addSseAliases(handlers, SSE_ALIAS_GROUPS.clockBarNightMode, "switch-screen__clock_bar_night_mode_icon");
+  addSseAliases(handlers, SSE_ALIAS_GROUPS.clockBarSeconds, "switch-screen__clock_bar_seconds");
+  addSseAliases(handlers, SSE_ALIAS_GROUPS.clockBarAmPm, "switch-screen__clock_bar_am_pm");
+  addSseAliases(handlers, SSE_ALIAS_GROUPS.clockBarNowPlaying, "switch-screen__clock_bar_now_playing");
+  addSseAliases(handlers, SSE_ALIAS_GROUPS.nowPlayingAutoOpen, "switch-now_playing__auto_open");
   addSseAliases(handlers, SSE_ALIAS_GROUPS.networkStatus, "switch-screen__network_status_icon");
   addSseAliases(handlers, SSE_ALIAS_GROUPS.batteryStatus, "switch-screen__battery_status");
 
@@ -55,6 +64,7 @@ export function applySseHandlerAliases(handlers: SseHandlers): void {
   addSseAliases(handlers, SSE_ALIAS_GROUPS.autoOpenAppSubpages, "switch-companion__auto_open_app_subpages");
   addSseAliases(handlers, SSE_ALIAS_GROUPS.returnHomeOnAppSwitch, "switch-companion__return_home_on_app_switch");
   addSseAliases(handlers, SSE_ALIAS_GROUPS.subpageChevron, "switch-screen__subpage_chevron");
+  addSseAliases(handlers, SSE_ALIAS_GROUPS.cardContentCentered, "switch-screen__card_content_centered");
   addSseAliases(handlers, SSE_ALIAS_GROUPS.screensaverTimeout, "number-screensaver_timeout");
   addSseAliases(handlers, SSE_ALIAS_GROUPS.clockScreensaver, "switch-screen_saver__clock");
 

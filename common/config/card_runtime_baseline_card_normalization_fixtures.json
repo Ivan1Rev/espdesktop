@@ -975,6 +975,51 @@
     }
   },
   {
+    "name": "widget: now_playing",
+    "input": "~,,Auto,Auto,,,widget,,widget_kind%3Dnow_playing",
+    "expected": {
+      "entity": "",
+      "label": "",
+      "icon": "Auto",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "widget",
+      "precision": "",
+      "options": "widget_kind=now_playing"
+    }
+  },
+  {
+    "name": "widget: tools",
+    "input": "~,,Auto,Auto,,,widget,,widget_kind%3Dtools",
+    "expected": {
+      "entity": "",
+      "label": "",
+      "icon": "Auto",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "widget",
+      "precision": "",
+      "options": "widget_kind=tools"
+    }
+  },
+  {
+    "name": "widget: timer",
+    "input": "~,,Auto,Auto,,,widget,,widget_kind%3Dtimer",
+    "expected": {
+      "entity": "",
+      "label": "",
+      "icon": "Auto",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "widget",
+      "precision": "",
+      "options": "widget_kind=timer"
+    }
+  },
+  {
     "name": "companion_mac_lock: lock",
     "input": "~shortcut.command%2Bcontrol%2Bq,Lock%20Machine,Lock,Auto,,,companion_mac_lock,,",
     "expected": {

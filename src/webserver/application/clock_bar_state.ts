@@ -105,6 +105,14 @@ export function createClockBarFeature(
             els.setClockBarToggle.checked = uiState.previewVisible;
         if (els.setClockBarTimeToggle)
             els.setClockBarTimeToggle.checked = !!state.clockBarTimeOn;
+        if (els.setClockBarSecondsToggle)
+            els.setClockBarSecondsToggle.checked = !!state.clockBarSecondsOn;
+        if (els.setClockBarAmPmToggle)
+            els.setClockBarAmPmToggle.checked = !!state.clockBarAmPmOn;
+        if (els.setClockBarNowPlayingToggle)
+            els.setClockBarNowPlayingToggle.checked = !!state.clockBarNowPlayingOn;
+        if (els.setNowPlayingAutoOpenToggle)
+            els.setNowPlayingAutoOpenToggle.checked = !!state.nowPlayingAutoOpenOn;
         if (els.setNetworkStatusToggle) {
             els.setNetworkStatusToggle.checked = !!state.networkStatusOn;
         }
@@ -122,6 +130,8 @@ export function createClockBarFeature(
         if (els.setSubpageChevronToggle) {
             els.setSubpageChevronToggle.checked = !!state.subpageChevronsOn;
         }
+        if (els.setCardContentCenteredToggle)
+            els.setCardContentCenteredToggle.checked = !!state.cardContentCenteredOn;
         dependencies.updateItemUi();
         dependencies.renderSelectionBar();
         dependencies.updateNetworkPreview();

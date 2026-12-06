@@ -1,6 +1,7 @@
 #pragma once
 
 #include <new>
+#include "card_content_align.h"
 #include "card_icon_size.h"
 
 namespace espdesktop::card_icons {
@@ -19,6 +20,7 @@ inline void update(Binding &b) {
   b.updating = true;
   lv_obj_update_layout(b.card);
   int zoom = 256;
+  card_content::Offset centre{};
   if (b.size == "medium" || b.size == "large") {
     // Some slider icons use a full-width label. Size the glyph, not its box.
     lv_point_t glyph{};
@@ -29,21 +31,45 @@ inline void update(Binding &b) {
     lv_area_t card{}, icon{}, label{};
     lv_obj_get_coords(b.card, &card);
     lv_obj_get_coords(b.icon, &icon);
+    if (card_content::used()) {
+      // "Centre card content" moves the icon with a translation. The zoom is
+      // always worked out from the stock, un-offset top-left position.
+      const int shift_x = lv_obj_get_style_translate_x(b.icon, LV_PART_MAIN);
+      const int shift_y = lv_obj_get_style_translate_y(b.icon, LV_PART_MAIN);
+      icon.x1 -= shift_x;
+      icon.y1 -= shift_y;
+    }
     const int inset = std::max<int>(lv_obj_get_style_pad_right(b.card, LV_PART_MAIN), icon.x1 - card.x1);
     int bottom = card.y2 - lv_obj_get_style_pad_bottom(b.card, LV_PART_MAIN) + 1;
     if (b.label && !lv_obj_has_flag(b.label, LV_OBJ_FLAG_HIDDEN)) {
       lv_obj_get_coords(b.label, &label);
       bottom = std::min(bottom, static_cast<int>(label.y1) - 4);
     }
-    zoom = card_icon_zoom(b.size,
-        glyph.x * (b.vertical ? 100 : b.percent) / 100,
-        glyph.y * (b.vertical ? b.percent : 100) / 100,
-        card.x2 - inset - icon.x1 + 1, bottom - icon.y1);
+    const int glyph_width = glyph.x * (b.vertical ? 100 : b.percent) / 100;
+    const int glyph_height = glyph.y * (b.vertical ? b.percent : 100) / 100;
+    const int available_width = card.x2 - inset - icon.x1 + 1;
+    const int available_height = bottom - icon.y1;
+    zoom = card_icon_zoom(b.size, glyph_width, glyph_height, available_width, available_height);
+    if (card_content::centered()) {
+      // Half of what the zoomed glyph leaves free, measured from the same
+      // stock origin, so a repeated pass lands on the same offset.
+      centre = card_content::content_offset(
+          available_width, available_height,
+          card_content::scaled_size(glyph_width, zoom),
+          card_content::scaled_size(glyph_height, zoom));
+    }
   }
   lv_obj_set_style_transform_pivot_x(b.icon, 0, LV_PART_MAIN);
   lv_obj_set_style_transform_pivot_y(b.icon, 0, LV_PART_MAIN);
   lv_obj_set_style_transform_scale_x(b.icon, b.vertical ? zoom : zoom * b.percent / 100, LV_PART_MAIN);
   lv_obj_set_style_transform_scale_y(b.icon, b.vertical ? zoom * b.percent / 100 : zoom, LV_PART_MAIN);
+  if (card_content::used()) {
+    // Only write a changed offset: a style write re-enters this handler.
+    if (lv_obj_get_style_translate_x(b.icon, LV_PART_MAIN) != centre.x)
+      lv_obj_set_style_translate_x(b.icon, centre.x, LV_PART_MAIN);
+    if (lv_obj_get_style_translate_y(b.icon, LV_PART_MAIN) != centre.y)
+      lv_obj_set_style_translate_y(b.icon, centre.y, LV_PART_MAIN);
+  }
   b.updating = false;
 }
 

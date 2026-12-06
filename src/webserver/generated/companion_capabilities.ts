@@ -552,6 +552,11 @@ export const COMPANION_PROTOCOL_MESSAGES: readonly CompanionProtocolMessage[] = 
     id: "pair.reset",
     direction: "mac_to_panel",
     authorization: "session"
+  },
+  {
+    id: "now_playing.lyrics",
+    direction: "mac_to_panel",
+    authorization: "session"
   }
 ];
 export const COMPANION_SYSTEM_METRICS: readonly CompanionSystemMetric[] = [

@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -26,6 +27,38 @@ inline void format_clock_time_without_suffix(char *buf, size_t size,
     snprintf(buf, size, "%d:%02d", hour12, minute);
   } else {
     snprintf(buf, size, "%02d:%02d", hour, minute);
+  }
+}
+
+// Room for the longest clock-bar time text, "12:34:56 PM" (11 characters and
+// the terminator), with a little to spare.
+constexpr size_t CLOCK_BAR_TIME_TEXT_SIZE = 16;
+
+// Clock-bar time with the optional seconds and AM/PM add-ons. The suffix only
+// exists in 12-hour format. With both add-ons off the text is exactly
+// format_clock_time_without_suffix(), which the screensaver clock keeps using
+// (its font only has digits and the colon).
+inline void format_clock_bar_time(char *buf, size_t size,
+                                  int hour, int minute, int second,
+                                  bool use_12h, bool show_seconds,
+                                  bool show_am_pm) {
+  if (buf == nullptr || size == 0) return;
+  const bool show_suffix = use_12h && show_am_pm;
+  if (!show_seconds && !show_suffix) {
+    format_clock_time_without_suffix(buf, size, hour, minute, use_12h);
+    return;
+  }
+  if (!use_12h) {
+    snprintf(buf, size, "%02d:%02d:%02d", hour, minute, second);
+    return;
+  }
+  int hour12 = hour % 12;
+  if (hour12 == 0) hour12 = 12;
+  const char *suffix = !show_suffix ? "" : (hour % 24 >= 12 ? " PM" : " AM");
+  if (show_seconds) {
+    snprintf(buf, size, "%d:%02d:%02d%s", hour12, minute, second, suffix);
+  } else {
+    snprintf(buf, size, "%d:%02d%s", hour12, minute, suffix);
   }
 }
 
@@ -682,6 +715,51 @@ inline void clock_bar_enable_settings_access(lv_obj_t *button) {
   clock_bar_raise_settings_button(button);
 }
 
+// Width the time label needs for its widest text with the seconds / AM-PM
+// add-ons, measured with the label's own font. 0 keeps the stock width (both
+// add-ons off). The width never depends on the current time, so a ticking
+// clock cannot resize the label.
+inline int clock_bar_time_min_width(const lv_font_t *font, bool show_seconds,
+                                    bool show_am_pm) {
+  if (!font || (!show_seconds && !show_am_pm)) return 0;
+  int digit = 0;
+  for (uint32_t letter = '0'; letter <= '9'; letter++) {
+    digit = std::max<int>(digit, lv_font_get_glyph_width(font, letter, 0));
+  }
+  const int colon = lv_font_get_glyph_width(font, ':', 0);
+  int width = 4 * digit + colon;
+  if (show_seconds) width += 2 * digit + colon;
+  if (show_am_pm) {
+    width += lv_font_get_glyph_width(font, ' ', 0) +
+             std::max<int>(lv_font_get_glyph_width(font, 'A', 0),
+                           lv_font_get_glyph_width(font, 'P', 0)) +
+             lv_font_get_glyph_width(font, 'M', 0);
+  }
+  // Spare pixels for kerning and rounding, so the clipped label never cuts
+  // the last glyph.
+  return width + 6;
+}
+
+// Writes the clock-bar time. LVGL is only called when the text changed, so a
+// tick that shows the same text redraws nothing. Returns true when it wrote.
+inline bool clock_bar_update_time_label(lv_obj_t *label, bool time_valid,
+                                        int hour, int minute, int second,
+                                        bool use_12h, bool show_seconds,
+                                        bool show_am_pm) {
+  if (!label) return false;
+  char text[CLOCK_BAR_TIME_TEXT_SIZE];
+  if (time_valid) {
+    format_clock_bar_time(text, sizeof(text), hour, minute, second,
+                          use_12h, show_seconds, show_am_pm);
+  } else {
+    snprintf(text, sizeof(text), "--:--");
+  }
+  const char *current = lv_label_get_text(label);
+  if (current && strcmp(current, text) == 0) return false;
+  lv_label_set_text(label, text);
+  return true;
+}
+
 inline void apply_clock_bar_fixed_layout(lv_obj_t *temperature_label,
                                          lv_obj_t *display_time,
                                          lv_obj_t *network_status_button,
@@ -690,7 +768,8 @@ inline void apply_clock_bar_fixed_layout(lv_obj_t *temperature_label,
                                          bool network_visible,
                                          int left_x, int label_y,
                                          int right_x, int network_y,
-                                         int item_gap) {
+                                         int item_gap,
+                                         int time_min_width = 0) {
   int temperature_width = item_gap - 8;
   if (temperature_width < 56) temperature_width = 56;
   if (temperature_width > 88) temperature_width = 88;
@@ -709,7 +788,10 @@ inline void apply_clock_bar_fixed_layout(lv_obj_t *temperature_label,
   clock_bar_prepare_text_label(
       temperature_label, temperature_width, LV_TEXT_ALIGN_LEFT);
   clock_bar_update_left_text_width(temperature_label);
-  clock_bar_prepare_text_label(display_time, time_width, LV_TEXT_ALIGN_LEFT);
+  // The seconds / AM-PM add-ons need a wider label; the title width above
+  // keeps using the stock time width so titles do not move.
+  clock_bar_prepare_text_label(display_time, std::max(time_width, time_min_width),
+                               LV_TEXT_ALIGN_LEFT);
 
   clock_bar_set_widget_hidden(temperature_label, !temperature_visible);
   clock_bar_set_widget_hidden(display_time, !time_visible);

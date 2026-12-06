@@ -29,6 +29,7 @@ enum class Family : uint8_t {
   SUBPAGE,
   VACUUM,
   WEATHER,
+  WIDGET,  // fork add-on: the widget card type (components/espdesktop/widget_card.h)
   UNKNOWN,
 };
 

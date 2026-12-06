@@ -26,7 +26,8 @@
     "normalize_subpage_fields",
     "normalize_subpage_options",
     "normalize_switch_options",
-    "normalize_vacuum_fields"
+    "normalize_vacuum_fields",
+    "normalize_widget_options"
   ],
   "fields": [
     "entity",
@@ -75,7 +76,8 @@
       "subpage",
       "weather",
       "image",
-      "timer"
+      "timer",
+      "widget"
     ],
     "capabilities": [
       "informationOnly",
@@ -87,6 +89,18 @@
       "subpage"
     ],
     "specs": {
+      "widget": {
+        "driver": "widget",
+        "capabilities": {
+          "informationOnly": false,
+          "subscriptions": false,
+          "actions": true,
+          "numericControl": false,
+          "modal": false,
+          "runtimeAllocation": false,
+          "subpage": true
+        }
+      },
       "timer": {
         "driver": "timer",
         "capabilities": {
@@ -3563,6 +3577,110 @@
         "options": ""
       }
     },
+    "widget": {
+      "label": "Widget",
+      "allowInSubpage": true,
+      "domains": [],
+      "options": [
+        {
+          "name": "widget_kind",
+          "label": "Kind",
+          "kind": "choice",
+          "values": [
+            "now_playing",
+            "tools",
+            "clock",
+            "clock_analog",
+            "weather",
+            "date",
+            "performance",
+            "settings",
+            "timer"
+          ],
+          "defaultValue": "now_playing",
+          "omitDefault": false
+        },
+        {
+          "name": "widget_app",
+          "label": "Also open this app on the computer",
+          "kind": "text",
+          "omitDefault": true
+        },
+        {
+          "name": "widget_seconds",
+          "label": "Show seconds",
+          "kind": "flag",
+          "omitDefault": true
+        },
+        {
+          "name": "widget_am_pm",
+          "label": "Show AM / PM",
+          "kind": "flag",
+          "omitDefault": true
+        },
+        {
+          "name": "widget_no_date",
+          "label": "Hide the date",
+          "kind": "flag",
+          "omitDefault": true
+        }
+      ],
+      "normalization": {
+        "fields": {
+          "entity": {
+            "policy": "clear"
+          },
+          "label": {
+            "policy": "keep"
+          },
+          "icon": {
+            "policy": "default",
+            "value": "Auto"
+          },
+          "icon_on": {
+            "policy": "default",
+            "value": "Auto"
+          },
+          "sensor": {
+            "policy": "clear"
+          },
+          "unit": {
+            "policy": "clear"
+          },
+          "type": {
+            "policy": "default",
+            "value": "widget"
+          },
+          "precision": {
+            "policy": "clear"
+          },
+          "options": {
+            "policy": "hook",
+            "hook": "normalize_widget_options"
+          }
+        },
+        "unknownOptions": "drop",
+        "canonicalOptionOrder": [
+          "widget_kind",
+          "widget_app",
+          "widget_seconds",
+          "widget_am_pm",
+          "widget_no_date"
+        ],
+        "optionHook": "normalize_widget_options"
+      },
+      "default": {
+        "entity": "",
+        "label": "",
+        "icon": "Auto",
+        "icon_on": "Auto",
+        "sensor": "",
+        "unit": "",
+        "type": "widget",
+        "precision": "",
+        "options": "widget_kind=now_playing"
+      }
+    },
     "companion": {
       "label": "Companion",
       "allowInSubpage": true,
@@ -3675,6 +3793,22 @@
           "omitDefault": true,
           "hidden": true,
           "docsHidden": true
+        },
+        {
+          "name": "app_sheet",
+          "label": "When tapped, also show",
+          "kind": "choice",
+          "values": [
+            "off",
+            "default",
+            "now_playing",
+            "claude_usage",
+            "trading"
+          ],
+          "defaultValue": "off",
+          "omitDefault": true,
+          "hidden": true,
+          "docsHidden": true
         }
       ],
       "normalization": {
@@ -3732,7 +3866,8 @@
           "large_numbers",
           "stat_labels_off",
           "app_bg_color",
-          "app_hide_label"
+          "app_hide_label",
+          "app_sheet"
         ],
         "optionHook": "normalize_date_time_options"
       },
@@ -4373,6 +4508,7 @@
     "WH"
   ],
   "subpageTypeCodes": {
+    "widget": "WG",
     "timer": "TM",
     "calendar": "D",
     "clock": "CK",
@@ -4428,7 +4564,8 @@
       "companion_cough",
       "companion_obs_cough",
       "companion_input_device",
-      "subpage"
+      "subpage",
+      "widget"
     ],
     "preview": {
       "companion_window": {

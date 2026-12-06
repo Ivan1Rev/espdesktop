@@ -30,6 +30,7 @@ struct Event { int code; Callback callback; void *data; };
 struct lv_obj_t {
   int width = 100, height = 100;
   int image_align = LV_IMAGE_ALIGN_CONTAIN, scale_x = 256, scale_y = 256;
+  int align_x = 0, align_y = 0;
   bool hidden = false;
   void *data = nullptr;
   lv_obj_t *parent = nullptr;
@@ -68,7 +69,7 @@ const lv_font_t *lv_obj_get_style_text_font(lv_obj_t *o, int) { return &o->font;
 bool lv_obj_has_flag(lv_obj_t *o, int) { return o->hidden; }
 int lv_obj_get_height(lv_obj_t *o) { return o->height; }
 void lv_obj_set_size(lv_obj_t *o, int w, int h) { o->width = w; o->height = h; }
-void lv_obj_align(lv_obj_t *, int, int, int) {}
+void lv_obj_align(lv_obj_t *o, int, int x, int y) { o->align_x = x; o->align_y = y; }
 void lv_obj_move_foreground(lv_obj_t *o) {
   auto &children = o->parent->children;
   children.erase(std::remove(children.begin(), children.end(), o), children.end());
@@ -198,6 +199,48 @@ int main() {
     icon_width_compensation_percent() = 100;
     width_compensation_vertical_axis() = false;
     entry.fallback_icon = entry.card_label = nullptr;
+  }
+  // "Centre card content": the stock position while OFF; ON centres the
+  // artwork across the card and in the height above the label.
+  {
+    lv_obj_t card, caption, image, glyph;
+    card.width = 200; card.height = 100;
+    caption.height = 20;
+    image.parent = caption.parent = &card;
+    card.children = {&caption, &image};
+    CompanionAppIconImageData entry;
+    entry.pixels = pixels.data(); entry.fallback_icon = &glyph; entry.card_label = &caption;
+    assert(!card_content_centered());
+    companion_layout_card_app_icon(entry, &image);
+    assert(image.width == 70 && image.align_x == 0 && image.align_y == 0);
+    set_card_content_centered(true);
+    companion_layout_card_app_icon(entry, &image);
+    assert(image.width == 70 && image.align_x == 65 && image.align_y == 0);
+    companion_layout_card_app_icon(entry, &image);  // Repeated passes do not add up.
+    assert(image.align_x == 65 && image.align_y == 0);
+    caption.hidden = true; card.height = 300;       // Tall card without a label.
+    companion_layout_card_app_icon(entry, &image);
+    assert(image.width == 200 && image.align_x == 0 && image.align_y == 50);
+    // Transparent padding: the visible 4/8 artwork is centred, not the canvas.
+    std::array<uint8_t, 8 * 8 * 3> padded{};
+    for (size_t y = 2; y < 6; ++y)
+      for (size_t x = 2; x < 6; ++x) padded[8 * 8 * 2 + y * 8 + x] = 255;
+    lv_obj_t square, name, picture;
+    square.width = square.height = 100; name.height = 20;
+    picture.parent = name.parent = &square;
+    square.children = {&name, &picture};
+    CompanionAppIconImageData inset;
+    inset.pixels = padded.data(); inset.fallback_icon = &glyph; inset.card_label = &name;
+    companion_layout_card_app_icon(inset, &picture);
+    // 140px canvas, 70px artwork starting 35px in: 15px free on each side.
+    assert(picture.width == 140 && picture.align_x == -20 && picture.align_y == -35);
+    set_card_content_centered(false);
+    companion_layout_card_app_icon(inset, &picture);
+    assert(picture.align_x == -35 && picture.align_y == -35);
+    companion_layout_card_app_icon(entry, &image);
+    assert(image.align_x == 0 && image.align_y == 0);
+    entry.fallback_icon = entry.card_label = nullptr;
+    inset.fallback_icon = inset.card_label = nullptr;
   }
 }
 '''

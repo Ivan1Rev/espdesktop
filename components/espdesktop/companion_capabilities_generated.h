@@ -59,6 +59,7 @@ inline constexpr CompanionProtocolMessagePolicy COMPANION_PROTOCOL_MESSAGES[] = 
   {"focus.targets", "panel_to_mac", "session"},
   {"session.lock", "mac_to_panel", "paired"},
   {"pair.reset", "mac_to_panel", "session"},
+  {"now_playing.lyrics", "mac_to_panel", "session"},
 };
 
 struct CompanionCardModeCapability { const char *id; const char *label; const char *capability; const char *default_icon; };

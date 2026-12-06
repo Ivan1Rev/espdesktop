@@ -21,6 +21,8 @@ const HOME_ASSISTANT_ONLY_CARD_TYPES = new Set([
 
 const LOCAL_CARD_TYPES = new Set([
   "calendar", "clock", "internal", "local_sensor", "screen_lock", "screensaver", "timezone", "wifi_qr", "wifi_qr_card",
+  // Fork add-on (spec D1): drawn by the panel itself, no Home Assistant.
+  "widget",
 ]);
 
 export function cardTypeConnector(key: string): SavedCardConnector {

@@ -10,11 +10,12 @@
 // =============================================================================
 
 constexpr int CARD_CONTRACT_VERSION = 1;
-inline bool card_contract_type_stable(std::string_view type) { return type == "companion" || type == "companion_mac_lock" || type == "companion_app_volume" || type == "companion_output_volume" || type == "companion_input_volume" || type == "companion_output_mute" || type == "companion_input_mute" || type == "companion_cough" || type == "companion_obs_cough" || type == "companion_input_device" || type == "subpage"; }
+inline bool card_contract_type_stable(std::string_view type) { return type == "companion" || type == "companion_mac_lock" || type == "companion_app_volume" || type == "companion_output_volume" || type == "companion_input_volume" || type == "companion_output_mute" || type == "companion_input_mute" || type == "companion_cough" || type == "companion_obs_cough" || type == "companion_input_device" || type == "subpage" || type == "widget"; }
 inline bool card_contract_type_retired(const std::string &type) { return type == "companion_window" || type == "sensor" || type == "local_sensor" || type == "text_sensor" || type == "internal" || type == "wifi_qr" || type == "wifi_qr_card" || type == "screen_lock" || type == "screensaver" || type == "action" || type == "local" || type == "option_select" || type == "calendar" || type == "clock" || type == "timezone" || type == "webhook" || type == "companion_webapp" || type == "companion_audio" || type == "S" || type == "LS" || type == "I" || type == "SL" || type == "SS" || type == "A" || type == "U" || type == "WH"; }
 namespace espdesktop::card_runtime {
 
 enum class CardTypeId : uint8_t {
+  WIDGET,
   TIMER,
   SWITCH,
   VACUUM,
@@ -95,6 +96,7 @@ enum class CardDriverId : uint8_t {
   WEATHER,
   IMAGE,
   TIMER,
+  WIDGET,
   UNKNOWN,
 };
 
@@ -120,6 +122,7 @@ constexpr bool has_capability(const CardRuntimeSpec &spec, CardCapabilityFlag ca
 }
 
 inline CardTypeId card_type_id(const std::string &type) {
+  if (type == "widget") return CardTypeId::WIDGET;
   if (type == "timer") return CardTypeId::TIMER;
   if (type.empty()) return CardTypeId::SWITCH;
   if (type == "vacuum") return CardTypeId::VACUUM;
@@ -166,6 +169,7 @@ inline CardTypeId card_type_id(const std::string &type) {
 
 inline CardRuntimeSpec card_runtime_spec(CardTypeId type) {
   switch (type) {
+    case CardTypeId::WIDGET: return {type, CardDriverId::WIDGET, static_cast<uint16_t>(CAPABILITY_ACTIONS | CAPABILITY_SUBPAGE)};
     case CardTypeId::TIMER: return {type, CardDriverId::TIMER, static_cast<uint16_t>(CAPABILITY_SUBSCRIPTIONS | CAPABILITY_ACTIONS | CAPABILITY_RUNTIME_ALLOCATION | CAPABILITY_SUBPAGE)};
     case CardTypeId::SWITCH: return {type, CardDriverId::TOGGLE, static_cast<uint16_t>(CAPABILITY_SUBSCRIPTIONS | CAPABILITY_ACTIONS | CAPABILITY_SUBPAGE)};
     case CardTypeId::VACUUM: return {type, CardDriverId::VACUUM, static_cast<uint16_t>(CAPABILITY_SUBSCRIPTIONS | CAPABILITY_ACTIONS | CAPABILITY_RUNTIME_ALLOCATION | CAPABILITY_SUBPAGE)};
@@ -288,6 +292,7 @@ constexpr const char *CARD_CONTRACT_OPTION_NAME_ACTIVE_COLOR = "active_color";
 constexpr const char *CARD_CONTRACT_OPTION_NAME_ALARM_CARD_TYPE = "alarm_card_type";
 constexpr const char *CARD_CONTRACT_OPTION_NAME_APP_BG_COLOR = "app_bg_color";
 constexpr const char *CARD_CONTRACT_OPTION_NAME_APP_HIDE_LABEL = "app_hide_label";
+constexpr const char *CARD_CONTRACT_OPTION_NAME_APP_SHEET = "app_sheet";
 constexpr const char *CARD_CONTRACT_OPTION_NAME_APP_SHORTCUT_PRESET = "app_shortcut_preset";
 constexpr const char *CARD_CONTRACT_OPTION_NAME_APP_SHORTCUTS = "app_shortcuts";
 constexpr const char *CARD_CONTRACT_OPTION_NAME_APP_SHORTCUTS_TABS = "app_shortcuts_tabs";
@@ -353,6 +358,11 @@ constexpr const char *CARD_CONTRACT_OPTION_NAME_URL_OPEN_BEHAVIOR = "url_open_be
 constexpr const char *CARD_CONTRACT_OPTION_NAME_VACUUM_MODE = "vacuum_mode";
 constexpr const char *CARD_CONTRACT_OPTION_NAME_VOLUME_MAX = "volume_max";
 constexpr const char *CARD_CONTRACT_OPTION_NAME_WEATHER_MODE = "weather_mode";
+constexpr const char *CARD_CONTRACT_OPTION_NAME_WIDGET_AM_PM = "widget_am_pm";
+constexpr const char *CARD_CONTRACT_OPTION_NAME_WIDGET_APP = "widget_app";
+constexpr const char *CARD_CONTRACT_OPTION_NAME_WIDGET_KIND = "widget_kind";
+constexpr const char *CARD_CONTRACT_OPTION_NAME_WIDGET_NO_DATE = "widget_no_date";
+constexpr const char *CARD_CONTRACT_OPTION_NAME_WIDGET_SECONDS = "widget_seconds";
 constexpr const char *CARD_CONTRACT_OPTION_NAME_WIND_SOURCE = "wind_source";
 constexpr const char *CARD_CONTRACT_GARAGE_LABEL_DISPLAY_DEFAULT = "label";
 constexpr const char *CARD_CONTRACT_GATE_LABEL_DISPLAY_DEFAULT = "label";
@@ -586,6 +596,7 @@ inline const char *card_contract_card_label(const std::string &type) {
   if (type == "companion_cough") return "Cough";
   if (type == "companion_obs_cough") return "OBS Input Cough";
   if (type == "companion_mac_lock") return "Lock Machine";
+  if (type == "widget") return "Widget";
   if (type == "companion") return "Companion";
   if (type == "slider") return "Legacy Slider";
   if (type == "subpage") return "Subpage";
@@ -631,6 +642,7 @@ inline bool card_contract_allow_in_subpage(const std::string &type) {
   if (type == "companion_cough") return true;
   if (type == "companion_obs_cough") return true;
   if (type == "companion_mac_lock") return true;
+  if (type == "widget") return true;
   if (type == "companion") return true;
   if (type == "slider") return true;
   if (type == "subpage") return true;
@@ -676,6 +688,7 @@ inline const char *card_contract_default_icon_name(const std::string &type) {
   if (type == "companion_cough") return "Microphone";
   if (type == "companion_obs_cough") return "Microphone";
   if (type == "companion_mac_lock") return "Lock";
+  if (type == "widget") return "Auto";
   if (type == "companion") return "Monitor";
   if (type == "slider") return "Auto";
   if (type == "subpage") return "Auto";
@@ -721,6 +734,7 @@ inline const char *card_contract_default_icon_on_name(const std::string &type) {
   if (type == "companion_cough") return "Auto";
   if (type == "companion_obs_cough") return "Auto";
   if (type == "companion_mac_lock") return "Auto";
+  if (type == "widget") return "Auto";
   if (type == "companion") return "Auto";
   if (type == "slider") return "Auto";
   if (type == "subpage") return "Auto";
@@ -762,6 +776,7 @@ inline bool card_contract_large_numbers_supported(const std::string &type, const
 }
 
 inline std::string_view card_contract_subpage_code_view(std::string_view type) {
+  if (type == "widget") return "WG";
   if (type == "timer") return "TM";
   if (type == "calendar") return "D";
   if (type == "clock") return "CK";
@@ -808,6 +823,7 @@ inline std::string_view card_contract_subpage_code_view(std::string_view type) {
 }
 
 inline const char *card_contract_subpage_type_code(const std::string &type) {
+  if (type == "widget") return "WG";
   if (type == "timer") return "TM";
   if (type == "calendar") return "D";
   if (type == "clock") return "CK";
@@ -854,6 +870,7 @@ inline const char *card_contract_subpage_type_code(const std::string &type) {
 }
 
 inline std::string_view card_contract_subpage_type_view(const std::string_view &code) {
+  if (code == "WG") return "widget";
   if (code == "TM") return "timer";
   if (code == "D") return "calendar";
   if (code == "CK") return "clock";
@@ -900,6 +917,7 @@ inline std::string_view card_contract_subpage_type_view(const std::string_view &
 }
 
 inline std::string card_contract_subpage_type_from_code(const std::string &code) {
+  if (code == "WG") return "widget";
   if (code == "TM") return "timer";
   if (code == "D") return "calendar";
   if (code == "CK") return "clock";

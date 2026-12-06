@@ -6,6 +6,7 @@
 #include <initializer_list>
 
 #include "card_icon_layout.h"
+#include "card_content_layout.h"
 
 // Internal implementation detail for button_grid.h. Include button_grid.h from device YAML.
 
@@ -526,6 +527,13 @@ inline void refresh_slider_card_layout(BtnSlot &s) {
   slider_refresh_geometry(slider);
 }
 
+// "Centre card content" (panel setting): every card shares the icon, value
+// and label widgets of its slot, so one call covers all card kinds. With the
+// setting OFF this does nothing to a card that was never centred.
+inline void apply_card_content_alignment(const BtnSlot &s) {
+  espdesktop::card_content::apply(s.btn, s.text_lbl, s.icon_lbl, s.sensor_container);
+}
+
 inline void refresh_card_layout(BtnSlot &s, const ParsedCfg &p,
                                 const GridConfig &cfg,
                                 int row_span = 1,
@@ -534,7 +542,10 @@ inline void refresh_card_layout(BtnSlot &s, const ParsedCfg &p,
     lv_obj_add_flag(s.btn, LV_OBJ_FLAG_HIDDEN);
     return;
   }
-  if (retired_home_assistant_card(p)) return;
+  if (retired_home_assistant_card(p)) {
+    apply_card_content_alignment(s);
+    return;
+  }
   const DisplayProfile display = display_profile_from_grid_config(cfg);
   const auto context = card_runtime_context(p);
   if (s.text_lbl) {
@@ -564,15 +575,16 @@ inline void refresh_card_layout(BtnSlot &s, const ParsedCfg &p,
 #endif
   // The line clamp anchors the primary label at the bottom. Apply the OBS
   // subtitle offset afterwards, before the page can draw its first frame.
-  if (espdesktop::cards::basic_action_driver_refresh_layout(
-        s, p, context, display, row_span, col_span)) return;
-
-  if (espdesktop::cards::navigation_driver_refresh_layout(
-        s, p, context, cfg)) return;
-
-  if (espdesktop::cards::numeric_selectable_driver_refresh_layout(
-        s, p, context, display)) return;
-
+  // The first driver that owns the card lays it out, as before.
+  if (!espdesktop::cards::basic_action_driver_refresh_layout(
+        s, p, context, display, row_span, col_span) &&
+      !espdesktop::cards::navigation_driver_refresh_layout(
+        s, p, context, cfg)) {
+    espdesktop::cards::numeric_selectable_driver_refresh_layout(
+        s, p, context, display);
+  }
+  // Last, so it sees the final label position (for example an OBS subtitle).
+  apply_card_content_alignment(s);
 }
 
 inline void grid_refresh_layout(
@@ -1520,6 +1532,10 @@ inline void grid_phase2(
       esphome::companion::request_app_icon(p.entity);
 #endif
     }
+    // "Centre card content". The zoomed app icon glyph is centred by
+    // card_icons itself, so it is not handed to the shared helper as well.
+    espdesktop::card_content::apply(back_btn, back_slot.text_lbl,
+        app_back ? nullptr : back_slot.icon_lbl, back_slot.sensor_container);
 
     lv_obj_add_event_cb(back_btn, [](lv_event_t *e) {
       const auto started = esphome::millis();

@@ -1,3 +1,133 @@
+# ESP Desktop V2 (unofficial fork)
+
+This is an **unofficial fork** of [jtenniswood/espdesktop](https://github.com/jtenniswood/espdesktop)
+(EspDesktop), based on its release `v1.6.2`. It adds full-screen pop-ups ("sheets"), a Spotify player
+with lyrics, and widget cards to the **Guition ESP32-S3-4848S040** (4", 480 x 480) panel. Nothing here
+is supported by the upstream project; please do not report problems with this fork upstream.
+
+- Branch `v2` (this branch): the firmware and its web editor.
+- Branch [`v2-linux-companion`](https://github.com/Ivan1Rev/espdesktop/tree/v2-linux-companion): the Linux
+  companion with the Spotify bridge (see "Spotify on the panel" below).
+- Releases: [github.com/Ivan1Rev/espdesktop/releases](https://github.com/Ivan1Rev/espdesktop/releases)
+
+## What V2 adds
+
+- **Sheets:** full-screen glass-style pop-ups with one shared look (title row, close / back button,
+  dithered gradient background). Swipe right from the left edge to go back.
+- **Tools launcher:** a grid of the built-in tools (today the calculator and the timer).
+- **Calculator:** a full-screen calculator (percent, sign, backspace, repeated "=", up to 9 digits).
+- **Timer and stopwatch:** presets, +/- one minute, pause / resume; it keeps counting while closed and
+  opens a "Time's up" sheet when it ends.
+- **Spotify player:** the album cover fills the screen with a frosted panel showing title, artist and
+  album, a seek bar you can drag, previous / play-pause / next and like. Tap the cover to hide the panel
+  and see the whole cover.
+- **Up next:** the next songs in the Spotify queue; tap a row to play it.
+- **Lyrics:** time-synced lyrics that follow the song (Spotify's own lyrics, else LRCLIB), with a small
+  player strip; plain lyrics when no timing is available.
+- **Widget cards:** in the web editor's card picker, under "Widgets on the panel":
+  - *Spotify*: the cover and song on the card; a tap opens the player (and starts Spotify on the computer
+    when it is not running).
+  - *Timer*: the time left shows on the card; a tap opens the timer.
+  - *Games & tools*: opens the tools launcher.
+- **App card pop-up:** an app card can also open the Spotify player when tapped ("Pop-up on the panel");
+  when Spotify is already running the tap only opens the player.
+- **Clock bar options:** seconds, AM / PM, and a small green note while a song plays.
+- **Card content centring** option for icon + label cards.
+- **Auto-open player** on a new song (panel setting, off by default).
+
+All new settings default to off or to the stock behaviour. Planned but **not built yet**: games, weather,
+date / calendar, performance and settings widgets, Claude usage and TradingView pop-ups (some of these
+names already appear in the card contract).
+
+No screenshots yet: pictures of a panel in daily use would show someone's own music and apps.
+
+## Supported board
+
+Only the **Guition ESP32-S3-4848S040** (16 MB flash, PSRAM). The other boards in `builds/` are the
+upstream configurations and do not get the V2 additions.
+
+## Install
+
+**From a release (no build tools needed).** Download from the
+[releases page](https://github.com/Ivan1Rev/espdesktop/releases):
+
+- `guition-esp32-s3-4848s040.factory.bin`: a new panel or a full reinstall over USB. This erases the saved
+  Wi-Fi and the companion pairing; the panel then opens its setup hotspot again.
+
+  ```sh
+  esptool --chip esp32s3 --port <serial-port> --baud 460800 write-flash 0x0 guition-esp32-s3-4848s040.factory.bin
+  ```
+
+- `guition-esp32-s3-4848s040.ota.bin`: a panel that already runs EspDesktop, over Wi-Fi (keeps Wi-Fi,
+  pairing and layout). First export a layout backup in the web editor and turn Firmware, Auto updates off.
+
+  ```sh
+  esphome upload --file guition-esp32-s3-4848s040.ota.bin --device <panel-ip> --ota-port 3232
+  ```
+
+  Never send the factory image over Wi-Fi.
+
+**From source.** Use the pinned ESPHome version in `.github/esphome.env` (2026.11.1):
+
+```sh
+npm ci
+python3 scripts/build.py www
+cd builds && esphome -s firmware_version v1.6.2-v2.1 \
+  -s espdesktop_component_url file://$(cd .. && pwd) \
+  -s mdi_font_file $(cd .. && pwd)/common/assets/fonts/espdesktop-icons-1.ttf \
+  compile guition-esp32-s3-4848s040.factory.yaml
+```
+
+The images are written to `builds/.esphome/build/espdesktop-4848s040/build/`. More detail (checks,
+recovery): [SPOTIFY-POPUP.md](SPOTIFY-POPUP.md).
+
+**Updates.** This firmware never installs an official build over itself: its update check points at a
+manifest that does not exist, so "Check for update" finds nothing. Watch the fork's releases page and
+install new versions by hand. To go back to stock, install the official `v1.6.2` image the same way.
+
+**Debug tools (developers only).** The fork has HTTP endpoints for screenshots, simulated touches and
+state (`/api/v1/debug/*`). They have no authentication, so they are **not** in any published build or
+release. To use them on a development panel on a network you trust, uncomment the `debug_remote` line in
+`builds/spotify-popup.yaml` and build that file. Never share an image built that way.
+
+## Spotify on the panel
+
+The panel side works with any companion that sends the now-playing data. Today only the **Linux companion**
+on the [`v2-linux-companion`](https://github.com/Ivan1Rev/espdesktop/tree/v2-linux-companion) branch does
+(the stock macOS and Windows apps do not send it).
+
+1. Run the Linux companion from that branch (`python3 linux/run.py`, see `linux/README.md`) and pair it
+   with the panel as usual. It also adds Hyprland support (window switching, lock, keyboard shortcuts via
+   `ydotool`), sound and PC-stat cards.
+2. Install [Spicetify](https://spicetify.app/) and the companion's extension
+   (`linux/spicetify/README.md`):
+
+   ```sh
+   python3 linux/tools/install_spicetify_extension.py
+   spicetify config extensions espdesktop-nowplaying.js
+   spicetify apply      # with Spotify closed
+   ```
+
+3. Add a Spotify widget card (or set "Pop-up on the panel" on a Spotify app card) in the panel's web editor.
+
+The companion also contains "info feeds" (weather, PC performance, display brightness / night light) for
+widgets that are not built on the panel yet. The weather feed's place is set in the companion's config,
+`~/.config/espdesktop-companion/feeds.json` (`weather.label`, `latitude`, `longitude`); the default is
+London.
+
+## Credits and license
+
+- [jtenniswood/espdesktop](https://github.com/jtenniswood/espdesktop) (EspDesktop) by James Tenniswood and
+  contributors: everything this fork is built on.
+- [jdnla](https://github.com/jdnla): the Linux companion, from the `companion-platform` branch of
+  [jdnla/espdesktop](https://github.com/jdnla/espdesktop) (upstream pull request #646, not merged at the time
+  of writing). The `v2-linux-companion` branch is that work plus this fork's additions.
+- License unchanged: see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+The upstream README follows.
+
+---
+
 # EspDesktop
 
 **Turn a small touchscreen into a dedicated controller for your Mac or Windows PC.**

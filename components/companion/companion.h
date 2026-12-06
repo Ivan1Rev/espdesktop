@@ -83,6 +83,7 @@ class CompanionService final : public Component {
   static esp_err_t websocket_opened_(httpd_req_t *request);
   static void session_close_(httpd_handle_t server, int socket_fd);
   static void authentication_expiry_work_(void *context);
+  static void disconnect_expiry_work_(void *context);
   esp_err_t handle_websocket_(httpd_req_t *request, bool legacy = false);
   void handle_legacy_message_(int socket_fd, const char *message);
   bool start_server_();
@@ -95,6 +96,14 @@ class CompanionService final : public Component {
   void handle_json_(int socket_fd, const std::string &message);
   void handle_binary_(int socket_fd, const uint8_t *data, size_t size);
   void reset_app_icon_transfer_();
+  // Spotify pop-up fork: now-playing artwork (restored from pre-#350).
+  void handle_artwork_frame_(int socket_fd, const uint8_t *data, size_t size);
+  void reset_artwork_transfer_(const char *reason = nullptr, bool notify = false);
+  void send_artwork_ack_(uint32_t generation, size_t next_offset);
+  void send_artwork_abort_(int socket_fd, uint32_t generation);
+  void request_now_playing_artwork_(uint32_t generation);
+  void expire_now_playing_();
+  void apply_pending_artwork_reset_();
   bool send_(int socket_fd, const std::string &message);
   void track_unauthenticated_socket_(int socket_fd, int legacy_protocol);
   void forget_unauthenticated_socket_(int socket_fd);
@@ -163,6 +172,22 @@ class CompanionService final : public Component {
   std::atomic<bool> first_app_icon_catalogue_in_session_{true};
   std::atomic<uint32_t> authentication_expires_at_{0};
   std::atomic<bool> authentication_expiry_queued_{false};
+  // Now-playing artwork transfer. Owned by the HTTP task except for the
+  // atomics, which the main loop reads when the pop-up asks for artwork.
+  RAMAllocator<uint8_t> artwork_allocator_{RAMAllocator<uint8_t>::ALLOC_EXTERNAL};
+  uint8_t *artwork_buffer_{nullptr};
+  size_t artwork_length_{0};
+  size_t artwork_offset_{0};
+  uint32_t artwork_generation_{0};
+  std::array<uint8_t, 32> artwork_sha256_{};
+  std::atomic<uint32_t> artwork_transfer_generation_{0};
+  std::atomic<uint32_t> now_playing_generation_{0};
+  bool now_playing_artwork_follows_{false};
+  std::atomic<uint32_t> disconnect_grace_expires_at_{0};
+  std::atomic<bool> disconnect_expiry_queued_{false};
+  // set_connected_(false) can run off the HTTP task (pairing revoke from the
+  // UI); it only flags the transfer, which the HTTP task then frees.
+  std::atomic<bool> artwork_reset_pending_{false};
 };
 
 // The display owns the interaction. These narrow helpers avoid exposing the

@@ -1,4 +1,5 @@
 #include "espdesktop_app.h"
+#include "widget_card.h"
 #include "device_reset.h"
 #include "esphome/components/artwork_image/transfer_observer.h"
 
@@ -45,6 +46,11 @@
 #include "native_card_buttons.h"
 #include "home_assistant_setup_endpoint.h"
 #include "live_subpage_preview_endpoint.h"
+#include "now_playing_popup.h"
+#include "sheets_api.h"
+#ifdef ESPDESKTOP_DEBUG_REMOTE
+#include "debug_remote.h"
+#endif
 #ifdef USE_COMPANION
 #include "../companion/companion.h"
 #endif
@@ -84,6 +90,10 @@ extern "C" void espdesktop_register_web_server_handlers(
   espdesktop::configuration::register_panel_config_capabilities_endpoint(*server);
   espdesktop::configuration::register_panel_config_read_endpoint(*server);
   espdesktop::configuration::register_panel_config_write_endpoint(*server);
+#if defined(ESPDESKTOP_DEBUG_REMOTE) && defined(USE_LVGL)
+  // Fork debug build only: screenshot, touch injection and state.
+  espdesktop::debug_remote::register_endpoints(*server);
+#endif
 #else
   (void) server;
 #endif
@@ -833,6 +843,10 @@ void EspDesktopApp::loop() {
     phase_started = now;
   };
   if (shutting_down_) return;
+#if defined(ESPDESKTOP_DEBUG_REMOTE) && defined(USE_LVGL) && defined(USE_WEBSERVER)
+  // Debug build only: virtual-pointer gestures and requests from the HTTP task.
+  espdesktop::debug_remote::loop();
+#endif
   if (native_configuration_initialization_pending_ &&
       !native_configuration_initialized_ &&
       configuration_buffer_retry_.ready(esphome::millis()))
@@ -858,7 +872,15 @@ void EspDesktopApp::loop() {
   companion_refresh_cards_if_requested();
 #ifdef USE_COMPANION
   if (scene_ready) network_status_sync_mac_update_notice();
+  // Spotify pop-up: its own dirty flag, never the full card refresh.
+  espdesktop::now_playing::popup_loop(scene_ready);
 #endif
+  // Full-screen sheets add-on, after the pop-up so a sheet that takes over the
+  // modal slot is seen by it on the next pass. An empty inline function in
+  // builds without the add-on.
+  espdesktop::sheets::loop(scene_ready);
+  // Widget cards (fork add-on): small updates of what they show.
+  espdesktop::widgets::loop(scene_ready);
   trace_phase("card refresh");
 #ifdef USE_COMPANION
   // Let the next LVGL pass paint a focus change before starting background

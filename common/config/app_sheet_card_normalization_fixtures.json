@@ -1,0 +1,137 @@
+[
+  {
+    "name": "app card keeps the spotify player sheet",
+    "input": "~linux.spotify,Spotify,Monitor,Auto,,,companion,,app_sheet%3Dnow_playing",
+    "expected": {
+      "entity": "linux.spotify",
+      "label": "Spotify",
+      "icon": "Monitor",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "companion",
+      "precision": "",
+      "options": "app_sheet=now_playing"
+    }
+  },
+  {
+    "name": "app card keeps the app pop-up sheet",
+    "input": "~linux.kitty,kitty,Monitor,Auto,,,companion,,app_sheet%3Ddefault",
+    "expected": {
+      "entity": "linux.kitty",
+      "label": "kitty",
+      "icon": "Monitor",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "companion",
+      "precision": "",
+      "options": "app_sheet=default"
+    }
+  },
+  {
+    "name": "app card keeps the claude usage sheet",
+    "input": "~linux.com.anthropic.Claude,Claude,Monitor,Auto,,,companion,,app_sheet%3Dclaude_usage",
+    "expected": {
+      "entity": "linux.com.anthropic.Claude",
+      "label": "Claude",
+      "icon": "Monitor",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "companion",
+      "precision": "",
+      "options": "app_sheet=claude_usage"
+    }
+  },
+  {
+    "name": "app card keeps the trading sheet",
+    "input": "~linux.tradingview,TradingView,Monitor,Auto,,,companion,,app_sheet%3Dtrading",
+    "expected": {
+      "entity": "linux.tradingview",
+      "label": "TradingView",
+      "icon": "Monitor",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "companion",
+      "precision": "",
+      "options": "app_sheet=trading"
+    }
+  },
+  {
+    "name": "app sheet off is the default and is not stored",
+    "input": "~linux.spotify,Spotify,Monitor,Auto,,,companion,,app_sheet%3Doff",
+    "expected": {
+      "entity": "linux.spotify",
+      "label": "Spotify",
+      "icon": "Monitor",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "companion",
+      "precision": "",
+      "options": ""
+    }
+  },
+  {
+    "name": "unknown app sheet is dropped",
+    "input": "~linux.spotify,Spotify,Monitor,Auto,,,companion,,app_sheet%3Dlyrics",
+    "expected": {
+      "entity": "linux.spotify",
+      "label": "Spotify",
+      "icon": "Monitor",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "companion",
+      "precision": "",
+      "options": ""
+    }
+  },
+  {
+    "name": "app sheet is stored after the other app options",
+    "input": "~linux.spotify,Spotify,Monitor,Auto,,,companion,,app_sheet%3Dnow_playing%2Capp_shortcuts%2Capp_hide_label",
+    "expected": {
+      "entity": "linux.spotify",
+      "label": "Spotify",
+      "icon": "Monitor",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "companion",
+      "precision": "",
+      "options": "app_shortcuts,app_hide_label,app_sheet=now_playing"
+    }
+  },
+  {
+    "name": "url card drops the app sheet",
+    "input": "~system.default_browser,Site,Web,Auto,url.https%3A%2F%2Fexample.com,,companion,,app_sheet%3Dnow_playing",
+    "expected": {
+      "entity": "system.default_browser",
+      "label": "Site",
+      "icon": "Web",
+      "icon_on": "Auto",
+      "sensor": "url.https://example.com",
+      "unit": "",
+      "type": "companion",
+      "precision": "",
+      "options": ""
+    }
+  },
+  {
+    "name": "shortcut card drops the app sheet",
+    "input": "~shortcut.command+t,New%20Tab,Keyboard,Auto,,,companion,,app_sheet%3Dnow_playing",
+    "expected": {
+      "entity": "shortcut.command+t",
+      "label": "New Tab",
+      "icon": "Keyboard",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "companion",
+      "precision": "",
+      "options": ""
+    }
+  }
+]

@@ -1,3 +1,4 @@
+import { WIDGET_PICKER_TILES, setWidgetOption } from "./config_widget_options";
 import { isStudioControlPage } from "../model/studio_control_page";
 import { sameCardAction, setCardExposure } from "../model/home_assistant_cards";
 import { childPageKey, pageOwnerSlot, parentPageKey } from "../model/page_keys";
@@ -706,7 +707,8 @@ export function createButtonSettingsFeature(
             });
             draft.autoSelectedButton = null;
         }
-        function selectCardType(this: any, newType?: any, applicationPreset?: { id: string; label: string }) {
+        function selectCardType(this: any, newType?: any, applicationPreset?: { id: string; label: string },
+                                widgetKindPreset?: string) {
             var previousCardOptions = b.options;
             var pickerType: any = newType;
             newType = defaultButtonTypeForPicker(newType);
@@ -744,6 +746,7 @@ export function createButtonSettingsFeature(
                 b.label = applicationPreset.label;
                 if (codec.canCreateSubpage(homeSlot)) b._modalSettingsOpen = true;
             }
+            if (widgetKindPreset) b.options = setWidgetOption(b.options, "widget_kind", widgetKindPreset);
             b.options = preserveCardColorOptions(previousCardOptions, b.options);
             if (wasNewDraftWithoutType && state.settingsDraft && state.settingsDraft.key === draftKey) {
                 state.settingsDraft.autoSelectedButton = cloneButtonConfig(b);
@@ -789,7 +792,7 @@ export function createButtonSettingsFeature(
             type PickerGroup = "obs_group" | "apple_shortcuts_group" | "companion_folder";
             let openGroup: PickerGroup | null = null;
             const isShortcutOption = (key: string) => key === "companion_apple_shortcuts" || key === "companion_apple_shortcut";
-            type PickerOption = CardPickerOption & { applicationPreset?: { id: string; label: string } };
+            type PickerOption = CardPickerOption & { applicationPreset?: { id: string; label: string }; widgetKind?: string };
             function pickerButton(o: PickerOption, select: () => void) {
                 const item = document.createElement("button");
                 item.type = "button";
@@ -836,6 +839,8 @@ export function createButtonSettingsFeature(
                     grid.appendChild(pickerButton(option, () => {
                         if (option.key === "companion_folder" && !openGroup) {
                             openPickerGroup(option.key);
+                        } else if (option.widgetKind) {
+                            selectCardType("widget", undefined, option.widgetKind);
                         } else {
                             selectCardType(option.applicationPreset ? "companion_app" : option.key, option.applicationPreset);
                         }
@@ -919,8 +924,10 @@ export function createButtonSettingsFeature(
                     companion_subpage: "Open a nested page of Companion cards.",
                     companion_url: "Open a URL on the paired Windows PC.",
                 };
+                // Fork add-on: one tile per built widget kind instead of "Widget".
+                const widgetOption = options.find(option => option.key === "widget");
                 const grid = renderGrid(options.filter(option => !option.key.startsWith("companion_obs") &&
-                    !isShortcutOption(option.key)).map(option => windowsCompanion
+                    !isShortcutOption(option.key) && option.key !== "widget").map(option => windowsCompanion
                         ? { ...option, label: option.key === "companion_folder" ? "Folders" : option.label,
                             description: windowsDescriptions[option.key] ?? option.description } : option));
                 const groupButton = (key: "obs_group" | "apple_shortcuts_group", label: string, icon: string, description: string) =>
@@ -932,6 +939,13 @@ export function createButtonSettingsFeature(
                 }
                 if (obsOptions.length) {
                     grid.appendChild(groupButton("obs_group", "OBS Studio", "monitor-multiple", "Add scene, audio, and broadcast controls."));
+                }
+                if (widgetOption) {
+                    const widgets = renderGrid(WIDGET_PICKER_TILES.map(tile => ({
+                        key: tile.key, label: tile.label, icon: tile.icon, description: tile.description,
+                        disabled: widgetOption.disabled, connector: widgetOption.connector, widgetKind: tile.kind,
+                    })), "Widgets on the panel");
+                    if (widgets.parentElement) widgets.parentElement.style.marginTop = "16px";
                 }
             }
             field.appendChild(picker);

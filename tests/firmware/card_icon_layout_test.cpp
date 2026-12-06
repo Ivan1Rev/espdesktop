@@ -17,6 +17,7 @@ struct lv_obj_t {
   lv_area_t bounds;
   lv_font_t font;
   int pad = 10, zoom_x = 256, zoom_y = 256;
+  int translate_x = 0, translate_y = 0, translate_writes = 0;
   bool hidden = false;
   std::vector<Event> events;
 };
@@ -25,7 +26,18 @@ const char *lv_label_get_text(lv_obj_t *) { return "icon"; }
 lv_font_t *lv_obj_get_style_text_font(lv_obj_t *o, int) { return &o->font; }
 int lv_obj_get_style_text_letter_space(lv_obj_t *, int) { return 0; }
 void lv_text_get_size(lv_point_t *p, const char *, lv_font_t *, int, int, int, int) { *p = {48,48}; }
-void lv_obj_get_coords(lv_obj_t *o, lv_area_t *out) { *out = o->bounds; }
+// Like LVGL, the reported position includes the style translation.
+void lv_obj_get_coords(lv_obj_t *o, lv_area_t *out) {
+  *out = o->bounds;
+  out->x1 += o->translate_x; out->x2 += o->translate_x;
+  out->y1 += o->translate_y; out->y2 += o->translate_y;
+}
+int lv_obj_get_style_translate_x(lv_obj_t *o, int) { return o->translate_x; }
+int lv_obj_get_style_translate_y(lv_obj_t *o, int) { return o->translate_y; }
+void emit(lv_obj_t &o, int code);
+// A style write notifies the object, as LVGL does.
+void lv_obj_set_style_translate_x(lv_obj_t *o, int v, int) { o->translate_x = v; ++o->translate_writes; emit(*o, LV_EVENT_STYLE_CHANGED); }
+void lv_obj_set_style_translate_y(lv_obj_t *o, int v, int) { o->translate_y = v; ++o->translate_writes; emit(*o, LV_EVENT_STYLE_CHANGED); }
 int lv_obj_get_style_pad_right(lv_obj_t *o, int) { return o->pad; }
 int lv_obj_get_style_pad_bottom(lv_obj_t *o, int) { return o->pad; }
 void lv_obj_add_flag(lv_obj_t *o, int) { o->hidden = true; }
@@ -87,4 +99,46 @@ int main() {
   emit(card,LV_EVENT_DELETE); // Parent is deleted before its children.
   emit(label,LV_EVENT_DELETE);
   emit(icon,LV_EVENT_DELETE);
+
+  // "Centre card content" has never been ON: the icon is never translated.
+  assert(!card_content_centered() && !espdesktop::card_content::used());
+  assert(icon.translate_writes == 0 && icon.translate_x == 0 && icon.translate_y == 0);
+
+  // Centred, wide card: the zoom still comes from the stock top-left origin
+  // and the glyph is moved by half of the width it leaves free.
+  lv_obj_t wide, glyph, caption;
+  wide.bounds = {0,0,399,199};
+  glyph.bounds = {10,10,57,57};
+  caption.bounds = {10,160,389,189};
+  set_card_content_centered(true);
+  espdesktop::card_icons::attach(&wide,&glyph,&caption,"large",100,false);
+  assert(caption.hidden);
+  assert(glyph.zoom_x == 960 && glyph.zoom_y == 960);       // 180px high, as on a square card
+  assert(glyph.translate_x == 100 && glyph.translate_y == 0); // (380 - 180) / 2
+  // Repeated passes neither add the offset up nor change the zoom.
+  const int writes = glyph.translate_writes;
+  for (int pass = 0; pass < 3; ++pass) {
+    emit(wide,LV_EVENT_SIZE_CHANGED);
+    emit(glyph,LV_EVENT_STYLE_CHANGED);
+  }
+  assert(glyph.zoom_x == 960 && glyph.translate_x == 100 && glyph.translate_y == 0);
+  assert(glyph.translate_writes == writes);
+  // A tall card centres vertically instead.
+  wide.bounds = {0,0,199,399};
+  caption.bounds = {10,360,189,389};
+  emit(wide,LV_EVENT_SIZE_CHANGED);
+  assert(glyph.zoom_x == 960);
+  assert(glyph.translate_x == 0 && glyph.translate_y == 100);
+  // Medium keeps its label: centre in the space above it (4px gap as stock).
+  wide.bounds = {0,0,399,199};
+  caption.bounds = {10,160,389,189};
+  caption.hidden = false;
+  espdesktop::card_icons::attach(&wide,&glyph,&caption,"medium",100,false);
+  assert(glyph.zoom_x == 384);                               // 72px glyph
+  assert(glyph.translate_x == 154 && glyph.translate_y == 37); // (380-72)/2, (146-72)/2
+  // Switching the setting OFF returns the icon to the stock position.
+  set_card_content_centered(false);
+  emit(wide,LV_EVENT_SIZE_CHANGED);
+  assert(glyph.zoom_x == 384 && glyph.translate_x == 0 && glyph.translate_y == 0);
+  emit(glyph,LV_EVENT_DELETE);
 }

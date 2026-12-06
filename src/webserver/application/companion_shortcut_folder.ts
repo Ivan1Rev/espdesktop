@@ -100,6 +100,20 @@ import type { SubpageConfig } from "../contracts/types";
 export const COMPANION_APP_SHORTCUTS_OPTION = "app_shortcuts";
 export const COMPANION_APP_SHORTCUTS_TABS_OPTION = "app_shortcuts_tabs";
 export const COMPANION_URL_OPEN_BEHAVIOR = "url_open_behavior";
+// Add-on (app pop-ups): the sheet the display shows when an app card is tapped,
+// besides bringing the app to the front on the computer. "off" (the stock
+// behaviour) is the default and is not stored.
+export const COMPANION_APP_SHEET_OPTION = "app_sheet";
+export const COMPANION_APP_SHEET_CHOICES = [
+    ["off", "Off (only open the app)"],
+    ["default", "App pop-up"],
+    ["now_playing", "Spotify player"],
+    ["claude_usage", "Claude usage"],
+    ["trading", "TradingView chart"],
+] as const;
+// The sheets this firmware already has; the other choices are stored and act
+// from the phase that builds them.
+export const COMPANION_APP_SHEETS_BUILT: readonly string[] = ["now_playing"];
 export const FINDER_OPEN_BEHAVIOR_OPTION = "finder_open_behavior";
 export const FINDER_OPEN_OVERRIDE_OPTION = "finder_open_override";
 export const COMPANION_SHORTCUT_PRESET_OPTION = "app_shortcut_preset";
@@ -219,6 +233,12 @@ export function normalizeCompanionAppShortcutOptions(card: any): string {
     return finish(setConfigOptionValue(options, COMPANION_APP_SHORTCUTS_TABS_OPTION, value));
 }
 
+/** The sheet an app card opens besides the app itself; "" for the stock behaviour. */
+export function companionAppSheet(card: any): string {
+    const value = configOptionValue(card && card.options, COMPANION_APP_SHEET_OPTION);
+    return value !== "off" && COMPANION_APP_SHEET_CHOICES.some(([choice]) => choice === value) ? value : "";
+}
+
 /** Normalize the saved options owned by each Companion card mode. */
 export function normalizeCompanionCardOptions(card: any): string {
     if (!card || card.type !== "companion") return "";
@@ -254,6 +274,7 @@ export function normalizeCompanionCardOptions(card: any): string {
         options = setConfigOptionValue(options, "app_bg_color", customColor.toUpperCase());
     if (!card.sensor) {
         options = setConfigOption(options, "app_hide_label", configOptionEnabled(card.options, "app_hide_label"));
+        options = setConfigOptionValue(options, COMPANION_APP_SHEET_OPTION, companionAppSheet(card));
     }
     return options;
 }

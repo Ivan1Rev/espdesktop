@@ -338,9 +338,14 @@ export interface BackupPanelSettingsState {
   clockBar: boolean;
   clockBarTime: boolean;
   clockBarNightMode: boolean;
+  clockBarSeconds: boolean;
+  clockBarAmPm: boolean;
+  clockBarNowPlaying: boolean;
+  nowPlayingAutoOpen: boolean;
   networkStatusIcon: boolean;
 
   subpageChevron: boolean;
+  cardContentCentered: boolean;
   autoOpenAppSubpages: boolean;
   returnHomeOnAppSwitch: boolean;
   subpageTitleBar: boolean;
@@ -434,6 +439,10 @@ export function normalizeBackupPanelSettings(
     clockBar: objectValue(settings, "clock_bar") != null ? !!settings.clock_bar : false,
     clockBarTime: objectValue(settings, "clock_bar_time") != null ? !!settings.clock_bar_time : true,
     clockBarNightMode: objectValue(settings, "clock_bar_night_mode") != null ? !!settings.clock_bar_night_mode : false,
+    clockBarSeconds: objectValue(settings, "clock_bar_seconds") != null ? !!settings.clock_bar_seconds : false,
+    clockBarAmPm: objectValue(settings, "clock_bar_am_pm") != null ? !!settings.clock_bar_am_pm : false,
+    clockBarNowPlaying: objectValue(settings, "clock_bar_now_playing") != null ? !!settings.clock_bar_now_playing : false,
+    nowPlayingAutoOpen: objectValue(settings, "now_playing_auto_open") != null ? !!settings.now_playing_auto_open : false,
     networkStatusIcon: objectValue(settings, "network_status_icon") != null ? !!settings.network_status_icon : true,
 
     subpageTitleBar: objectValue(settings, "subpage_title_bar") != null ? !!settings.subpage_title_bar : true,
@@ -446,6 +455,7 @@ export function normalizeBackupPanelSettings(
     subpageChevron: objectValue(settings, "subpage_chevron") != null
       ? !!settings.subpage_chevron
       : true,
+    cardContentCentered: objectValue(settings, "card_content_centered") != null ? !!settings.card_content_centered : false,
     timezone: normalizeTimezoneOption(settings.timezone, current.timezone),
     language: normalizeLanguage(settings.language || current.language),
     clockFormat,

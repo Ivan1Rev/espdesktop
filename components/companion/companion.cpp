@@ -1,7 +1,10 @@
 #include "companion.h"
 #include "../espdesktop/screen_lock_state.h"
 #include "companion_discovery.h"
+#include "now_playing_protocol.h"
 #include "../espdesktop/companion_protocol_generated.h"
+#include "../espdesktop/now_playing_state.h"
+#include "../espdesktop/now_playing_lyrics.h"
 #include "app_icon_store.h"
 
 #include "esphome/core/application.h"
@@ -19,6 +22,7 @@
 #include <mbedtls/x509_crt.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstring>
 #include <memory>
@@ -43,6 +47,20 @@ static constexpr char LEGACY_PROTOCOL_ROUTE[] = "/companion/v*";
 static constexpr size_t MAX_APP_ICON_CHUNK_BYTES = COMPANION_APP_ICON_CHUNK_BYTES;
 static constexpr uint32_t AUTHENTICATION_TIMEOUT_MS = 15 * 1000;
 static constexpr char PAIRING_ALPHABET[] = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+// The Spotify pop-up fork consumes now_playing and pushed artwork. Builds
+// without the pop-up package keep the stock behaviour (decline artwork).
+#ifdef ESPDESKTOP_NOW_PLAYING_POPUP
+static constexpr bool NOW_PLAYING_POPUP = true;
+#else
+static constexpr bool NOW_PLAYING_POPUP = false;
+#endif
+static constexpr size_t MAX_BINARY_FRAME_BYTES = NOW_PLAYING_POPUP
+    ? protocol::MAX_BINARY_FRAME_BYTES : MAX_APP_ICON_CHUNK_BYTES + 12;
+static constexpr size_t MAX_NOW_PLAYING_FIELD_BYTES = protocol::MAX_TEXT_FIELD_BYTES;
+
+static void release_artwork_bytes(uint8_t *data, size_t size) {
+  RAMAllocator<uint8_t>(RAMAllocator<uint8_t>::ALLOC_EXTERNAL).deallocate(data, size);
+}
 
 static bool safe_field(const std::string &value, size_t limit) {
   if (value.empty() || value.size() > limit) return false;
@@ -179,6 +197,11 @@ void CompanionService::setup() {
       this->windows_companion_.load(),
     };
   });
+  if (NOW_PLAYING_POPUP) {
+    espdesktop::now_playing::store().set_artwork_requester([this](uint32_t generation) {
+      this->request_now_playing_artwork_(generation);
+    });
+  }
   register_companion_actions_endpoint();
   if (!this->start_server_()) {
     this->mark_failed();
@@ -214,6 +237,15 @@ void CompanionService::loop() {
       !this->authentication_expiry_queued_.exchange(true)) {
     if (!this->server_ || httpd_queue_work(this->server_, &CompanionService::authentication_expiry_work_, this) != ESP_OK)
       this->authentication_expiry_queued_.store(false);
+  }
+  // Now playing survives a brief reconnect; after the grace period the
+  // pop-up treats playback as unavailable (pre-#350 behaviour).
+  const uint32_t disconnect_deadline = this->disconnect_grace_expires_at_.load();
+  if (NOW_PLAYING_POPUP && disconnect_deadline != 0 &&
+      static_cast<int32_t>(millis() - disconnect_deadline) >= 0 &&
+      !this->disconnect_expiry_queued_.exchange(true)) {
+    if (!this->server_ || httpd_queue_work(this->server_, &CompanionService::disconnect_expiry_work_, this) != ESP_OK)
+      this->disconnect_expiry_queued_.store(false);
   }
 }
 
@@ -378,6 +410,16 @@ void CompanionService::authentication_expiry_work_(void *context) {
   service->update_authentication_deadline_();
 }
 
+void CompanionService::disconnect_expiry_work_(void *context) {
+  auto *service = static_cast<CompanionService *>(context);
+  if (!service) return;
+  service->disconnect_expiry_queued_.store(false);
+  uint32_t deadline = service->disconnect_grace_expires_at_.load();
+  if (deadline == 0 || static_cast<int32_t>(millis() - deadline) < 0) return;
+  if (service->disconnect_grace_expires_at_.compare_exchange_strong(deadline, 0))
+    service->expire_now_playing_();
+}
+
 esp_err_t CompanionService::websocket_handler_(httpd_req_t *request) {
   auto *service = static_cast<CompanionService *>(request->user_ctx);
   return service ? service->handle_websocket_(request) : ESP_FAIL;
@@ -410,7 +452,7 @@ esp_err_t CompanionService::handle_websocket_(httpd_req_t *request, bool legacy)
   httpd_ws_frame_t frame{};
   if (httpd_ws_recv_frame(request, &frame, 0) != ESP_OK) return ESP_FAIL;
   const size_t max_frame_bytes = legacy ? MAX_LEGACY_AUTH_FRAME_BYTES
-      : (frame.type == HTTPD_WS_TYPE_BINARY ? MAX_APP_ICON_CHUNK_BYTES + 12 : MAX_WEBSOCKET_FRAME_BYTES);
+      : (frame.type == HTTPD_WS_TYPE_BINARY ? MAX_BINARY_FRAME_BYTES : MAX_WEBSOCKET_FRAME_BYTES);
   if (frame.len > max_frame_bytes) {
     ESP_LOGW(TAG, "Rejected oversized Companion frame (%u bytes)", static_cast<unsigned>(frame.len));
     return ESP_FAIL;
@@ -576,6 +618,15 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
       if (this->usb_bridge_) accepted += ",\"usbWifiAddress\":true";
 #endif
 #endif
+      // Appended optional fields: the Companion only sends now_playing and
+      // artwork when it sees this feature, so stock firmware is unaffected.
+      if (NOW_PLAYING_POPUP) {
+        // now_playing_lyrics (phase P5): the Companion answers
+        // spotify.lyrics.<generation> with now_playing.lyrics frames.
+        accepted += ",\"features\":[\"" + std::string(espdesktop::now_playing::POPUP_FEATURE) + "\",\"" +
+            std::string(espdesktop::now_playing::lyrics::FEATURE) +
+            "\"],\"artworkSide\":" + std::to_string(espdesktop::now_playing::ARTWORK_SIDE);
+      }
       this->send_(socket_fd, accepted + "}");
       this->publish_catalogue_();
       return true;
@@ -1024,17 +1075,196 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
       return true;
     }
 
-    // Protocol v4 peers may still offer now-playing updates. Decline artwork
-    // before the older Mac starts sending binary chunks.
-    if (const auto *payload = std::get_if<companion_protocol::ArtworkBegin>(&*decoded)) {
-      this->send_(socket_fd, "{\"type\":\"artwork.abort\",\"protocol\":" +
-          std::to_string(COMPANION_PROTOCOL_VERSION) + ",\"generation\":" +
-          std::to_string(payload->generation) + "}");
+    if (!NOW_PLAYING_POPUP) {
+      // Stock behaviour: decline artwork before an older Mac starts sending
+      // binary chunks, and accept but ignore now-playing updates.
+      if (const auto *payload = std::get_if<companion_protocol::ArtworkBegin>(&*decoded)) {
+        this->send_artwork_abort_(socket_fd, payload->generation);
+        return true;
+      }
+      return std::holds_alternative<companion_protocol::NowPlaying>(*decoded) ||
+          std::holds_alternative<companion_protocol::NowPlayingLyrics>(*decoded) ||
+          std::holds_alternative<companion_protocol::ArtworkEnd>(*decoded) ||
+          std::holds_alternative<companion_protocol::ArtworkAbort>(*decoded);
+    }
+
+    // Spotify pop-up fork: now_playing and pushed artwork, restored from
+    // pre-#350 (3c1595693^) and extended with liked/upNext/upNextTotal.
+    this->apply_pending_artwork_reset_();
+    if (const auto *payload = std::get_if<companion_protocol::NowPlaying>(&*decoded)) {
+      if (generation < this->now_playing_generation_.load()) return true;
+      namespace now_playing = espdesktop::now_playing;
+      now_playing::Snapshot snapshot;
+      snapshot.generation = generation;
+      snapshot.application_id = payload->applicationIdentifier;
+      snapshot.application_name = payload->applicationName;
+      snapshot.content_id = payload->contentIdentifier;
+      snapshot.title = payload->title;
+      snapshot.artist = payload->artist;
+      snapshot.album = payload->album;
+      const std::array<const std::string *, 6> fields{{
+          &snapshot.application_id, &snapshot.application_name, &snapshot.content_id,
+          &snapshot.title, &snapshot.artist, &snapshot.album}};
+      if (std::any_of(fields.begin(), fields.end(), [](const std::string *field) {
+            return field->size() > MAX_NOW_PLAYING_FIELD_BYTES;
+          })) return false;
+      const std::string &playback = payload->state;
+      if (playback == "playing") snapshot.state = now_playing::PlaybackState::PLAYING;
+      else if (playback == "paused") snapshot.state = now_playing::PlaybackState::PAUSED;
+      else if (playback == "stopped") snapshot.state = now_playing::PlaybackState::STOPPED;
+      else if (playback == "unavailable") snapshot.state = now_playing::PlaybackState::UNAVAILABLE;
+      else return false;
+      const double duration_ms = payload->durationMs;
+      const double position_ms = payload->positionMs;
+      const double playback_rate = payload->playbackRate;
+      if (!std::isfinite(duration_ms) || !std::isfinite(position_ms) ||
+          !std::isfinite(playback_rate) || duration_ms < 0 || position_ms < 0 ||
+          duration_ms > 86400000.0 || position_ms > 86400000.0 ||
+          playback_rate < -16.0 || playback_rate > 16.0) return false;
+      snapshot.duration_ms = static_cast<uint32_t>(std::llround(duration_ms));
+      snapshot.position_ms = static_cast<uint32_t>(std::llround(position_ms));
+      snapshot.playback_rate = static_cast<float>(playback_rate);
+      snapshot.has_artwork = payload->hasArtwork;
+      if (payload->artworkSHA256) {
+        snapshot.artwork_sha256 = *payload->artworkSHA256;
+        for (char &c : snapshot.artwork_sha256)
+          c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+      }
+      if (payload->liked) snapshot.liked = *payload->liked ? 1 : 0;
+      if (payload->upNext) {
+        snapshot.has_up_next = true;
+        for (const auto &item : *payload->upNext) {
+          if (snapshot.up_next.size() >= now_playing::MAX_UP_NEXT_ITEMS) break;
+          now_playing::QueueItem entry;
+          entry.id = item.id;
+          entry.title = item.title;
+          entry.artist = item.artist;
+          if (item.durationMs && std::isfinite(*item.durationMs) && *item.durationMs >= 0 &&
+              *item.durationMs <= 86400000.0) {
+            entry.duration_ms = static_cast<uint32_t>(std::llround(*item.durationMs));
+            entry.has_duration = true;
+          }
+          snapshot.up_next.push_back(std::move(entry));
+        }
+      }
+      if (payload->upNextTotal) {
+        snapshot.has_up_next_total = true;
+        snapshot.up_next_total = *payload->upNextTotal;
+      }
+      snapshot.received_at_ms = millis();
+      if (generation != this->now_playing_generation_.load())
+        this->reset_artwork_transfer_("new now-playing generation");
+      else if (!snapshot.has_artwork)
+        this->reset_artwork_transfer_("artwork removed from current snapshot", true);
+      this->now_playing_generation_.store(generation);
+      this->now_playing_artwork_follows_ = snapshot.has_artwork;
+      this->defer_session_([snapshot = std::move(snapshot)]() mutable {
+        espdesktop::now_playing::store().set(std::move(snapshot));
+      }, "now playing");
       return true;
     }
-    if (std::holds_alternative<companion_protocol::NowPlaying>(*decoded) ||
-        std::holds_alternative<companion_protocol::ArtworkEnd>(*decoded) ||
-        std::holds_alternative<companion_protocol::ArtworkAbort>(*decoded)) return true;
+
+    if (const auto *payload = std::get_if<companion_protocol::NowPlayingLyrics>(&*decoded)) {
+      // Phase P5: one frame of a song's lyrics. The store keeps only the song
+      // the lyrics view asked for and copies the lines into PSRAM under its own
+      // lock, so nothing is deferred to the main loop and no copy of the frame
+      // is kept here.
+      namespace lyrics = espdesktop::now_playing::lyrics;
+      lyrics::Frame frame;
+      frame.generation = generation;
+      if (!lyrics::parse_state(payload->state, frame.state)) return false;
+      frame.synced = payload->synced;
+      frame.total = payload->total;
+      frame.offset = payload->offset;
+      frame.lines.reserve(payload->lines.size());
+      for (const auto &item : payload->lines) {
+        lyrics::Line line;
+        line.timed = item.t.has_value();
+        line.t = item.t.value_or(0);
+        line.text = item.text;
+        frame.lines.push_back(std::move(line));
+      }
+      const lyrics::Applied applied = lyrics::store().apply(frame);
+      if (applied == lyrics::Applied::REJECTED || applied == lyrics::Applied::NO_MEMORY)
+        ESP_LOGW(TAG, "Lyrics frame for generation %u (offset %u of %u) %s", unsigned(generation),
+                 unsigned(frame.offset), unsigned(frame.total),
+                 applied == lyrics::Applied::NO_MEMORY ? "did not fit in memory" : "was out of order");
+      return true;
+    }
+
+    if (const auto *payload = std::get_if<companion_protocol::ArtworkBegin>(&*decoded)) {
+      const size_t length = payload->byteLength;
+      std::array<uint8_t, 32> expected{};
+      const bool hash_valid = parse_hex_sha256(payload->sha256, expected);
+      if (!protocol::artwork_begin_valid(true, generation, this->now_playing_generation_.load(),
+                                         this->now_playing_artwork_follows_, length,
+                                         payload->mimeType == "image/jpeg", hash_valid)) {
+        // A late begin for a replaced song, or one the panel cannot accept:
+        // tell the computer so its stop-and-wait transfer does not stall.
+        this->send_artwork_abort_(socket_fd, generation);
+        return true;
+      }
+      this->reset_artwork_transfer_("replaced artwork transfer");
+      this->artwork_buffer_ = this->artwork_allocator_.allocate(length);
+      if (!this->artwork_buffer_) {
+        ESP_LOGW(TAG, "Artwork transfer skipped: external memory unavailable (%u bytes)",
+                 static_cast<unsigned>(length));
+        this->send_artwork_abort_(socket_fd, generation);
+        return true;
+      }
+      this->artwork_length_ = length;
+      this->artwork_offset_ = 0;
+      this->artwork_generation_ = generation;
+      this->artwork_transfer_generation_.store(generation);
+      this->artwork_sha256_ = expected;
+      this->send_artwork_ack_(generation, 0);
+      return true;
+    }
+
+    if (std::holds_alternative<companion_protocol::ArtworkEnd>(*decoded)) {
+      // A late end for a transfer that was already replaced is harmless.
+      if (!this->artwork_buffer_ || generation != this->artwork_generation_) return true;
+      if (this->artwork_offset_ != this->artwork_length_) {
+        this->reset_artwork_transfer_("artwork ended before all bytes arrived", true);
+        return true;
+      }
+      if (!protocol::jpeg_signature_valid(this->artwork_buffer_, this->artwork_length_)) {
+        this->reset_artwork_transfer_("invalid JPEG signature", true);
+        return true;
+      }
+      std::array<uint8_t, 32> actual{};
+      mbedtls_sha256(this->artwork_buffer_, this->artwork_length_, actual.data(), 0);
+      unsigned char different = 0;
+      for (size_t i = 0; i < actual.size(); i++) different |= actual[i] ^ this->artwork_sha256_[i];
+      if (different != 0) {
+        this->reset_artwork_transfer_("SHA-256 mismatch", true);
+        return true;
+      }
+      uint8_t *owned = this->artwork_buffer_;
+      const size_t owned_size = this->artwork_length_;
+      std::string sha256 = hex(actual.data(), actual.size());
+      this->artwork_buffer_ = nullptr;
+      this->artwork_length_ = 0;
+      this->artwork_offset_ = 0;
+      this->artwork_generation_ = 0;
+      this->artwork_transfer_generation_.store(0);
+      const uint32_t session_generation = this->session_.generation();
+      this->defer([this, generation, session_generation, owned, owned_size,
+                   sha256 = std::move(sha256)]() mutable {
+        if (!this->session_.current(session_generation)) {
+          release_artwork_bytes(owned, owned_size);
+          return;
+        }
+        espdesktop::now_playing::store().offer_artwork(generation, std::move(sha256), owned, owned_size,
+                                                       release_artwork_bytes);
+      });
+      return true;
+    }
+
+    if (std::holds_alternative<companion_protocol::ArtworkAbort>(*decoded)) {
+      if (generation == this->artwork_generation_) this->reset_artwork_transfer_("computer aborted transfer");
+      return true;
+    }
     return false;
   });
   if (!parsed) {
@@ -1048,6 +1278,12 @@ void CompanionService::handle_binary_(int socket_fd, const uint8_t *data, size_t
 #ifdef USE_COMPANION_USB
   if (this->usb_editor_.handle(this->server_, socket_fd, data, size)) return;
 #endif
+  // Artwork frames carry their own magic, so they never disturb an app-icon
+  // transfer (and vice versa).
+  if (NOW_PLAYING_POPUP && protocol::binary_frame_kind(data, size) == protocol::BinaryFrameKind::ARTWORK) {
+    this->handle_artwork_frame_(socket_fd, data, size);
+    return;
+  }
   if (this->app_icon_generation_ != 0) {
     if (size < 13 || size > MAX_APP_ICON_CHUNK_BYTES + 12 || std::memcmp(data, "ICON", 4) != 0) {
       this->reset_app_icon_transfer_();
@@ -1087,6 +1323,76 @@ void CompanionService::reset_app_icon_transfer_() {
   this->app_icon_application_id_.clear();
   this->app_icon_generation_ = 0;
   this->app_icon_offset_ = 0;
+}
+
+void CompanionService::handle_artwork_frame_(int socket_fd, const uint8_t *data, size_t size) {
+  this->apply_pending_artwork_reset_();
+  protocol::ArtworkFrame frame;
+  if (!protocol::parse_artwork_frame(data, size, frame)) {
+    this->reset_artwork_transfer_("malformed artwork frame", true);
+    return;
+  }
+  if (!this->artwork_buffer_ || frame.generation != this->artwork_generation_) {
+    // A chunk for a replaced or unknown transfer; keep any current transfer.
+    this->send_artwork_abort_(socket_fd, frame.generation);
+    return;
+  }
+  if (!protocol::artwork_chunk_valid(true, frame.generation, this->artwork_generation_, frame.offset,
+                                      this->artwork_offset_, frame.payload_size, this->artwork_length_)) {
+    this->reset_artwork_transfer_("invalid artwork byte offset", true);
+    return;
+  }
+  std::memcpy(this->artwork_buffer_ + this->artwork_offset_, frame.payload, frame.payload_size);
+  this->artwork_offset_ += frame.payload_size;
+  this->send_artwork_ack_(frame.generation, this->artwork_offset_);
+}
+
+void CompanionService::send_artwork_ack_(uint32_t generation, size_t next_offset) {
+  const int socket_fd = this->session_.authenticated_socket();
+  this->send_(socket_fd, "{\"type\":\"artwork.ack\",\"protocol\":" +
+      std::to_string(COMPANION_PROTOCOL_VERSION) + ",\"generation\":" +
+      std::to_string(generation) + ",\"nextOffset\":" + std::to_string(next_offset) + "}");
+}
+
+void CompanionService::send_artwork_abort_(int socket_fd, uint32_t generation) {
+  if (socket_fd < 0 || generation == 0) return;
+  this->send_(socket_fd, "{\"type\":\"artwork.abort\",\"protocol\":" +
+      std::to_string(COMPANION_PROTOCOL_VERSION) + ",\"generation\":" +
+      std::to_string(generation) + "}");
+}
+
+void CompanionService::reset_artwork_transfer_(const char *reason, bool notify) {
+  const uint32_t generation = this->artwork_generation_;
+  if (this->artwork_buffer_) this->artwork_allocator_.deallocate(this->artwork_buffer_, this->artwork_length_);
+  this->artwork_buffer_ = nullptr;
+  this->artwork_length_ = 0;
+  this->artwork_offset_ = 0;
+  this->artwork_generation_ = 0;
+  this->artwork_transfer_generation_.store(0);
+  if (reason && generation != 0) ESP_LOGD(TAG, "Artwork transfer reset: %s", reason);
+  if (notify) this->send_artwork_abort_(this->session_.authenticated_socket(), generation);
+}
+
+// Main loop: the pop-up asks for the artwork of the current song when it did
+// not arrive (for example after a transfer was aborted).
+void CompanionService::request_now_playing_artwork_(uint32_t generation) {
+  const int socket_fd = this->session_.authenticated_socket();
+  if (socket_fd < 0 || generation == 0 || generation != this->now_playing_generation_.load() ||
+      this->artwork_transfer_generation_.load() == generation) return;
+  this->send_(socket_fd, "{\"type\":\"artwork.request\",\"protocol\":" +
+      std::to_string(COMPANION_PROTOCOL_VERSION) + ",\"generation\":" +
+      std::to_string(generation) + "}");
+}
+
+// HTTP task only (the transfer state's owner).
+void CompanionService::apply_pending_artwork_reset_() {
+  if (this->artwork_reset_pending_.exchange(false)) this->reset_artwork_transfer_("connection closed");
+}
+
+void CompanionService::expire_now_playing_() {
+  this->artwork_reset_pending_.store(false);
+  this->reset_artwork_transfer_("connection grace period expired");
+  this->defer_session_([] { espdesktop::now_playing::store().mark_unavailable(); }, "now playing expiry");
 }
 
 bool CompanionService::send_(int socket_fd, const std::string &message) {
@@ -1171,9 +1477,27 @@ void CompanionService::set_connected_(bool connected, int closing_socket) {
     this->focus_targets_supported_ = false;
     this->app_icon_catalogue_refresh_pending_.store(true);
     this->first_app_icon_catalogue_in_session_.store(true);
+    // Each session starts its own now-playing generation sequence. (This
+    // branch runs on the HTTP task, from auth.request, so it may free a
+    // transfer left over from a replaced session.)
+    if (NOW_PLAYING_POPUP) {
+      this->artwork_reset_pending_.store(false);
+      this->reset_artwork_transfer_("new session");
+    }
+    this->now_playing_generation_.store(0);
+    this->now_playing_artwork_follows_ = false;
+    this->disconnect_grace_expires_at_.store(0);
   } else {
     this->focus_targets_supported_ = false;
     this->reset_app_icon_transfer_();
+    if (NOW_PLAYING_POPUP) {
+      // Never free the buffer here: a pairing revoke calls this from the main
+      // loop while the HTTP task may be copying a chunk into it.
+      this->artwork_reset_pending_.store(true);
+      uint32_t deadline = millis() + espdesktop::now_playing::RECONNECT_GRACE_MS;
+      if (deadline == 0) deadline = 1;
+      this->disconnect_grace_expires_at_.store(deadline);
+    }
   }
   this->defer_session_([connected]() {
     // Discard a stale awake state, but keep a sleeping panel dark until the

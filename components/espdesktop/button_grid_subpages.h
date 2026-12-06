@@ -1,6 +1,7 @@
 #pragma once
 
 #include "button_grid_order_parser.h"
+#include "widget_card_logic.h"
 
 // Internal implementation detail for button_grid.h. Include button_grid.h from device YAML.
 
@@ -232,10 +233,21 @@ inline SubpageBtn normalize_subpage_btn(SubpageBtn b) {
     if (b.icon_on.empty() || b.icon_on == "Auto") b.icon_on = "Motion Sensor";
     b.options = presence_card_options_normalized(b.options);
   }
+  if (b.type == "widget") {
+    // Fork add-on (spec D1): the same hook as on the home page
+    // (normalize_widget_options, widget_card_logic.h).
+    b.entity.clear();
+    b.icon = "Auto";
+    b.icon_on = "Auto";
+    b.sensor.clear();
+    b.unit.clear();
+    b.precision.clear();
+    b.options = espdesktop::widgets::normalize_options(b.options);
+  }
   ParsedCfg p;
   p.type = b.type;
   p.precision = b.precision;
-  if (!b.type.empty() && b.type != "action" && b.type != "alarm" &&
+  if (!b.type.empty() && b.type != "action" && b.type != "alarm" && b.type != "widget" &&
       b.type != "alarm_action" &&
       !climate_card_type(b.type) && b.type != "cover" && b.type != "garage" && b.type != "gate" &&
       b.type != "sensor" && b.type != "door_window" && b.type != "presence" &&

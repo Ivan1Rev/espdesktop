@@ -258,6 +258,15 @@
       "lifecycle": { "subscriptions": ["state"], "actions": ["local"], "modalOwner": "none" },
       "modes": [{ "name": "approved_app", "config": { "entity": "app.volume.com.example.Player", "label": "Player" } }]
     },
+    "widget": {
+      "classification": "canonical", "canonicalType": "widget", "webRegistration": "widget", "firmwareFamily": "WIDGET",
+      "lifecycle": { "subscriptions": ["none"], "actions": ["local", "navigation"], "modalOwner": "none" },
+      "modes": [
+        { "name": "now_playing", "config": { "options": "widget_kind=now_playing" } },
+        { "name": "tools", "config": { "options": "widget_kind=tools" } },
+        { "name": "timer", "config": { "options": "widget_kind=timer" } }
+      ]
+    },
     "companion_mac_lock": {
       "classification": "canonical", "canonicalType": "companion_mac_lock", "webRegistration": "companion_mac_lock", "firmwareFamily": "COMPANION",
       "lifecycle": { "subscriptions": ["none"], "actions": ["local"], "modalOwner": "none" },

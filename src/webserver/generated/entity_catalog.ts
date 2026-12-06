@@ -96,6 +96,33 @@ export const ENTITY_CATALOG = {
         "clock_bar_night_mode_enabled"
       ]
     },
+    "screen_clock_bar_seconds": {
+      "domain": "switch",
+      "name": "Screen: Clock Bar Seconds",
+      "objectIds": [
+        "screen__clock_bar_seconds",
+        "screen_clock_bar_seconds",
+        "clock_bar_seconds_enabled"
+      ]
+    },
+    "screen_clock_bar_am_pm": {
+      "domain": "switch",
+      "name": "Screen: Clock Bar AM PM",
+      "objectIds": [
+        "screen__clock_bar_am_pm",
+        "screen_clock_bar_am_pm",
+        "clock_bar_am_pm_enabled"
+      ]
+    },
+    "screen_clock_bar_now_playing": {
+      "domain": "switch",
+      "name": "Screen: Clock Bar Now Playing",
+      "objectIds": [
+        "screen__clock_bar_now_playing",
+        "screen_clock_bar_now_playing",
+        "clock_bar_now_playing_enabled"
+      ]
+    },
     "screen_battery_status": {
       "domain": "switch",
       "name": "Screen: Battery Status Icon",
@@ -143,6 +170,24 @@ export const ENTITY_CATALOG = {
         "screen__subpage_chevron",
         "screen_subpage_chevron",
         "subpage_chevrons_enabled"
+      ]
+    },
+    "screen_card_content_centered": {
+      "domain": "switch",
+      "name": "Screen: Card Content Centered",
+      "objectIds": [
+        "screen__card_content_centered",
+        "screen_card_content_centered",
+        "card_content_centered_enabled"
+      ]
+    },
+    "now_playing_auto_open": {
+      "domain": "switch",
+      "name": "Now Playing: Auto Open",
+      "objectIds": [
+        "now_playing__auto_open",
+        "now_playing_auto_open",
+        "now_playing_auto_open_enabled"
       ]
     },
     "screensaver_mode": {
@@ -637,10 +682,15 @@ export const ENTITY_CATALOG = {
       "screen_clock_bar_time",
       "screen_network_status_icon",
       "screen_clock_bar_night_mode",
+      "screen_clock_bar_seconds",
+      "screen_clock_bar_am_pm",
+      "screen_clock_bar_now_playing",
       "companion_auto_open_app_subpages",
       "companion_return_home_on_app_switch",
       "screen_subpage_title_bar",
       "screen_subpage_chevron",
+      "screen_card_content_centered",
+      "now_playing_auto_open",
       "screensaver_mode",
       "screen_saver_action",
       "screen_saver_camera_entity",

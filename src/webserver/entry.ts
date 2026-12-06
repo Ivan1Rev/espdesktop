@@ -125,6 +125,7 @@ import { registerSwitchCardTypes } from "./cards/switch";
 import { registerVacuumCardTypes } from "./cards/vacuum";
 import { registerWeatherCardTypes } from "./cards/weather";
 import { registerWeatherForecastCardTypes } from "./cards/weather_forecast";
+import { registerWidgetCardTypes } from "./cards/widget";
 import { createAppTestHookRegistrar } from "./testing/app_test_hooks";
 import { installAppTestHooksConfig } from "./testing/app_test_hooks_config";
 import { installAppTestHooksPreview } from "./testing/app_test_hooks_preview";
@@ -212,6 +213,7 @@ function registerCards(
   registerVacuumCardTypes(registry, context.configuration.robotOptions, fields, cardUi);
   const weatherCards = registerWeatherCardTypes(registry, context.configuration.weatherOptions, fields, cardUi);
   registerWeatherForecastCardTypes(registry, weatherCards, fields);
+  registerWidgetCardTypes(registry, fields);
   return lightCards;
 }
 

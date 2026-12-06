@@ -26,7 +26,8 @@
     "normalize_subpage_fields",
     "normalize_subpage_options",
     "normalize_switch_options",
-    "normalize_vacuum_fields"
+    "normalize_vacuum_fields",
+    "normalize_widget_options"
   ],
   "fields": [
     "entity",
@@ -75,7 +76,8 @@
       "subpage",
       "weather",
       "image",
-      "timer"
+      "timer",
+      "widget"
     ],
     "capabilities": [
       "informationOnly",
@@ -87,6 +89,18 @@
       "subpage"
     ],
     "specs": {
+      "widget": {
+        "driver": "widget",
+        "capabilities": {
+          "informationOnly": false,
+          "subscriptions": false,
+          "actions": true,
+          "numericControl": false,
+          "modal": false,
+          "runtimeAllocation": false,
+          "subpage": true
+        }
+      },
       "timer": {
         "driver": "timer",
         "capabilities": {
@@ -738,6 +752,7 @@
     "WH"
   ],
   "subpageTypeCodes": {
+    "widget": "WG",
     "timer": "TM",
     "calendar": "D",
     "clock": "CK",
@@ -782,7 +797,7 @@
     "subpage": "G"
   },
   "releaseAvailability": {
-    "stable": ["companion", "companion_mac_lock", "companion_app_volume", "companion_output_volume", "companion_input_volume", "companion_output_mute", "companion_input_mute", "companion_cough", "companion_obs_cough", "companion_input_device", "subpage"],
+    "stable": ["companion", "companion_mac_lock", "companion_app_volume", "companion_output_volume", "companion_input_volume", "companion_output_mute", "companion_input_mute", "companion_cough", "companion_obs_cough", "companion_input_device", "subpage", "widget"],
     "preview": {
       "companion_window": { "label": "Window Control", "issue": 309 }
     },

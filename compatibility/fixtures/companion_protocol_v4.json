@@ -1747,5 +1747,1685 @@
     "direction": "panel_to_mac",
     "state": "connected",
     "valid": false
+  },
+  {
+    "name": "now playing with liked, up next and total",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing",
+      "generation": 7,
+      "applicationIdentifier": "spotify",
+      "applicationName": "Spotify",
+      "contentIdentifier": "spotify:track:4uLU6hMCjMI75M1A2tKUQC",
+      "title": "Title",
+      "artist": "Artist",
+      "album": "Album",
+      "state": "playing",
+      "durationMs": 213000,
+      "positionMs": 1500,
+      "playbackRate": 1,
+      "hasArtwork": true,
+      "artworkSHA256": "abababababababababababababababababababababababababababababababab",
+      "liked": true,
+      "upNext": [
+        {
+          "id": "q1",
+          "title": "Song 1",
+          "artist": "Artist 1",
+          "durationMs": 180001
+        },
+        {
+          "id": "q2",
+          "title": "Song 2",
+          "artist": "Artist 2"
+        }
+      ],
+      "upNextTotal": 42
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": true
+  },
+  {
+    "name": "now playing with empty up next",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing",
+      "generation": 7,
+      "applicationIdentifier": "spotify",
+      "applicationName": "Spotify",
+      "contentIdentifier": "spotify:track:4uLU6hMCjMI75M1A2tKUQC",
+      "title": "Title",
+      "artist": "Artist",
+      "album": "Album",
+      "state": "playing",
+      "durationMs": 213000,
+      "positionMs": 1500,
+      "playbackRate": 1,
+      "hasArtwork": true,
+      "artworkSHA256": "abababababababababababababababababababababababababababababababab",
+      "liked": false,
+      "upNext": [],
+      "upNextTotal": 0
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": true
+  },
+  {
+    "name": "now playing up next item without duration",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing",
+      "generation": 7,
+      "applicationIdentifier": "spotify",
+      "applicationName": "Spotify",
+      "contentIdentifier": "spotify:track:4uLU6hMCjMI75M1A2tKUQC",
+      "title": "Title",
+      "artist": "Artist",
+      "album": "Album",
+      "state": "playing",
+      "durationMs": 213000,
+      "positionMs": 1500,
+      "playbackRate": 1,
+      "hasArtwork": true,
+      "artworkSHA256": "abababababababababababababababababababababababababababababababab",
+      "upNext": [
+        {
+          "id": "q1",
+          "title": "",
+          "artist": ""
+        }
+      ]
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": true
+  },
+  {
+    "name": "now playing up next with ten items",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing",
+      "generation": 7,
+      "applicationIdentifier": "spotify",
+      "applicationName": "Spotify",
+      "contentIdentifier": "spotify:track:4uLU6hMCjMI75M1A2tKUQC",
+      "title": "Title",
+      "artist": "Artist",
+      "album": "Album",
+      "state": "playing",
+      "durationMs": 213000,
+      "positionMs": 1500,
+      "playbackRate": 1,
+      "hasArtwork": true,
+      "artworkSHA256": "abababababababababababababababababababababababababababababababab",
+      "upNext": [
+        {
+          "id": "q0",
+          "title": "Song 0",
+          "artist": "Artist 0",
+          "durationMs": 180000
+        },
+        {
+          "id": "q1",
+          "title": "Song 1",
+          "artist": "Artist 1",
+          "durationMs": 180001
+        },
+        {
+          "id": "q2",
+          "title": "Song 2",
+          "artist": "Artist 2",
+          "durationMs": 180002
+        },
+        {
+          "id": "q3",
+          "title": "Song 3",
+          "artist": "Artist 3",
+          "durationMs": 180003
+        },
+        {
+          "id": "q4",
+          "title": "Song 4",
+          "artist": "Artist 4",
+          "durationMs": 180004
+        },
+        {
+          "id": "q5",
+          "title": "Song 5",
+          "artist": "Artist 5",
+          "durationMs": 180005
+        },
+        {
+          "id": "q6",
+          "title": "Song 6",
+          "artist": "Artist 6",
+          "durationMs": 180006
+        },
+        {
+          "id": "q7",
+          "title": "Song 7",
+          "artist": "Artist 7",
+          "durationMs": 180007
+        },
+        {
+          "id": "q8",
+          "title": "Song 8",
+          "artist": "Artist 8",
+          "durationMs": 180008
+        },
+        {
+          "id": "q9",
+          "title": "Song 9",
+          "artist": "Artist 9",
+          "durationMs": 180009
+        }
+      ]
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": true
+  },
+  {
+    "name": "now playing up next with eleven items",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing",
+      "generation": 7,
+      "applicationIdentifier": "spotify",
+      "applicationName": "Spotify",
+      "contentIdentifier": "spotify:track:4uLU6hMCjMI75M1A2tKUQC",
+      "title": "Title",
+      "artist": "Artist",
+      "album": "Album",
+      "state": "playing",
+      "durationMs": 213000,
+      "positionMs": 1500,
+      "playbackRate": 1,
+      "hasArtwork": true,
+      "artworkSHA256": "abababababababababababababababababababababababababababababababab",
+      "upNext": [
+        {
+          "id": "q0",
+          "title": "Song 0",
+          "artist": "Artist 0",
+          "durationMs": 180000
+        },
+        {
+          "id": "q1",
+          "title": "Song 1",
+          "artist": "Artist 1",
+          "durationMs": 180001
+        },
+        {
+          "id": "q2",
+          "title": "Song 2",
+          "artist": "Artist 2",
+          "durationMs": 180002
+        },
+        {
+          "id": "q3",
+          "title": "Song 3",
+          "artist": "Artist 3",
+          "durationMs": 180003
+        },
+        {
+          "id": "q4",
+          "title": "Song 4",
+          "artist": "Artist 4",
+          "durationMs": 180004
+        },
+        {
+          "id": "q5",
+          "title": "Song 5",
+          "artist": "Artist 5",
+          "durationMs": 180005
+        },
+        {
+          "id": "q6",
+          "title": "Song 6",
+          "artist": "Artist 6",
+          "durationMs": 180006
+        },
+        {
+          "id": "q7",
+          "title": "Song 7",
+          "artist": "Artist 7",
+          "durationMs": 180007
+        },
+        {
+          "id": "q8",
+          "title": "Song 8",
+          "artist": "Artist 8",
+          "durationMs": 180008
+        },
+        {
+          "id": "q9",
+          "title": "Song 9",
+          "artist": "Artist 9",
+          "durationMs": 180009
+        },
+        {
+          "id": "q10",
+          "title": "Song 10",
+          "artist": "Artist 10",
+          "durationMs": 180010
+        }
+      ]
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": false
+  },
+  {
+    "name": "now playing up next item id too long",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing",
+      "generation": 7,
+      "applicationIdentifier": "spotify",
+      "applicationName": "Spotify",
+      "contentIdentifier": "spotify:track:4uLU6hMCjMI75M1A2tKUQC",
+      "title": "Title",
+      "artist": "Artist",
+      "album": "Album",
+      "state": "playing",
+      "durationMs": 213000,
+      "positionMs": 1500,
+      "playbackRate": 1,
+      "hasArtwork": true,
+      "artworkSHA256": "abababababababababababababababababababababababababababababababab",
+      "upNext": [
+        {
+          "id": "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq",
+          "title": "Song 1",
+          "artist": "Artist 1",
+          "durationMs": 180001
+        }
+      ]
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": false
+  },
+  {
+    "name": "now playing up next item without id",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing",
+      "generation": 7,
+      "applicationIdentifier": "spotify",
+      "applicationName": "Spotify",
+      "contentIdentifier": "spotify:track:4uLU6hMCjMI75M1A2tKUQC",
+      "title": "Title",
+      "artist": "Artist",
+      "album": "Album",
+      "state": "playing",
+      "durationMs": 213000,
+      "positionMs": 1500,
+      "playbackRate": 1,
+      "hasArtwork": true,
+      "artworkSHA256": "abababababababababababababababababababababababababababababababab",
+      "upNext": [
+        {
+          "title": "Song",
+          "artist": "Artist"
+        }
+      ]
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": false
+  },
+  {
+    "name": "now playing up next item title too long",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing",
+      "generation": 7,
+      "applicationIdentifier": "spotify",
+      "applicationName": "Spotify",
+      "contentIdentifier": "spotify:track:4uLU6hMCjMI75M1A2tKUQC",
+      "title": "Title",
+      "artist": "Artist",
+      "album": "Album",
+      "state": "playing",
+      "durationMs": 213000,
+      "positionMs": 1500,
+      "playbackRate": 1,
+      "hasArtwork": true,
+      "artworkSHA256": "abababababababababababababababababababababababababababababababab",
+      "upNext": [
+        {
+          "id": "q1",
+          "title": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+          "artist": "Artist 1",
+          "durationMs": 180001
+        }
+      ]
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": false
+  },
+  {
+    "name": "now playing up next item negative duration",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing",
+      "generation": 7,
+      "applicationIdentifier": "spotify",
+      "applicationName": "Spotify",
+      "contentIdentifier": "spotify:track:4uLU6hMCjMI75M1A2tKUQC",
+      "title": "Title",
+      "artist": "Artist",
+      "album": "Album",
+      "state": "playing",
+      "durationMs": 213000,
+      "positionMs": 1500,
+      "playbackRate": 1,
+      "hasArtwork": true,
+      "artworkSHA256": "abababababababababababababababababababababababababababababababab",
+      "upNext": [
+        {
+          "id": "q1",
+          "title": "Song 1",
+          "artist": "Artist 1",
+          "durationMs": -1
+        }
+      ]
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": false
+  },
+  {
+    "name": "now playing liked must be boolean",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing",
+      "generation": 7,
+      "applicationIdentifier": "spotify",
+      "applicationName": "Spotify",
+      "contentIdentifier": "spotify:track:4uLU6hMCjMI75M1A2tKUQC",
+      "title": "Title",
+      "artist": "Artist",
+      "album": "Album",
+      "state": "playing",
+      "durationMs": 213000,
+      "positionMs": 1500,
+      "playbackRate": 1,
+      "hasArtwork": true,
+      "artworkSHA256": "abababababababababababababababababababababababababababababababab",
+      "liked": "yes"
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": false
+  },
+  {
+    "name": "now playing up next total out of range",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing",
+      "generation": 7,
+      "applicationIdentifier": "spotify",
+      "applicationName": "Spotify",
+      "contentIdentifier": "spotify:track:4uLU6hMCjMI75M1A2tKUQC",
+      "title": "Title",
+      "artist": "Artist",
+      "album": "Album",
+      "state": "playing",
+      "durationMs": 213000,
+      "positionMs": 1500,
+      "playbackRate": 1,
+      "hasArtwork": true,
+      "artworkSHA256": "abababababababababababababababababababababababababababababababab",
+      "upNextTotal": 100001
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": false
+  },
+  {
+    "name": "now playing up next total must be an integer",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing",
+      "generation": 7,
+      "applicationIdentifier": "spotify",
+      "applicationName": "Spotify",
+      "contentIdentifier": "spotify:track:4uLU6hMCjMI75M1A2tKUQC",
+      "title": "Title",
+      "artist": "Artist",
+      "album": "Album",
+      "state": "playing",
+      "durationMs": 213000,
+      "positionMs": 1500,
+      "playbackRate": 1,
+      "hasArtwork": true,
+      "artworkSHA256": "abababababababababababababababababababababababababababababababab",
+      "upNextTotal": 1.5
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": false
+  },
+  {
+    "name": "auth accepted with pop-up features and artwork side",
+    "message": {
+      "protocol": 4,
+      "type": "auth.accepted",
+      "capabilityVersion": 24,
+      "features": [
+        "now_playing_popup"
+      ],
+      "artworkSide": 220
+    },
+    "direction": "panel_to_mac",
+    "state": "authenticating",
+    "valid": true
+  },
+  {
+    "name": "auth accepted artwork side too large",
+    "message": {
+      "protocol": 4,
+      "type": "auth.accepted",
+      "capabilityVersion": 24,
+      "features": [
+        "now_playing_popup"
+      ],
+      "artworkSide": 481
+    },
+    "direction": "panel_to_mac",
+    "state": "authenticating",
+    "valid": false
+  },
+  {
+    "name": "auth accepted artwork side too small",
+    "message": {
+      "protocol": 4,
+      "type": "auth.accepted",
+      "capabilityVersion": 24,
+      "artworkSide": 63
+    },
+    "direction": "panel_to_mac",
+    "state": "authenticating",
+    "valid": false
+  },
+  {
+    "name": "auth accepted feature name too long",
+    "message": {
+      "protocol": 4,
+      "type": "auth.accepted",
+      "capabilityVersion": 24,
+      "features": [
+        "fffffffffffffffffffffffffffffffff"
+      ]
+    },
+    "direction": "panel_to_mac",
+    "state": "authenticating",
+    "valid": false
+  },
+  {
+    "name": "auth accepted too many features",
+    "message": {
+      "protocol": 4,
+      "type": "auth.accepted",
+      "capabilityVersion": 24,
+      "features": [
+        "feature_0",
+        "feature_1",
+        "feature_2",
+        "feature_3",
+        "feature_4",
+        "feature_5",
+        "feature_6",
+        "feature_7",
+        "feature_8",
+        "feature_9",
+        "feature_10",
+        "feature_11",
+        "feature_12",
+        "feature_13",
+        "feature_14",
+        "feature_15",
+        "feature_16"
+      ]
+    },
+    "direction": "panel_to_mac",
+    "state": "authenticating",
+    "valid": false
+  },
+  {
+    "name": "spotify like action",
+    "message": {
+      "protocol": 4,
+      "type": "action.invoke",
+      "kind": "action",
+      "requestId": "sp-12",
+      "actionId": "spotify.like.7"
+    },
+    "direction": "panel_to_mac",
+    "state": "connected",
+    "valid": true
+  },
+  {
+    "name": "spotify up next row action",
+    "message": {
+      "protocol": 4,
+      "type": "action.invoke",
+      "kind": "action",
+      "requestId": "sp-13",
+      "actionId": "spotify.queue.7.3"
+    },
+    "direction": "panel_to_mac",
+    "state": "connected",
+    "valid": true
+  },
+  {
+    "name": "lyrics synced",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing.lyrics",
+      "generation": 7,
+      "state": "ok",
+      "synced": true,
+      "total": 3,
+      "offset": 0,
+      "lines": [
+        {
+          "t": 0,
+          "text": "..."
+        },
+        {
+          "t": 12500,
+          "text": "We left the porch light burning low"
+        },
+        {
+          "t": 15800,
+          "text": ""
+        }
+      ]
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": true
+  },
+  {
+    "name": "lyrics unsynced",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing.lyrics",
+      "generation": 7,
+      "state": "ok",
+      "synced": false,
+      "total": 2,
+      "offset": 0,
+      "lines": [
+        {
+          "text": "First line"
+        },
+        {
+          "text": "Second line"
+        }
+      ]
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": true
+  },
+  {
+    "name": "lyrics second frame",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing.lyrics",
+      "generation": 7,
+      "state": "ok",
+      "synced": true,
+      "total": 70,
+      "offset": 64,
+      "lines": [
+        {
+          "t": 200000,
+          "text": "x"
+        },
+        {
+          "t": 200001,
+          "text": "x"
+        },
+        {
+          "t": 200002,
+          "text": "x"
+        },
+        {
+          "t": 200003,
+          "text": "x"
+        },
+        {
+          "t": 200004,
+          "text": "x"
+        },
+        {
+          "t": 200005,
+          "text": "x"
+        }
+      ]
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": true
+  },
+  {
+    "name": "lyrics none",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing.lyrics",
+      "generation": 7,
+      "state": "none",
+      "synced": false,
+      "total": 0,
+      "offset": 0,
+      "lines": []
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": true
+  },
+  {
+    "name": "lyrics loading",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing.lyrics",
+      "generation": 7,
+      "state": "loading",
+      "synced": false,
+      "total": 0,
+      "offset": 0,
+      "lines": []
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": true
+  },
+  {
+    "name": "lyrics unsupported",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing.lyrics",
+      "generation": 7,
+      "state": "unsupported",
+      "synced": false,
+      "total": 0,
+      "offset": 0,
+      "lines": []
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": true
+  },
+  {
+    "name": "lyrics full frame",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing.lyrics",
+      "generation": 7,
+      "state": "ok",
+      "synced": true,
+      "total": 400,
+      "offset": 336,
+      "lines": [
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        },
+        {
+          "t": 86400000,
+          "text": "\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\\"\\"
+        }
+      ]
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": true
+  },
+  {
+    "name": "lyrics latin text",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing.lyrics",
+      "generation": 7,
+      "state": "ok",
+      "synced": true,
+      "total": 1,
+      "offset": 0,
+      "lines": [
+        {
+          "t": 1,
+          "text": "Ça va, señor? Füße, «Łódź» — œ"
+        }
+      ]
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": true
+  },
+  {
+    "name": "lyrics unknown state",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing.lyrics",
+      "generation": 7,
+      "state": "error",
+      "synced": true,
+      "total": 3,
+      "offset": 0,
+      "lines": [
+        {
+          "t": 0,
+          "text": "..."
+        },
+        {
+          "t": 12500,
+          "text": "We left the porch light burning low"
+        },
+        {
+          "t": 15800,
+          "text": ""
+        }
+      ]
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": false
+  },
+  {
+    "name": "lyrics generation zero",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing.lyrics",
+      "generation": 0,
+      "state": "ok",
+      "synced": true,
+      "total": 3,
+      "offset": 0,
+      "lines": [
+        {
+          "t": 0,
+          "text": "..."
+        },
+        {
+          "t": 12500,
+          "text": "We left the porch light burning low"
+        },
+        {
+          "t": 15800,
+          "text": ""
+        }
+      ]
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": false
+  },
+  {
+    "name": "lyrics total above 400",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing.lyrics",
+      "generation": 7,
+      "state": "ok",
+      "synced": true,
+      "total": 401,
+      "offset": 0,
+      "lines": [
+        {
+          "t": 0,
+          "text": "..."
+        },
+        {
+          "t": 12500,
+          "text": "We left the porch light burning low"
+        },
+        {
+          "t": 15800,
+          "text": ""
+        }
+      ]
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": false
+  },
+  {
+    "name": "lyrics offset above 400",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing.lyrics",
+      "generation": 7,
+      "state": "ok",
+      "synced": true,
+      "total": 3,
+      "offset": 401,
+      "lines": [
+        {
+          "t": 0,
+          "text": "..."
+        },
+        {
+          "t": 12500,
+          "text": "We left the porch light burning low"
+        },
+        {
+          "t": 15800,
+          "text": ""
+        }
+      ]
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": false
+  },
+  {
+    "name": "lyrics 65 lines",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing.lyrics",
+      "generation": 7,
+      "state": "ok",
+      "synced": true,
+      "total": 3,
+      "offset": 0,
+      "lines": [
+        {
+          "t": 0,
+          "text": "x"
+        },
+        {
+          "t": 1,
+          "text": "x"
+        },
+        {
+          "t": 2,
+          "text": "x"
+        },
+        {
+          "t": 3,
+          "text": "x"
+        },
+        {
+          "t": 4,
+          "text": "x"
+        },
+        {
+          "t": 5,
+          "text": "x"
+        },
+        {
+          "t": 6,
+          "text": "x"
+        },
+        {
+          "t": 7,
+          "text": "x"
+        },
+        {
+          "t": 8,
+          "text": "x"
+        },
+        {
+          "t": 9,
+          "text": "x"
+        },
+        {
+          "t": 10,
+          "text": "x"
+        },
+        {
+          "t": 11,
+          "text": "x"
+        },
+        {
+          "t": 12,
+          "text": "x"
+        },
+        {
+          "t": 13,
+          "text": "x"
+        },
+        {
+          "t": 14,
+          "text": "x"
+        },
+        {
+          "t": 15,
+          "text": "x"
+        },
+        {
+          "t": 16,
+          "text": "x"
+        },
+        {
+          "t": 17,
+          "text": "x"
+        },
+        {
+          "t": 18,
+          "text": "x"
+        },
+        {
+          "t": 19,
+          "text": "x"
+        },
+        {
+          "t": 20,
+          "text": "x"
+        },
+        {
+          "t": 21,
+          "text": "x"
+        },
+        {
+          "t": 22,
+          "text": "x"
+        },
+        {
+          "t": 23,
+          "text": "x"
+        },
+        {
+          "t": 24,
+          "text": "x"
+        },
+        {
+          "t": 25,
+          "text": "x"
+        },
+        {
+          "t": 26,
+          "text": "x"
+        },
+        {
+          "t": 27,
+          "text": "x"
+        },
+        {
+          "t": 28,
+          "text": "x"
+        },
+        {
+          "t": 29,
+          "text": "x"
+        },
+        {
+          "t": 30,
+          "text": "x"
+        },
+        {
+          "t": 31,
+          "text": "x"
+        },
+        {
+          "t": 32,
+          "text": "x"
+        },
+        {
+          "t": 33,
+          "text": "x"
+        },
+        {
+          "t": 34,
+          "text": "x"
+        },
+        {
+          "t": 35,
+          "text": "x"
+        },
+        {
+          "t": 36,
+          "text": "x"
+        },
+        {
+          "t": 37,
+          "text": "x"
+        },
+        {
+          "t": 38,
+          "text": "x"
+        },
+        {
+          "t": 39,
+          "text": "x"
+        },
+        {
+          "t": 40,
+          "text": "x"
+        },
+        {
+          "t": 41,
+          "text": "x"
+        },
+        {
+          "t": 42,
+          "text": "x"
+        },
+        {
+          "t": 43,
+          "text": "x"
+        },
+        {
+          "t": 44,
+          "text": "x"
+        },
+        {
+          "t": 45,
+          "text": "x"
+        },
+        {
+          "t": 46,
+          "text": "x"
+        },
+        {
+          "t": 47,
+          "text": "x"
+        },
+        {
+          "t": 48,
+          "text": "x"
+        },
+        {
+          "t": 49,
+          "text": "x"
+        },
+        {
+          "t": 50,
+          "text": "x"
+        },
+        {
+          "t": 51,
+          "text": "x"
+        },
+        {
+          "t": 52,
+          "text": "x"
+        },
+        {
+          "t": 53,
+          "text": "x"
+        },
+        {
+          "t": 54,
+          "text": "x"
+        },
+        {
+          "t": 55,
+          "text": "x"
+        },
+        {
+          "t": 56,
+          "text": "x"
+        },
+        {
+          "t": 57,
+          "text": "x"
+        },
+        {
+          "t": 58,
+          "text": "x"
+        },
+        {
+          "t": 59,
+          "text": "x"
+        },
+        {
+          "t": 60,
+          "text": "x"
+        },
+        {
+          "t": 61,
+          "text": "x"
+        },
+        {
+          "t": 62,
+          "text": "x"
+        },
+        {
+          "t": 63,
+          "text": "x"
+        },
+        {
+          "t": 64,
+          "text": "x"
+        }
+      ]
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": false
+  },
+  {
+    "name": "lyrics text 97 bytes",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing.lyrics",
+      "generation": 7,
+      "state": "ok",
+      "synced": true,
+      "total": 3,
+      "offset": 0,
+      "lines": [
+        {
+          "t": 0,
+          "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ]
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": false
+  },
+  {
+    "name": "lyrics negative time",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing.lyrics",
+      "generation": 7,
+      "state": "ok",
+      "synced": true,
+      "total": 3,
+      "offset": 0,
+      "lines": [
+        {
+          "t": -1,
+          "text": "x"
+        }
+      ]
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": false
+  },
+  {
+    "name": "lyrics time past a day",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing.lyrics",
+      "generation": 7,
+      "state": "ok",
+      "synced": true,
+      "total": 3,
+      "offset": 0,
+      "lines": [
+        {
+          "t": 86400001,
+          "text": "x"
+        }
+      ]
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": false
+  },
+  {
+    "name": "lyrics fractional time",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing.lyrics",
+      "generation": 7,
+      "state": "ok",
+      "synced": true,
+      "total": 3,
+      "offset": 0,
+      "lines": [
+        {
+          "t": 1.5,
+          "text": "x"
+        }
+      ]
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": false
+  },
+  {
+    "name": "lyrics time as text",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing.lyrics",
+      "generation": 7,
+      "state": "ok",
+      "synced": true,
+      "total": 3,
+      "offset": 0,
+      "lines": [
+        {
+          "t": "1",
+          "text": "x"
+        }
+      ]
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": false
+  },
+  {
+    "name": "lyrics line without text",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing.lyrics",
+      "generation": 7,
+      "state": "ok",
+      "synced": true,
+      "total": 3,
+      "offset": 0,
+      "lines": [
+        {
+          "t": 1
+        }
+      ]
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": false
+  },
+  {
+    "name": "lyrics null time",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing.lyrics",
+      "generation": 7,
+      "state": "ok",
+      "synced": true,
+      "total": 3,
+      "offset": 0,
+      "lines": [
+        {
+          "t": null,
+          "text": "x"
+        }
+      ]
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": false
+  },
+  {
+    "name": "lyrics missing synced",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing.lyrics",
+      "generation": 7,
+      "state": "ok",
+      "total": 3,
+      "offset": 0,
+      "lines": [
+        {
+          "t": 0,
+          "text": "..."
+        },
+        {
+          "t": 12500,
+          "text": "We left the porch light burning low"
+        },
+        {
+          "t": 15800,
+          "text": ""
+        }
+      ]
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": false
+  },
+  {
+    "name": "lyrics missing lines",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing.lyrics",
+      "generation": 7,
+      "state": "ok",
+      "synced": true,
+      "total": 3,
+      "offset": 0
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": false
+  },
+  {
+    "name": "lyrics synced as text",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing.lyrics",
+      "generation": 7,
+      "state": "ok",
+      "synced": "true",
+      "total": 3,
+      "offset": 0,
+      "lines": [
+        {
+          "t": 0,
+          "text": "..."
+        },
+        {
+          "t": 12500,
+          "text": "We left the porch light burning low"
+        },
+        {
+          "t": 15800,
+          "text": ""
+        }
+      ]
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": false
+  },
+  {
+    "name": "lyrics wrong direction",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing.lyrics",
+      "generation": 7,
+      "state": "ok",
+      "synced": true,
+      "total": 3,
+      "offset": 0,
+      "lines": [
+        {
+          "t": 0,
+          "text": "..."
+        },
+        {
+          "t": 12500,
+          "text": "We left the porch light burning low"
+        },
+        {
+          "t": 15800,
+          "text": ""
+        }
+      ]
+    },
+    "direction": "panel_to_mac",
+    "state": "connected",
+    "valid": false
+  },
+  {
+    "name": "lyrics before authentication",
+    "message": {
+      "protocol": 4,
+      "type": "now_playing.lyrics",
+      "generation": 7,
+      "state": "ok",
+      "synced": true,
+      "total": 3,
+      "offset": 0,
+      "lines": [
+        {
+          "t": 0,
+          "text": "..."
+        },
+        {
+          "t": 12500,
+          "text": "We left the porch light burning low"
+        },
+        {
+          "t": 15800,
+          "text": ""
+        }
+      ]
+    },
+    "direction": "mac_to_panel",
+    "state": "authenticating",
+    "valid": false
   }
 ]

@@ -2052,6 +2052,102 @@
       }
     },
     {
+      "name": "widget: now_playing",
+      "sourceKind": "contract",
+      "sourceType": "widget",
+      "mode": "now_playing",
+      "canonicalType": "widget",
+      "web": {
+        "registration": "widget",
+        "picker": {
+          "main": true,
+          "subpage": true,
+          "infoOnly": false
+        },
+        "preview": {
+          "available": true,
+          "fingerprint": "0c1e625f975d9977"
+        }
+      },
+      "firmware": {
+        "family": "WIDGET"
+      },
+      "lifecycle": {
+        "subscriptions": [
+          "none"
+        ],
+        "actions": [
+          "local",
+          "navigation"
+        ],
+        "modalOwner": "none"
+      }
+    },
+    {
+      "name": "widget: tools",
+      "sourceKind": "contract",
+      "sourceType": "widget",
+      "mode": "tools",
+      "canonicalType": "widget",
+      "web": {
+        "registration": "widget",
+        "picker": {
+          "main": true,
+          "subpage": true,
+          "infoOnly": false
+        },
+        "preview": {
+          "available": true,
+          "fingerprint": "71dce0500c43e2ab"
+        }
+      },
+      "firmware": {
+        "family": "WIDGET"
+      },
+      "lifecycle": {
+        "subscriptions": [
+          "none"
+        ],
+        "actions": [
+          "local",
+          "navigation"
+        ],
+        "modalOwner": "none"
+      }
+    },
+    {
+      "name": "widget: timer",
+      "sourceKind": "contract",
+      "sourceType": "widget",
+      "mode": "timer",
+      "canonicalType": "widget",
+      "web": {
+        "registration": "widget",
+        "picker": {
+          "main": true,
+          "subpage": true,
+          "infoOnly": false
+        },
+        "preview": {
+          "available": true,
+          "fingerprint": "2f1612d1456814e1"
+        }
+      },
+      "firmware": {
+        "family": "WIDGET"
+      },
+      "lifecycle": {
+        "subscriptions": [
+          "none"
+        ],
+        "actions": [
+          "local",
+          "navigation"
+        ],
+        "modalOwner": "none"
+      }
+    },
+    {
       "name": "companion_mac_lock: lock",
       "sourceKind": "contract",
       "sourceType": "companion_mac_lock",

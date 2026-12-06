@@ -44,7 +44,7 @@ export interface SettingsPageFeature {
     buildSettingsPage(...args: any[]): any;
 }
 
-export function createSettingsPageFeature(codec: Pick<ConfigCodecFeature, "bindTextPost">, runtime: UiRuntimeState, core: Pick<CoreFeature, "syncPreviewOrientation">, layout: ApplicationLayoutState, environment: EnvironmentStateFeature, schedule: ScreenScheduleStateFeature, screensaverTimeout: ScreensaverTimeoutFeature, screenRotation: ScreenRotationFeature, appearance: AppearanceFeature, clockBar: ClockBarFeature, entityState: Pick<EntityStateFeature, "entityName" | "entityInput">, shell: Pick<ControlsShellFeature, "createActionButton" | "buildApplyBar">, requestApi: Pick<ApplicationApiFeature, "postText" | "postSelect" | "postNumber" | "postScreensaverMode" | "postScreensaverTimeout">, statusPreview: Pick<AppStatusPreviewFeature, "appendTimezoneOption" | "syncInput" | "updateClock" | "updateSunInfo">, schedulePostApi: Pick<ScreenSchedulePostApiFeature, "postBrightnessMode" | "postDisplayBacklightBrightness" | "postBrightnessDawnTime" | "postBrightnessDuskTime">, clockBarPostApi: Pick<ClockBarPostApiFeature, "postClockBar" | "postBatteryStatus" | "postSubpageTitleBar">, fields: Pick<ControlsFieldsFeature, "colorField" | "condField" | "createRangeSlider" | "fieldLabel" | "makeCollapsibleCard" | "segmentControl" | "selectField" | "textInput" | "toggleRow">, helpers: Pick<SettingsPageHelpersFeature, "appendSettingsSection" | "createScreensaverThenControls" | "createTimeInput" | "statusBadge" | "syncClockScreensaverControls">, scheduleSection: SettingsScheduleSectionFeature, systemSection: SettingsSystemSectionFeature, preview: Pick<PreviewRenderFeature, "render">, connectorState: Pick<ConnectorsPageFeature, "buildPage" | "homeAssistantConnected" | "companionConfigured" | "onStatusChange">, openAppSetup: () => void, native: NativePanelConfigController, saveDisplayThemePreference: (patch: Partial<DisplayThemePreferences>, legacySave: () => void) => Promise<void>): SettingsPageFeature {
+export function createSettingsPageFeature(codec: Pick<ConfigCodecFeature, "bindTextPost">, runtime: UiRuntimeState, core: Pick<CoreFeature, "syncPreviewOrientation">, layout: ApplicationLayoutState, environment: EnvironmentStateFeature, schedule: ScreenScheduleStateFeature, screensaverTimeout: ScreensaverTimeoutFeature, screenRotation: ScreenRotationFeature, appearance: AppearanceFeature, clockBar: ClockBarFeature, entityState: Pick<EntityStateFeature, "entityName" | "entityInput">, shell: Pick<ControlsShellFeature, "createActionButton" | "buildApplyBar">, requestApi: Pick<ApplicationApiFeature, "postText" | "postSelect" | "postNumber" | "postScreensaverMode" | "postScreensaverTimeout">, statusPreview: Pick<AppStatusPreviewFeature, "appendTimezoneOption" | "syncInput" | "updateClock" | "updateSunInfo">, schedulePostApi: Pick<ScreenSchedulePostApiFeature, "postBrightnessMode" | "postDisplayBacklightBrightness" | "postBrightnessDawnTime" | "postBrightnessDuskTime">, clockBarPostApi: Pick<ClockBarPostApiFeature, "postClockBar" | "postClockBarSeconds" | "postClockBarAmPm" | "postClockBarNowPlaying" | "postNowPlayingAutoOpen" | "postCardContentCentered" | "postBatteryStatus" | "postSubpageTitleBar">, fields: Pick<ControlsFieldsFeature, "colorField" | "condField" | "createRangeSlider" | "fieldLabel" | "makeCollapsibleCard" | "segmentControl" | "selectField" | "textInput" | "toggleRow">, helpers: Pick<SettingsPageHelpersFeature, "appendSettingsSection" | "createScreensaverThenControls" | "createTimeInput" | "statusBadge" | "syncClockScreensaverControls">, scheduleSection: SettingsScheduleSectionFeature, systemSection: SettingsSystemSectionFeature, preview: Pick<PreviewRenderFeature, "render">, connectorState: Pick<ConnectorsPageFeature, "buildPage" | "homeAssistantConnected" | "companionConfigured" | "onStatusChange">, openAppSetup: () => void, native: NativePanelConfigController, saveDisplayThemePreference: (patch: Partial<DisplayThemePreferences>, legacySave: () => void) => Promise<void>): SettingsPageFeature {
     const { render: renderPreview } = preview;
     const { appendSettingsSection, createScreensaverThenControls, createTimeInput, statusBadge, syncClockScreensaverControls } = helpers;
     const { buildScreenScheduleSettingsCard } = scheduleSection;
@@ -58,7 +58,7 @@ export function createSettingsPageFeature(codec: Pick<ConfigCodecFeature, "bindT
     const { syncPreviewOrientation } = core;
     const { homeAssistantConnected, companionConfigured, onStatusChange } = connectorState;
     const { postBrightnessMode, postDisplayBacklightBrightness, postBrightnessDawnTime, postBrightnessDuskTime } = schedulePostApi;
-    const { postClockBar, postBatteryStatus } = clockBarPostApi;
+    const { postClockBar, postClockBarSeconds, postClockBarAmPm, postClockBarNowPlaying, postNowPlayingAutoOpen, postCardContentCentered, postBatteryStatus } = clockBarPostApi;
     const els = runtime.els;
     const { timezoneOptionsWithFallback } = environment;
     const { syncUi: syncScreenScheduleUi } = schedule;
@@ -154,6 +154,29 @@ export function createSettingsPageFeature(codec: Pick<ConfigCodecFeature, "bindT
         });
         var activeColourCard: any = makeCollapsibleCard("Active Colour", activeColourBody, true, null, appearanceResetButton);
         var themeCard: any = makeCollapsibleCard("Theme", themeBody, true);
+        // Add-on: centre every card's icon (or value) above a centred label. Off is the stock look.
+        var cardLayoutBody: any = document.createElement("div");
+        var cardContentCentered: any = toggleRow("Centre card content", "sp-set-card-content-centered", state.cardContentCenteredOn);
+        cardLayoutBody.appendChild(cardContentCentered.row);
+        els.setCardContentCenteredToggle = cardContentCentered.input;
+        cardContentCentered.input.addEventListener("change", function (this: any) {
+            state.cardContentCenteredOn = this.checked;
+            renderPreview();
+            postCardContentCentered(state.cardContentCenteredOn);
+        });
+        var cardLayoutCard: any = makeCollapsibleCard("Cards", cardLayoutBody, true);
+        // Add-on: the Spotify pop-up opens when it is asked for (an app card set
+        // to show it, a widget). With this on it also opens by itself on every
+        // new song, as it did at first. Off by default.
+        var spotifyBody: any = document.createElement("div");
+        var nowPlayingAutoOpen: any = toggleRow("Open the Spotify pop-up when a new song starts", "sp-set-now-playing-auto-open", state.nowPlayingAutoOpenOn);
+        spotifyBody.appendChild(nowPlayingAutoOpen.row);
+        els.setNowPlayingAutoOpenToggle = nowPlayingAutoOpen.input;
+        nowPlayingAutoOpen.input.addEventListener("change", function (this: any) {
+            state.nowPlayingAutoOpenOn = this.checked;
+            postNowPlayingAutoOpen(state.nowPlayingAutoOpenOn);
+        });
+        var spotifyCard: any = makeCollapsibleCard("Spotify", spotifyBody, true);
         var languageBody: any = document.createElement("div");
         var languageField: any = document.createElement("div");
         languageField.className = "sp-field";
@@ -326,6 +349,31 @@ export function createSettingsPageFeature(codec: Pick<ConfigCodecFeature, "bindT
             state._clockBarStateValues = { local: state.clockBarOn };
             syncClockBarUi();
             postClockBar(state.clockBarOn);
+        });
+        // Add-ons for the clock-bar time; both are off by default.
+        var clockBarSeconds: any = toggleRow("Show seconds", "sp-set-clock-bar-seconds", state.clockBarSecondsOn);
+        clockBarBody.appendChild(clockBarSeconds.row);
+        els.setClockBarSecondsToggle = clockBarSeconds.input;
+        clockBarSeconds.input.addEventListener("change", function (this: any) {
+            state.clockBarSecondsOn = this.checked;
+            syncClockBarUi();
+            postClockBarSeconds(state.clockBarSecondsOn);
+        });
+        var clockBarAmPm: any = toggleRow("Show AM / PM (12-hour only)", "sp-set-clock-bar-am-pm", state.clockBarAmPmOn);
+        clockBarBody.appendChild(clockBarAmPm.row);
+        els.setClockBarAmPmToggle = clockBarAmPm.input;
+        clockBarAmPm.input.addEventListener("change", function (this: any) {
+            state.clockBarAmPmOn = this.checked;
+            syncClockBarUi();
+            postClockBarAmPm(state.clockBarAmPmOn);
+        });
+        // Add-on: a small green note beside the Wi-Fi icon while a song plays.
+        var clockBarNowPlaying: any = toggleRow("Show a music note while a song plays", "sp-set-clock-bar-now-playing", state.clockBarNowPlayingOn);
+        clockBarBody.appendChild(clockBarNowPlaying.row);
+        els.setClockBarNowPlayingToggle = clockBarNowPlaying.input;
+        clockBarNowPlaying.input.addEventListener("change", function (this: any) {
+            state.clockBarNowPlayingOn = this.checked;
+            postClockBarNowPlaying(state.clockBarNowPlayingOn);
         });
         var clockBarBadge: any = statusBadge("Clock bar on");
         els.setClockBarBadge = clockBarBadge;
@@ -540,7 +588,9 @@ export function createSettingsPageFeature(codec: Pick<ConfigCodecFeature, "bindT
             activeColourCard,
             appSubpageCard,
             themeCard,
+            cardLayoutCard,
             clockBarCard,
+            spotifyCard,
         ]);
         appendSettingsSection(config, "Display", [
             backlightCard,

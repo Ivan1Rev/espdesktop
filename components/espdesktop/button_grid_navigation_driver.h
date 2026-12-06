@@ -194,8 +194,11 @@ inline bool navigation_handle_button_press(const ParsedCfg &config, int slot_num
                                           lv_obj_t *button) {
   const auto context = card_runtime_context(config);
   const bool subpage = espdesktop::cards::navigation_driver_matches(context);
+  // Add-on (app pop-ups): an app card that shows a sheet does not open its
+  // shortcut page, so it acts on release like any other card.
   const bool app_subpage = companion_app_shortcuts_enabled(config) &&
-    companion_app_subpage_opens_on_press(config.entity);
+    companion_app_subpage_opens_on_press(config.entity) &&
+    espdesktop::cards::companion_card_tap_sheet(config).empty();
   if (!button || (!subpage && !app_subpage)) return false;
   // The selected driver opens the page after consuming the touch. Check the
   // owner here without building it early, so first-draw timing includes the build.

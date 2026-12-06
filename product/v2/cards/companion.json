@@ -100,6 +100,22 @@
       "omitDefault": true,
       "hidden": true,
       "docsHidden": true
+    },
+    {
+      "name": "app_sheet",
+      "label": "When tapped, also show",
+      "kind": "choice",
+      "values": [
+        "off",
+        "default",
+        "now_playing",
+        "claude_usage",
+        "trading"
+      ],
+      "defaultValue": "off",
+      "omitDefault": true,
+      "hidden": true,
+      "docsHidden": true
     }
   ],
   "normalization": {
@@ -157,7 +173,8 @@
       "large_numbers",
       "stat_labels_off",
       "app_bg_color",
-      "app_hide_label"
+      "app_hide_label",
+      "app_sheet"
     ],
     "optionHook": "normalize_date_time_options"
   },

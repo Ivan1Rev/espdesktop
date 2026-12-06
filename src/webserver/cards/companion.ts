@@ -79,6 +79,10 @@ import {
     syncInheritedFinderOpenBehavior,
     FINDER_OPEN_BEHAVIOR_OPTION,
     COMPANION_URL_OPEN_BEHAVIOR,
+    COMPANION_APP_SHEET_OPTION,
+    COMPANION_APP_SHEET_CHOICES,
+    COMPANION_APP_SHEETS_BUILT,
+    companionAppSheet,
     FINDER_OPEN_OVERRIDE_OPTION,
     type FinderOpenBehavior,
     setCompanionShortcutTabs,
@@ -1793,6 +1797,50 @@ export function registerCompanionCardTypes(
             panel?.insertBefore(urlBehaviorField, appField);
             helpers.markCardPrimaryField(urlBehaviorField, "url-open-behavior");
 
+            // Add-on (app pop-ups): what the display shows when this app card
+            // is tapped. The app itself always opens on the computer as well.
+            const appSheetField = document.createElement("div");
+            appSheetField.className = "sp-field";
+            const appSheetSelect = document.createElement("select");
+            appSheetSelect.className = "sp-select";
+            appSheetSelect.id = helpers.idPrefix + "companion-app-sheet";
+            appSheetField.appendChild(fieldLabel("Pop-up on the panel", appSheetSelect.id));
+            for (const [value, label] of COMPANION_APP_SHEET_CHOICES) {
+                const option = document.createElement("option");
+                option.value = value;
+                option.textContent = label;
+                appSheetSelect.appendChild(option);
+            }
+            appSheetSelect.value = companionAppSheet(card) || "off";
+            appSheetField.appendChild(appSheetSelect);
+            const appSheetNote = document.createElement("div");
+            appSheetNote.className = "sp-field-info-text";
+            appSheetField.appendChild(appSheetNote);
+            function syncAppSheetNote(): void {
+                const sheet = appSheetSelect.value;
+                appSheetNote.textContent = sheet === "off"
+                    ? "A tap on the panel opens the app on the computer" +
+                        (appShortcutPageOwner(card) ? " and the app's shortcut page." : ".")
+                    : sheet === "now_playing"
+                        ? "A tap on the panel opens the Spotify player there (and opens Spotify on the computer when " +
+                            "it is not running yet)." + (appShortcutPageOwner(card)
+                            ? " The shortcut page is no longer opened by a tap: select the card and use “Edit the " +
+                                "shortcut page” in the preview to change it." : "")
+                        : COMPANION_APP_SHEETS_BUILT.includes(sheet)
+                            ? "The app opens on the computer and this pop-up opens on the display."
+                            : "This pop-up is not in this firmware yet. Until it is, a tap only opens the app.";
+                appSheetNote.style.display = "";
+            }
+            syncAppSheetNote();
+            appSheetSelect.addEventListener("change", function () {
+                card.options = setConfigOptionValue(card.options, COMPANION_APP_SHEET_OPTION,
+                    appSheetSelect.value === "off" ? "" : appSheetSelect.value);
+                syncAppSheetNote();
+                helpers.saveField("options", card.options);
+                cardUi.renderPreview();
+            });
+            panel?.insertBefore(appSheetField, appField.nextSibling);
+
             const appSubpageDisclosure = helpers.disclosureSection(
                 "App Subpage",
                 helpers.idPrefix + "companion-app-subpage",
@@ -1910,6 +1958,7 @@ export function registerCompanionCardTypes(
                 shortcutField.style.display = mode === "shortcut" ? "" : "none";
                 urlField.style.display = mode === "url" ? "" : "none";
                 urlBehaviorField.style.display = urlField.style.display;
+                appSheetField.style.display = mode === "app" ? "" : "none";
                 appSubpageDisclosure.panel.style.display = canAddSubpage && mode === "app" &&
                     appShortcutPageOwner(card) ? "" : "none";
                 finderOpenBehaviorField.style.display = canAddSubpage && mode === "app" &&
@@ -2267,15 +2316,20 @@ export function registerCompanionCardTypes(
             }
             const hideAppLaunchLabel = companionAppLaunchCard(card) &&
                 configOptionEnabled(card.options, "app_hide_label");
-            if (appShortcutPageOwner(card)) {
+            // Add-on (app pop-ups): with the Spotify player as its pop-up, a tap
+            // on the panel opens the player, not the shortcut page, so the badge
+            // shows the player preview (application/sheet_preview.ts).
+            const playerSheet = companionAppSheet(card) === "now_playing";
+            const badge = playerSheet
+                ? '<span class="sp-subpage-badge sp-sheet-badge mdi mdi-play" title="Show the pop-up"></span>'
+                : '<span class="sp-subpage-badge mdi mdi-chevron-right"></span>';
+            if (appShortcutPageOwner(card) || playerSheet) {
                 if (hideAppLaunchLabel) {
-                    preview.labelHtml =
-                        '<span class="sp-btn-label-row"><span class="sp-subpage-badge mdi mdi-chevron-right"></span></span>';
+                    preview.labelHtml = '<span class="sp-btn-label-row">' + badge + '</span>';
                 } else {
                     const label = card.label || appLabel || card.entity || "Safari";
                     preview.labelHtml = '<span class="sp-btn-label-row"><span class="sp-btn-label">' +
-                        helpers.escHtml(label) +
-                        '</span><span class="sp-subpage-badge mdi mdi-chevron-right"></span></span>';
+                        helpers.escHtml(label) + '</span>' + badge + '</span>';
                 }
             } else if (hideAppLaunchLabel) {
                 preview.labelHtml = "";

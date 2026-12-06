@@ -1,0 +1,62 @@
+# =============================================================================
+# DEBUG REMOTE (fork feature, development builds only, OFF by default)
+# =============================================================================
+# Not included by any build YAML as published: a developer opts in by
+# uncommenting its line in builds/spotify-popup.yaml. The endpoints have NO
+# authentication, so anyone on the same network could see the screen and
+# press buttons: never ship or share an image built with it. Adds
+# ESPDESKTOP_DEBUG_REMOTE,
+# which compiles in these local-network HTTP endpoints
+# (components/espdesktop/debug_remote.cpp):
+#   GET  /api/v1/debug/screenshot   the visible frame, raw RGB565 little-endian
+#   POST /api/v1/debug/touch        tap / hold / swipe on a virtual LVGL pointer
+#   GET  /api/v1/debug/touch        gesture queue status
+#   GET  /api/v1/debug/state        heap, screen, modal and display state
+#   POST /api/v1/debug/sheet        open / back / close a full-screen sheet
+#   GET  /api/v1/debug/sheet        which sheet is open
+# and a lock-free frame snapshot in the RGB display driver
+# (components/mipi_rgb). Without this package none of that code exists.
+#
+# Compiled modules cannot use id(), so the display, LVGL and the touch screen's
+# own automations are bound here. A virtual touch runs the real touch screen's
+# on_touch / on_release automations, so it wakes the screensaver or the dimmed
+# screen exactly like a finger.
+# Use them with curl from a computer on the same network, for example
+#   curl -s http://<panel-ip>/api/v1/debug/state
+# =============================================================================
+
+esphome:
+  build_flags:
+    - "-DESPDESKTOP_DEBUG_REMOTE"
+  on_boot:
+    # After the display, LVGL and the other boot handlers. The virtual pointer
+    # itself is created on the first gesture, never during setup.
+    - priority: -270
+      then:
+        - lambda: |-
+            espdesktop::debug_remote::Bindings bindings;
+            bindings.lvgl = id(main_lvgl);
+            bindings.native_width = id(my_display).get_native_width();
+            bindings.native_height = id(my_display).get_native_height();
+            // LVGL renders RGB565 with the high byte first for this panel
+            // (LV_COLOR_FORMAT_RGB565_SWAPPED, byte_order: big_endian).
+            bindings.frame_big_endian = true;
+            bindings.snapshot_frame = [](uint16_t *pixels, size_t pixel_count) -> bool {
+              return id(my_display).snapshot_presented_frame(pixels, pixel_count);
+            };
+            bindings.copy_frame = [](uint16_t *pixels, size_t pixel_count) -> bool {
+              return id(my_display).copy_presented_frame(pixels, pixel_count);
+            };
+            bindings.touch_down = [](int x, int y) {
+              esphome::touchscreen::TouchPoint point;
+              point.id = 0;
+              point.x = point.x_org = point.x_prev = static_cast<uint16_t>(x);
+              point.y = point.y_org = point.y_prev = static_cast<uint16_t>(y);
+              point.x_raw = static_cast<int16_t>(x);
+              point.y_raw = static_cast<int16_t>(y);
+              point.state = esphome::touchscreen::STATE_PRESSED;
+              const esphome::touchscreen::TouchPoints_t points{point};
+              id(my_touchscreen).get_touch_trigger()->trigger(point, points);
+            };
+            bindings.touch_up = []() { id(my_touchscreen).get_release_trigger()->trigger(); };
+            espdesktop::debug_remote::bind(bindings);

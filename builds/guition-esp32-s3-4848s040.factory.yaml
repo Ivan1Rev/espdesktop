@@ -1,13 +1,31 @@
 # =============================================================================
-# FACTORY BUILD - Guition ESP32-S3-4848S040 (4" square)
+# FACTORY BUILD - Guition ESP32-S3-4848S040 (4" square), ESP Desktop V2 fork
 # =============================================================================
-# Factory image: www.js bundled inline for first-boot web UI access.
+# Factory image: www.js bundled inline for first-boot web UI access. No Wi-Fi
+# network is compiled in: a new panel opens its setup hotspot and captive
+# portal, and an updated panel keeps the network saved through it.
+#
+# ESP Desktop V2 additions on top of the upstream factory build:
+#   - the Spotify now-playing package (common/device/now_playing_popup.yaml)
+#   - the full-screen sheets package (common/device/sheets.yaml): tools
+#     launcher, calculator, timer / stopwatch, Spotify player and lyrics
+#   - firmware_manifest_slug points at a manifest that does not exist, so the
+#     stock auto-updater never replaces this fork with an official build
+#     (updates of the fork: download the next release from the fork's GitHub
+#     releases page and install it by hand)
+#   - local external_components sources, so the C++ under components/ in this
+#     checkout is what gets compiled
+# The debug remote (common/device/debug_remote.yaml) is NOT included here and
+# never is in a release image. See builds/spotify-popup.yaml to opt in on a
+# development panel.
 # =============================================================================
 
 substitutions:
   name: "espdesktop-4848s040"
   friendly_name: "Guition ESP32-S3-4848S040"
   firmware_version: "0.0.0"
+  # No such manifest exists on espdesktop.com: update checks get a 404.
+  firmware_manifest_slug: "guition-esp32-s3-4848s040-v2-fork"
   espdesktop_component_url: "file:///config"
   mdi_font_file: "/config/common/assets/fonts/espdesktop-icons-1.ttf"
   espdesktop_component_ref: "HEAD"
@@ -17,6 +35,8 @@ esp32:
 
 packages:
   core: !include ../devices/guition-esp32-s3-4848s040/packages.yaml
+  now_playing_popup: !include ../common/device/now_playing_popup.yaml
+  sheets: !include ../common/device/sheets.yaml
 
 esphome:
   name_add_mac_suffix: true
@@ -35,3 +55,15 @@ wifi:
     ssid: "${friendly_name}"
 
 captive_portal:
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [espdesktop, web_server_idf, artwork_image, mipi_rgb, companion, captive_portal]
+  # components/espdesktop/sheets is a component of its own: ESPHome compiles
+  # only the files directly inside a component's directory.
+  - source:
+      type: local
+      path: ../components/espdesktop
+    components: [sheets]

@@ -1,0 +1,122 @@
+[
+  {
+    "name": "widget keeps the now playing kind and its app",
+    "input": "~,,Auto,Auto,,,widget,,widget_kind%3Dnow_playing%2Cwidget_app%3Dlinux.spotify",
+    "expected": {
+      "entity": "",
+      "label": "",
+      "icon": "Auto",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "widget",
+      "precision": "",
+      "options": "widget_kind=now_playing,widget_app=linux.spotify"
+    }
+  },
+  {
+    "name": "widget without options gets the default kind",
+    "input": "~,,Auto,Auto,,,widget,,",
+    "expected": {
+      "entity": "",
+      "label": "",
+      "icon": "Auto",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "widget",
+      "precision": "",
+      "options": "widget_kind=now_playing"
+    }
+  },
+  {
+    "name": "widget keeps the timer kind",
+    "input": "~,Tea,Auto,Auto,,,widget,,widget_kind%3Dtimer",
+    "expected": {
+      "entity": "",
+      "label": "Tea",
+      "icon": "Auto",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "widget",
+      "precision": "",
+      "options": "widget_kind=timer"
+    }
+  },
+  {
+    "name": "widget unknown kind falls back to now playing",
+    "input": "~,,Auto,Auto,,,widget,,widget_kind%3Dradio",
+    "expected": {
+      "entity": "",
+      "label": "",
+      "icon": "Auto",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "widget",
+      "precision": "",
+      "options": "widget_kind=now_playing"
+    }
+  },
+  {
+    "name": "widget tools keeps its label",
+    "input": "~,Games,Auto,Auto,,,widget,,widget_kind%3Dtools",
+    "expected": {
+      "entity": "",
+      "label": "Games",
+      "icon": "Auto",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "widget",
+      "precision": "",
+      "options": "widget_kind=tools"
+    }
+  },
+  {
+    "name": "widget clock flags in contract order, unknown dropped",
+    "input": "~,,Auto,Auto,,,widget,,widget_no_date%2Cbogus%3D1%2Cwidget_seconds%2Cwidget_kind%3Dclock",
+    "expected": {
+      "entity": "",
+      "label": "",
+      "icon": "Auto",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "widget",
+      "precision": "",
+      "options": "widget_kind=clock,widget_seconds,widget_no_date"
+    }
+  },
+  {
+    "name": "widget clears entity, icon and other fields",
+    "input": "~sensor.x,Lbl,Gauge,Fan,mode,%25,widget,2,widget_kind%3Dweather",
+    "expected": {
+      "entity": "",
+      "label": "Lbl",
+      "icon": "Auto",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "widget",
+      "precision": "",
+      "options": "widget_kind=weather"
+    }
+  },
+  {
+    "name": "widget keeps its card colour",
+    "input": "~,,Auto,Auto,,,widget,,widget_kind%3Dnow_playing%2Ccard_off_color%3D313131",
+    "expected": {
+      "entity": "",
+      "label": "",
+      "icon": "Auto",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "widget",
+      "precision": "",
+      "options": "widget_kind=now_playing,card_off_color=313131"
+    }
+  }
+]

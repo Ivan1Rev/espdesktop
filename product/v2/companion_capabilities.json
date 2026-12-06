@@ -96,6 +96,22 @@
           "usbWifiAddress": {
             "type": "boolean",
             "optional": true
+          },
+          "features": {
+            "type": "array",
+            "optional": true,
+            "maxItems": 16,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            }
+          },
+          "artworkSide": {
+            "type": "integer",
+            "minimum": 64,
+            "maximum": 480,
+            "optional": true
           }
         },
         "states": [
@@ -494,6 +510,47 @@
             "minLength": 1,
             "maxLength": 64,
             "pattern": "hex64",
+            "optional": true
+          },
+          "liked": {
+            "type": "boolean",
+            "optional": true
+          },
+          "upNext": {
+            "type": "array",
+            "optional": true,
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "fields": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 32
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 128
+                },
+                "artist": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 128
+                },
+                "durationMs": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 86400000,
+                  "optional": true
+                }
+              }
+            }
+          },
+          "upNextTotal": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000,
             "optional": true
           }
         },
@@ -1064,6 +1121,65 @@
         "direction": "mac_to_panel",
         "authorization": "session",
         "fields": {},
+        "states": [
+          "connected"
+        ]
+      },
+      {
+        "id": "now_playing.lyrics",
+        "direction": "mac_to_panel",
+        "authorization": "session",
+        "fields": {
+          "generation": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "none",
+              "loading",
+              "unsupported"
+            ],
+            "minLength": 1,
+            "maxLength": 11
+          },
+          "synced": {
+            "type": "boolean"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 400
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 400
+          },
+          "lines": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "type": "object",
+              "fields": {
+                "t": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 86400000,
+                  "optional": true
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 96
+                }
+              }
+            }
+          }
+        },
         "states": [
           "connected"
         ]

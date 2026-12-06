@@ -882,6 +882,57 @@ void ArtworkImage::cancel_update() {
   }
 }
 
+bool ArtworkImage::load_owned_buffer(uint8_t *data, size_t size) {
+  if (!data || size < 12 || size > ABSOLUTE_MAX_DOWNLOAD_BUFFER_SIZE) return false;
+
+  // Pushed bytes supersede any HTTP transfer; they cannot report success or
+  // failure for the cancelled endpoint.
+  this->stop_animation_();
+  this->update_pending_ = false;
+  this->pending_url_.clear();
+  this->end_connection_();
+  this->cancel_service_request_();
+  this->transfer_stamp_ = {};
+  this->transfer_failure_ = TransferFailure::CONTENT;
+  this->max_download_buffer_size_ = ABSOLUTE_MAX_DOWNLOAD_BUFFER_SIZE;
+  this->last_http_status_ = 0;
+  this->last_error_was_ha_media_proxy_ = false;
+  this->completed_transfer_bytes_ = size;
+  this->peak_download_buffer_size_ = size;
+  this->request_started_ms_ = millis();
+  this->response_ready_ms_ = this->request_started_ms_;
+  this->first_byte_ms_ = this->request_started_ms_;
+  this->transfer_complete_ms_ = this->request_started_ms_;
+  this->decode_started_ms_ = 0;
+  this->start_time_ = ::time(nullptr);
+  this->last_data_millis_ = millis();
+
+  // Same ownership hand-over as consume_s3_transfer_result_(): adopt the
+  // buffer, create the decoder, decode one slice and let loop() finish.
+  if (!this->download_buffer_.adopt(data, size)) return false;
+  this->log_state_("owned-buffer-adopted");
+  const ImageFormat resolved = this->detect_format_();
+  if (resolved == ImageFormat::AUTO || !this->create_decoder_(resolved, size)) {
+    ESP_LOGE(TAG, "Owned artwork buffer has an unsupported image format");
+    this->fail_download_();
+    return true;
+  }
+  if (!this->decode_buffered_data_()) {
+    this->fail_download_();
+    return true;
+  }
+  if (this->decoder_->is_finished()) {
+    this->finish_download_();
+  } else if (background_transfer_decode_is_incomplete(this->decoder_->is_finished(),
+                                                      this->decoder_->is_decoding())) {
+    ESP_LOGE(TAG, "Owned artwork buffer ended before the image decoder started");
+    this->fail_download_();
+  } else {
+    this->enable_loop();
+  }
+  return true;
+}
+
 void ArtworkImage::update() {
   if (this->service_pending_) {
     this->service_generation_++;
@@ -1917,6 +1968,8 @@ bool ArtworkImage::create_decoder_(ImageFormat format, size_t total_size) {
 }
 
 void ArtworkImage::discard_decode_buffer_() {
+  // A picture that goes away mid post-processing starts over with the next one.
+  this->post_process_started_ = false;
   if (this->decode_buffer_) {
     this->allocator_.deallocate(this->decode_buffer_, this->get_decode_buffer_size_());
     this->decode_buffer_ = nullptr;
@@ -2131,6 +2184,19 @@ bool ArtworkImage::finish_download_() {
     this->complete_service_request_();
     return false;
   }
+  // Fork add-on: let the owner work on the decoded picture before it is shown.
+  // While it asks for more time the decoder stays "finished", so loop() comes
+  // back here on its next pass.
+  if (this->post_process_ && this->decode_buffer_ && this->decode_buffer_width_ > 0 &&
+      this->decode_buffer_height_ > 0) {
+    const bool first = !this->post_process_started_;
+    this->post_process_started_ = true;
+    if (!this->post_process_(this->decode_buffer_, this->decode_buffer_width_, this->decode_buffer_height_, first)) {
+      this->enable_loop();
+      return false;
+    }
+  }
+  this->post_process_started_ = false;
   if (!this->promote_decode_buffer_()) {
     this->fail_download_();
     return false;

@@ -453,6 +453,24 @@ assert(
   cardStylesSource.includes(".sp-btn-icon{position:absolute;left:var(--btn-pad);top:var(--btn-pad)"),
   "standard card icons stay in the top-left corner at every size",
 );
+// Panel setting "Centre card content": the stock rule above stays the default; the centred
+// layout only applies under the class the preview adds while the setting is on.
+assert(
+  cardStylesSource.includes(".sp-card-content-centered .sp-btn{text-align:center}"),
+  "centre card content centres the card label text in the preview",
+);
+assert(
+  cardStylesSource.includes(".sp-card-content-centered .sp-btn>.sp-btn-icon:not(.sp-companion-app-icon):not(.sp-app-back-icon):not([hidden]),"),
+  "centre card content centres glyph icons above the label in the preview",
+);
+const previewRenderSource = fs.readFileSync(
+  path.join(ROOT, "src", "webserver", "application", "preview_render.ts"),
+  "utf8",
+);
+assert(
+  previewRenderSource.includes('(state.cardContentCenteredOn ? " sp-card-content-centered" : "")'),
+  "the live preview follows the centre card content setting",
+);
 assert(
   cardStylesSource.includes("font-size:var(--btn-icon);line-height:1;color:var(--card-text-color,var(--preview-text-primary));z-index:1}"),
   "standard card icons stay above slider preview fills",

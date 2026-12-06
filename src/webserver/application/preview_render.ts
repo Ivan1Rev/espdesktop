@@ -7,7 +7,7 @@ import { state } from "../state/app_instance";
 import { cardContractCard } from "../generated/card_contract";
 import { WEB_UI_COLORS } from "../state/ui_tokens";
 import { COMPANION_APP_ICON_SIDE } from "../generated/companion_capabilities";
-import { appIconArtworkBounds, appIconFitSide } from "../model/app_icon_layout";
+import { appIconArtworkBounds, appIconCenteredOffset, appIconFitSide } from "../model/app_icon_layout";
 import { PREVIEW_THEME_COLORS, defaultCardBackgroundColor, previewEffectiveTheme } from "../state/preview_theme";
 import { configOptionValue, cardActiveColor } from "../model/config_primitives";
 import { PANEL_CONFIG_MAX_SLOT_COUNT } from "../model/panel_config";
@@ -20,6 +20,7 @@ import { appleShortcutPreview, finderFolderPreview, liveSubpagePreview, scenePag
 import { CARD_SIZE_SINGLE, CARD_SIZE_WIDE } from "../model/grid";
 import type { CompanionAction } from "../api/companion_catalogue";
 import { createWeatherDailyPreviewLayout } from "./weather_daily_preview";
+import { renderSheetPreview, sheetPreviewKindForCard } from "./sheet_preview";
 import {
     buttonConfigDisabledForDevice as isButtonConfigDisabledForDevice,
     cardPreviewTextColor,
@@ -308,7 +309,11 @@ export function createPreviewRenderFeature(dependencies: PreviewRenderDependenci
             const height = button.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
             const scale = Math.max(0.01, Math.min(width / Math.max(1, fallback.offsetWidth), height / Math.max(1, fallback.offsetHeight)));
             fallback.style.transformOrigin = "top left";
-            fallback.style.transform = "scale(" + scale + ")";
+            // Centre card content: move the zoomed glyph by half of the space it leaves free.
+            const centre = state.cardContentCenteredOn
+                ? appIconCenteredOffset(width, height, 0, 0, fallback.offsetWidth * scale, fallback.offsetHeight * scale)
+                : null;
+            fallback.style.transform = (centre ? "translate(" + centre.x + "px," + centre.y + "px) " : "") + "scale(" + scale + ")";
             return;
         }
         const icon = button.querySelector<HTMLImageElement>(".sp-companion-app-icon");
@@ -328,8 +333,13 @@ export function createPreviewRenderFeature(dependencies: PreviewRenderDependenci
             ? Math.min(fitted, smallSide / artwork.artworkWidthFraction) : fitted;
         icon.style.width = side + "px";
         icon.style.height = side + "px";
-        icon.style.left = (parseFloat(style.paddingLeft) - side * artwork.insetLeftPercent / 100) + "px";
-        icon.style.top = (parseFloat(style.paddingTop) - side * artwork.insetTopPercent / 100) + "px";
+        // Centre card content: centre the visible artwork, not the padded canvas.
+        const centre = state.cardContentCenteredOn
+            ? appIconCenteredOffset(width, height, labelHeight, Math.max(3, smallSide / 4),
+                side * artwork.artworkWidthFraction, side * artwork.artworkHeightFraction)
+            : { x: 0, y: 0 };
+        icon.style.left = (parseFloat(style.paddingLeft) - side * artwork.insetLeftPercent / 100 + centre.x) + "px";
+        icon.style.top = (parseFloat(style.paddingTop) - side * artwork.insetTopPercent / 100 + centre.y) + "px";
     }
     const appIconResizeObserver = typeof ResizeObserver === "function"
         ? new ResizeObserver(entries => entries.forEach(entry => resizeCardIcon(entry.target.closest(".sp-btn") || entry.target))) : null;
@@ -464,7 +474,8 @@ export function createPreviewRenderFeature(dependencies: PreviewRenderDependenci
         const selectionEnd = editor?.selectionEnd ?? null;
         const editorSlot = editor?.closest("[data-slot]")?.getAttribute("data-slot");
         main.innerHTML = "";
-        main.className = "sp-main" + (state.subpageChevronsOn ? "" : " sp-hide-subpage-chevrons");
+        main.className = "sp-main" + (state.subpageChevronsOn ? "" : " sp-hide-subpage-chevrons") +
+            (state.cardContentCenteredOn ? " sp-card-content-centered" : "");
         if (gridPreviewBlockedByRotationStartup()) {
             main.className += " sp-grid-loading";
             main.setAttribute("aria-busy", "true");
@@ -720,7 +731,39 @@ export function createPreviewRenderFeature(dependencies: PreviewRenderDependenci
                 editor.setSelectionRange(selectionStart, selectionEnd);
             }
         }
+        renderSheetPreviewOverlay(main, c);
         renderSelectionBar(c);
+    }
+    // Fork add-on: the selected card's panel pop-up over the screen preview
+    // (application/sheet_preview.ts). It goes away when the card is no longer
+    // the only one selected, the page changes, or the card loses its pop-up.
+    function renderSheetPreviewOverlay(main: HTMLElement, c: any) {
+        const screen = main.parentElement;
+        screen?.querySelectorAll(":scope > .sp-sheet-preview").forEach(node => node.remove());
+        const wanted = state.sheetPreview;
+        if (!wanted || !screen) return;
+        const page = state.editingSubpage || null;
+        const draft = state.settingsDraft;
+        const card = draft && draft.slot === wanted.slot && draft.isSub === c.isSub &&
+            (!c.isSub || draft.homeSlot === state.editingSubpage) ? draft.button : c.buttons[wanted.slot - 1];
+        if (wanted.page !== page || c.selected.length !== 1 || c.selected[0] !== wanted.slot ||
+            sheetPreviewKindForCard(card) !== wanted.kind) {
+            state.sheetPreview = null;
+            return;
+        }
+        const slot = wanted.slot;
+        const canEditPage = wanted.kind === "now_playing" && !!appShortcutPageOwner(card) &&
+            dependencies.codec.canCreateSubpage(state.editingSubpage);
+        screen.appendChild(renderSheetPreview(dependencies.document, wanted.kind, {
+            back: () => {
+                state.sheetPreview = null;
+                renderPreview();
+            },
+            editShortcutPage: canEditPage ? () => {
+                state.sheetPreview = null;
+                dependencies.codec.enterChildSubpage(state.editingSubpage, slot);
+            } : undefined,
+        }));
     }
     document.addEventListener("espdesktop:app-icon-cache-cleared", function (event) {
         const context = (event as CustomEvent<{ name: string; value: string }>).detail;

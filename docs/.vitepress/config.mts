@@ -63,6 +63,7 @@ const guideParents = {
   'features/subpages.md': { name: 'Customise the layout', path: 'features/home.md' },
   'mac-controls/apps.md': { name: 'Customise the layout', path: 'features/home.md' },
   'card-types/sound.md': { name: 'Customise the layout', path: 'features/home.md' },
+  'card-types/widgets.md': { name: 'Customise the layout', path: 'features/home.md' },
   'mac-controls/websites.md': { name: 'Customise the layout', path: 'features/home.md' },
   'mac-controls/folders.md': { name: 'Customise the layout', path: 'features/home.md' },
   'mac-controls/shortcuts.md': { name: 'Customise the layout', path: 'features/home.md' },
@@ -87,6 +88,7 @@ const cardLinks = [
   { text: 'Sound', link: '/card-types/sound' },
   { text: 'Supported Apps', link: '/reference/shortcut-presets' },
   { text: 'Websites', link: '/mac-controls/websites' },
+  { text: 'Widgets', link: '/card-types/widgets' },
 ]
 const obsStudioLink = { text: 'OBS Studio', link: '/obs-studio' }
 const obsStudioSidebar = {

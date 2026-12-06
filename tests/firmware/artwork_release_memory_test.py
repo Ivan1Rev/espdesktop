@@ -72,6 +72,7 @@ struct ArtworkImage {
   int decode_offset_x_ = 0, decode_offset_y_ = 0;
   bool update_pending_ = false, service_pending_ = false, cache_invalidated = false;
   bool gif_decoding_ = false;
+  bool post_process_started_ = false;  // fork add-on: a picture's post-processing has begun
   std::string pending_url_;
   std::vector<RetiredBuffer> retired_buffers_;
   std::unique_ptr<Decoder> decoder_;

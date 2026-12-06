@@ -1,5 +1,9 @@
 #pragma once
 
+#include "sheets_api.h"
+#include "now_playing_state.h"
+#include "widget_card.h"
+
 // Mac Companion controls.
 // The same visual, binding, interaction, layout, and cleanup entry points serve
 // main-grid and subpage cards while preserving their established ownership.
@@ -18,6 +22,37 @@ inline ObsConfirmationFonts &obs_confirmation_fonts() {
   return fonts;
 }
 
+// Fork add-on (spec D1): the `widget` card type has its own runtime driver;
+// every entry point below hands it over before the stock dispatch.
+inline bool widget_card_driver(const Context &context) {
+  return context.runtime.driver == card_runtime::CardDriverId::WIDGET;
+}
+
+inline const widgets::KindInfo &widget_card_kind(const ParsedCfg &config) {
+  return widgets::kind_info(widgets::option_raw(config.options, "widget_kind"));
+}
+
+// A kind with its own drawing hides the card's icon and label; the others are
+// an ordinary icon + label card (a kind that is not built yet: its icon and
+// name, and it takes no taps). The timer kind then keeps its label up to date.
+inline void widget_card_setup_visual(BtnSlot &slot, const ParsedCfg &config) {
+  const widgets::KindInfo &info = widget_card_kind(config);
+  if (slot.sensor_container) lv_obj_add_flag(slot.sensor_container, LV_OBJ_FLAG_HIDDEN);
+  if (widgets::draws_own_content(info.kind)) {
+    if (slot.icon_lbl) lv_obj_add_flag(slot.icon_lbl, LV_OBJ_FLAG_HIDDEN);
+    if (slot.text_lbl) lv_obj_add_flag(slot.text_lbl, LV_OBJ_FLAG_HIDDEN);
+    widgets::build(slot.btn, info.kind, config.options);
+    return;
+  }
+  if (slot.icon_lbl) lv_label_set_display_text(slot.icon_lbl, find_icon(info.icon_name));
+  if (slot.text_lbl) lv_label_set_display_text(slot.text_lbl, config.label.empty() ? info.label : config.label.c_str());
+  if (!info.built) {
+    lv_obj_clear_flag(slot.btn, LV_OBJ_FLAG_CLICKABLE);
+    return;
+  }
+  widgets::build(slot.btn, info.kind, config.options, slot.text_lbl);
+}
+
 inline bool basic_action_driver_matches(const Context &context,
                                         const ParsedCfg &) {
   using Driver = card_runtime::CardDriverId;
@@ -33,6 +68,10 @@ inline bool basic_action_driver_setup_visual(
     BtnSlot &slot, const ParsedCfg &config, const Context &context,
     uint32_t sensor_color = theme_display_color(current_theme().surface_secondary)) {
   using Driver = card_runtime::CardDriverId;
+  if (widget_card_driver(context)) {
+    widget_card_setup_visual(slot, config);
+    return true;
+  }
   if (!basic_action_driver_matches(context, config)) return false;
   switch (context.runtime.driver) {
     case Driver::COMPANION:
@@ -47,6 +86,7 @@ inline bool basic_action_driver_setup_visual(
 
 inline bool basic_action_driver_attach_interaction(
     BtnSlot &slot, const ParsedCfg &config, const Context &context) {
+  if (widget_card_driver(context)) return true;
   if (context.runtime.driver == card_runtime::CardDriverId::COMPANION &&
       (companion_metric_key_valid(config.entity) || companion_obs_status_card(config.entity))) {
     lv_obj_clear_flag(slot.btn, LV_OBJ_FLAG_CLICKABLE);
@@ -73,6 +113,14 @@ inline void setup_apple_shortcut_detail(lv_obj_t *button, const lv_font_t *font)
 inline bool basic_action_driver_refresh_layout(
     BtnSlot &slot, const ParsedCfg &config, const Context &context,
     const DisplayProfile &display, int row_span, int col_span) {
+  if (widget_card_driver(context)) {
+    widgets::LayoutFonts fonts;
+    fonts.title = slot.btn ? lv_obj_get_style_text_font(slot.btn, LV_PART_MAIN) : nullptr;
+    fonts.small = display_small_text_font(display, fonts.title);
+    fonts.icon = display.fonts.icon;
+    widgets::layout(slot.btn, fonts, row_span, col_span);
+    return true;
+  }
   if (!basic_action_driver_matches(context, config)) return false;
   if (companion_metric_key_valid(config.entity)) {
     if (large_number_square_card_layout(row_span, col_span) &&
@@ -106,6 +154,7 @@ inline bool basic_action_driver_refresh_layout(
 
 inline bool basic_action_driver_cleanup(
     BtnSlot &, const ParsedCfg &config, const Context &context) {
+  if (widget_card_driver(context)) return true;
   // Main-grid allocations are released by grid_phase2; subpage allocations
   // are tied to their LVGL owner. Local registries reset before each rebuild.
   return basic_action_driver_matches(context, config);
@@ -133,6 +182,7 @@ inline bool basic_action_driver_bind_main(
     const DisplayProfile &, lv_obj_t *, int,
     ToggleDriverState) {
   using Driver = card_runtime::CardDriverId;
+  if (widget_card_driver(context)) return true;  // no subscriptions: widgets::loop follows its data
   if (!basic_action_driver_matches(context, config)) return false;
   switch (context.runtime.driver) {
     default:
@@ -313,6 +363,54 @@ inline bool invoke_confirmable_obs_action(const ParsedCfg &card, lv_obj_t *butto
   return true;
 }
 
+// Add-on (app pop-ups, option app_sheet): the sheet a tap on this app card
+// opens on the panel besides sending the app's action to the computer. Empty
+// for the stock behaviour: the option is off, or this firmware has no sheet
+// for its value yet. The sheets are registered under the option's own values
+// ("now_playing" now; "claude_usage" and "trading" with their phase; the
+// default app sheet, value "default", is wired where it is built).
+inline std::string companion_card_tap_sheet(const ParsedCfg &card) {
+  const std::string sheet = companion_app_sheet(card);
+  if (sheet.empty() || sheet == "default") return {};
+  return espdesktop::sheets::is_registered(sheet.c_str()) ? sheet : std::string{};
+}
+
+// Owner's note 10 (2026-12-04): when the app is already running on the
+// computer, a tap on its card only opens its controls on the panel; it does
+// not open or raise the app again. Known only for the Spotify player: the
+// now-playing state is available exactly while Spotify runs and its bridge
+// to the companion is connected (it turns unavailable when Spotify quits or
+// the companion is away for more than the reconnect grace).
+inline bool companion_card_tap_only_opens_sheet(const std::string &tap_sheet) {
+  if (tap_sheet != "now_playing") return false;
+  return espdesktop::now_playing::playback_available(espdesktop::now_playing::store().snapshot());
+}
+
+// A tap on a widget card. now_playing: the player sheet, and the app named by
+// widget_app on the computer with the Spotify card's rule (owner's note 10):
+// only when Spotify is not running already. tools: the tools sheet. timer:
+// the timer sheet. A kind that is not built does nothing. Returns false when the tap did nothing.
+inline bool widget_card_tap(const ParsedCfg &config, const std::string &request_id) {
+  const widgets::KindInfo &info = widget_card_kind(config);
+  switch (info.kind) {
+    case widgets::Kind::NOW_PLAYING: {
+      const std::string app = cfg_option_value(config.options, "widget_app");
+      if (!app.empty() && !companion_card_tap_only_opens_sheet("now_playing") &&
+          !invoke_companion_action(app, request_id, "")) {
+        companion_cancel_action_result(request_id);
+        ESP_LOGW("widget", "App action unavailable: %s", app.c_str());
+      }
+      return espdesktop::sheets::open_by_name("now_playing");
+    }
+    case widgets::Kind::TOOLS:
+      return espdesktop::sheets::open_by_name("tools");
+    case widgets::Kind::TIMER:
+      return espdesktop::sheets::open_by_name("timer");
+    default:
+      return false;
+  }
+}
+
 inline bool invoke_saved_companion_card(const ParsedCfg &card, const std::string &request_id,
                                          const std::string &subpage_application = {},
                                          lv_obj_t *button = nullptr) {
@@ -333,6 +431,18 @@ inline bool basic_action_driver_bind_subpage(
     BtnSlot &slot, const ParsedCfg &config, const Context &context,
     const BasicActionSubpageEnvironment &environment) {
   using Driver = card_runtime::CardDriverId;
+  if (widget_card_driver(context)) {
+    if (!widget_card_kind(config).built) return true;
+    auto *click = grid_delete_with_owner(slot.btn, new ParsedCfg(config));
+    bind_immediate_button_action(slot.btn, [](lv_event_t *event) {
+      auto *card = static_cast<ParsedCfg *>(lv_event_get_user_data(event));
+      if (!card) return;
+      char request_id[24];
+      snprintf(request_id, sizeof(request_id), "wg-%08lx", static_cast<unsigned long>(companion_next_request_number()));
+      widget_card_tap(*card, request_id);
+    }, click);
+    return true;
+  }
   if (!basic_action_driver_matches(context, config)) return false;
   switch (context.runtime.driver) {
     case Driver::COMPANION: {
@@ -348,7 +458,13 @@ inline bool basic_action_driver_bind_subpage(
         auto *context = static_cast<CompanionSubpageActionContext *>(lv_event_get_user_data(event));
         if (!context) return;
         const auto *card = &context->card;
-        if (companion_app_shortcuts_enabled(*card)) {
+        // With a sheet to show, this tap does not open the app's shortcut page.
+        const std::string tap_sheet = companion_card_tap_sheet(*card);
+        if (companion_card_tap_only_opens_sheet(tap_sheet)) {
+          espdesktop::sheets::open_by_name(tap_sheet.c_str());
+          return;
+        }
+        if (tap_sheet.empty() && companion_app_shortcuts_enabled(*card)) {
           auto *button = static_cast<lv_obj_t *>(lv_event_get_target(event));
           const auto started = esphome::millis();
           auto *screen = companion_app_subpage_opens_on_press(card->entity)
@@ -372,6 +488,10 @@ inline bool basic_action_driver_bind_subpage(
           static_cast<lv_obj_t *>(lv_event_get_target(event)));
         if (!invoked) {
           ESP_LOGW("companion", "Action unavailable: %s", card->entity.c_str());
+        } else if (!tap_sheet.empty()) {
+          // Only for an action that was really sent (not while the computer
+          // is locked or away).
+          espdesktop::sheets::open_by_name(tap_sheet.c_str());
         }
       };
       if (companion_obs_momentary_action(config.entity))
@@ -390,6 +510,13 @@ inline bool basic_action_driver_handle_main_click(
     const Context &context, const ParsedCfg &config,
     int slot_number, lv_obj_t *button) {
   using Driver = card_runtime::CardDriverId;
+  if (widget_card_driver(context)) {
+    char request_id[24];
+    snprintf(request_id, sizeof(request_id), "%08lx-%d",
+             static_cast<unsigned long>(companion_next_request_number()), slot_number);
+    widget_card_tap(config, request_id);
+    return true;
+  }
   if (!basic_action_driver_matches(context, config)) return false;
   switch (context.runtime.driver) {
     case Driver::COMPANION: {
@@ -401,7 +528,13 @@ inline bool basic_action_driver_handle_main_click(
         run_apple_shortcut_card(button, config.entity, request_id);
         break;
       }
-      if (companion_app_shortcuts_enabled(config) && button &&
+      // With a sheet to show, this tap does not open the app's shortcut page.
+      const std::string tap_sheet = companion_card_tap_sheet(config);
+      if (companion_card_tap_only_opens_sheet(tap_sheet)) {
+        espdesktop::sheets::open_by_name(tap_sheet.c_str());
+        break;
+      }
+      if (tap_sheet.empty() && companion_app_shortcuts_enabled(config) && button &&
           companion_app_subpage_opens_on_press(config.entity)) {
         const auto started = esphome::millis();
         auto *screen = navigation_screen_for_button(button);
@@ -416,6 +549,10 @@ inline bool basic_action_driver_handle_main_click(
       if (!invoked) {
         companion_cancel_action_result(request_id);
         ESP_LOGW("companion", "Action unavailable: %s", config.entity.c_str());
+      } else if (!tap_sheet.empty()) {
+        // Only for an action that was really sent (not while the computer is
+        // locked or away).
+        espdesktop::sheets::open_by_name(tap_sheet.c_str());
       }
       break;
     }

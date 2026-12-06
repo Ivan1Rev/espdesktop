@@ -3,6 +3,8 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "card_content_align.h"
+
 namespace espdesktop::app_icon {
 
 struct Insets {
@@ -23,6 +25,21 @@ inline int fit_side(int width, int height, int label_height, int gap,
   const int height_side = free_height * canvas / artwork_height;
   if (height_side < side) side = height_side;
   return side > 0 ? side : 1;
+}
+
+// "Centre card content": extra offset, on top of the stock inset compensation,
+// that centres the visible artwork (not the padded canvas) across the card and
+// in the height above the label. `side_x` / `side_y` are the drawn canvas sides.
+inline card_content::Offset centered_artwork_offset(int width, int height, int label_height,
+                                                    int gap, int canvas, const Insets &insets,
+                                                    int side_x, int side_y) {
+  const int artwork_width = canvas - insets.left - insets.right;
+  const int artwork_height = canvas - insets.top - insets.bottom;
+  if (canvas <= 0 || artwork_width <= 0 || artwork_height <= 0) return {};
+  const int free_height = height - label_height - (label_height > 0 ? gap : 0);
+  return card_content::content_offset(width, free_height,
+                                      artwork_width * side_x / canvas,
+                                      artwork_height * side_y / canvas);
 }
 
 // Ignore fully transparent canvas. Compact shortcut glyphs can ignore faint

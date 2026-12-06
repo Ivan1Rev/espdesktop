@@ -61,6 +61,20 @@ static void assert_finder_folder_projection() {
 
 int main() {
   {
+    // Fork add-on (P4E-finish): widget cards on a folder page keep their kind,
+    // app and card colour like on the home page.
+    const auto buttons = parse_subpage_config(
+        "~B,2,3,4,,,1w|ML,shortcut.command+control+q,Lock Machine,Lock|WG,,,,,,,,widget_kind=timer"
+        "|WG,,Tea,Gamepad,,x,,,widget_kind=tools%2Cbogus=1|WG,,,,,,,,widget_app=linux.spotify%2Ccard_off_color=123456");
+    assert(buttons.size() == 4);
+    const ParsedCfg timer = parsed_cfg_from_subpage_btn(buttons[1]);
+    assert(timer.type == "widget" && timer.options == "widget_kind=timer");
+    const ParsedCfg tools = parsed_cfg_from_subpage_btn(buttons[2]);
+    assert(tools.options == "widget_kind=tools" && tools.label == "Tea" && tools.icon == "Auto" && tools.sensor.empty());
+    const ParsedCfg spotify = parsed_cfg_from_subpage_btn(buttons[3]);
+    assert(spotify.options == "widget_kind=now_playing,widget_app=linux.spotify,card_off_color=123456");
+  }
+  {
     const std::string base = "appleshortcut.workflow;Shortcut;Flash;Auto;;;companion;;";
     assert(apple_shortcut_workflow_icon(parse_cfg(base)));
     const auto custom_flash = parse_cfg(base + "custom_icon,card_off_color=FF6363");

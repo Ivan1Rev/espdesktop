@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "button_grid_card_runtime.h"
+#include "widget_card_logic.h"
 #include "media_control_tabs.h"
 #include "button_grid_string.h"
 #include "config_field_decode.h"
@@ -1320,6 +1321,16 @@ inline bool companion_app_icon_enabled(const ParsedCfg &p) {
   return companion_app_launch_card(p);
 }
 
+// Add-on (app pop-ups): the sheet a tap on an app card opens besides bringing
+// the app to the front on the computer. Empty for the stock behaviour: the
+// option is absent, "off", unknown, or the card is not an app card.
+inline std::string companion_app_sheet(const ParsedCfg &p) {
+  if (!companion_app_launch_card(p)) return {};
+  const std::string value = cfg_option_value(p.options, "app_sheet");
+  const bool known = value == "default" || value == "now_playing" || value == "claude_usage" || value == "trading";
+  return known ? value : std::string{};
+}
+
 inline bool companion_url_opens_new_window(const ParsedCfg &p) {
   return p.sensor.rfind("url.", 0) == 0 && cfg_option_value(p.options, "url_open_behavior") == "new_window";
 }
@@ -1420,6 +1431,8 @@ inline std::string companion_card_options_normalized(const ParsedCfg &p) {
     }
     if (companion_app_launch_card(p)) {
       if (cfg_option_token_present(p.options, "app_hide_label")) add_token("app_hide_label");
+      const std::string sheet = companion_app_sheet(p);
+      if (!sheet.empty()) add_token("app_sheet=" + sheet);
     }
   }
   return out;
@@ -1527,6 +1540,17 @@ inline ParsedCfg normalize_parsed_cfg(ParsedCfg p) {
       p.options = companion_card_options_normalized(p);
     }
   }
+  if (p.type == "widget") {
+    // Fork add-on (spec D1): hook normalize_widget_options; the label is the
+    // only saved field besides the options.
+    p.entity.clear();
+    p.icon = "Auto";
+    p.icon_on = "Auto";
+    p.sensor.clear();
+    p.unit.clear();
+    p.precision.clear();
+    p.options = espdesktop::widgets::normalize_options(p.options);
+  }
   if (migrate_saved_config_vacuum_legacy(p)) {
     if (p.icon.empty() || p.icon == "Auto") p.icon = card_runtime_vacuum_default_icon_name(p.sensor);
   }
@@ -1544,7 +1568,7 @@ inline ParsedCfg normalize_parsed_cfg(ParsedCfg p) {
   const bool normalized_saved_occupancy = normalize_saved_config_occupancy(
       p, normalize_saved_config_occupancy_fields,
       normalize_saved_config_occupancy_options);
-  if (!normalized_saved_static && !normalized_saved_fan && !normalized_saved_mower && !normalized_saved_occupancy && !normalized_saved_access && !p.type.empty() && p.type != "action" && p.type != "alarm" && p.type != "alarm_action" && !climate_card_type(p.type) && p.type != "media" && p.type != "companion" && p.type != "subpage" && p.type != "image" && p.type != "light_control" && p.type != "vacuum" && p.type != "weather" && !card_large_numbers_supported(p)) {
+  if (!normalized_saved_static && !normalized_saved_fan && !normalized_saved_mower && !normalized_saved_occupancy && !normalized_saved_access && !p.type.empty() && p.type != "action" && p.type != "alarm" && p.type != "alarm_action" && !climate_card_type(p.type) && p.type != "media" && p.type != "companion" && p.type != "subpage" && p.type != "image" && p.type != "light_control" && p.type != "vacuum" && p.type != "weather" && p.type != "widget" && !card_large_numbers_supported(p)) {
     p.options.clear();
   }
   if (!card_colors.empty()) {

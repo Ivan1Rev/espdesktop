@@ -54,7 +54,7 @@ lv_obj_t *navigation_screen_for_button(lv_obj_t *button) {
   auto *screen = static_cast<lv_obj_t *>(button->data);
   return lv_obj_is_valid(screen) ? screen : nullptr;
 }
-struct ParsedCfg { std::string type, entity = "app"; bool shortcuts = false; };
+struct ParsedCfg { std::string type, entity = "app"; bool shortcuts = false; std::string sheet; };
 struct Context { bool subpage; };
 Context card_runtime_context(const ParsedCfg &c) { return {c.type == "subpage"}; }
 enum class CompanionAppSubpageMode { FOCUS, CARD, MANUAL };
@@ -78,11 +78,18 @@ void companion_cancel_action_result(const char *) {}
 code += function("companion_controls.h", "inline bool companion_app_subpage_manual(")
 code += function("companion_controls.h", "inline bool companion_app_subpage_opens_on_press(")
 code += r'''
+namespace espdesktop::sheets {
+std::vector<std::string> opened;
+bool open_by_name(const char *name) { opened.push_back(name); return true; }
+}
 namespace espdesktop::cards {
 int invocations = 0;
 bool invoke_saved_companion_card(const ParsedCfg &, const char *, const std::string &, lv_obj_t *) {
   ++invocations; order.push_back(4); return invoked;
 }
+// Add-on (app pop-ups): the sheet this app card also opens, "" for none.
+std::string companion_card_tap_sheet(const ParsedCfg &config) { return config.sheet; }
+bool companion_card_tap_only_opens_sheet(const std::string &) { return false; }
 bool navigation_driver_matches(const Context &c) { return c.subpage; }
 '''
 code += function("button_grid_navigation_driver.h", "inline bool navigation_driver_handle_main_click(")
@@ -163,6 +170,33 @@ int main() {
   // Non-navigation cards retain their normal release actions.
   config.shortcuts = false; order.clear();
   assert(!navigation_handle_button_press(config, 1, &button) && order.empty());
+  // Add-on: an app card that shows a sheet acts on release, like a card
+  // without a page: the touch-down path leaves it alone in every mode ...
+  using espdesktop::sheets::opened;
+  config.shortcuts = true; config.sheet = "now_playing";
+  for (auto mode : {Mode::CARD, Mode::FOCUS, Mode::MANUAL}) {
+    runtime.mode = mode; order.clear();
+    assert(!navigation_handle_button_press(config, 1, &button) && order.empty());
+  }
+  // ... and the release sends the app action and opens the sheet, without
+  // opening the app's shortcut page.
+  const Context companion_context{false};
+  for (auto mode : {Mode::CARD, Mode::FOCUS, Mode::MANUAL}) {
+    runtime.mode = mode; invoked = true; active = &home; order.clear(); invocations = 0; opened.clear();
+    assert(espdesktop::cards::basic_action_driver_handle_main_click(companion_context, config, 1, &button));
+    assert(active == &home && invocations == 1 && (order == std::vector<int>{4}));
+    assert((opened == std::vector<std::string>{"now_playing"}));
+  }
+  // An action the computer cannot take (locked, away) opens nothing.
+  runtime.mode = Mode::CARD; invoked = false; invocations = 0; opened.clear(); order.clear();
+  assert(espdesktop::cards::basic_action_driver_handle_main_click(companion_context, config, 1, &button));
+  assert(active == &home && invocations == 1 && opened.empty());
+  // With the option off the release path is the stock one: page, then action, no sheet.
+  config.sheet.clear(); invoked = true; invocations = 0; order.clear(); active = &home;
+  assert(espdesktop::cards::basic_action_driver_handle_main_click(companion_context, config, 1, &button));
+  assert(active == &page && invocations == 1 && opened.empty());
+  assert((order == std::vector<int>{3, 4}));
+  config.shortcuts = false; order.clear(); active = &home;
   // No active pointer (e.g. keyboard activation) is safe.
   input = nullptr; navigation_consume_touch_press(&button);
   assert(contrast_syncs > 0);

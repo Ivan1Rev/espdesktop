@@ -368,6 +368,12 @@ bool operational_switch_request(httpd_req_t *raw) {
 extern "C" bool espdesktop_allow_web_write(httpd_req_t *raw) {
   using namespace espdesktop::reset;
   if (std::strncmp(raw->uri, "/api/v1/reset", 13) == 0 && (raw->uri[13] == 0 || raw->uri[13] == '?')) return true;
+#ifdef ESPDESKTOP_DEBUG_REMOTE
+  // Fork debug build only: touch injection is driven by plain curl, has no
+  // editing session and never changes saved settings, so it needs no epoch.
+  // The handler applies the same-origin rule itself (debug_remote.cpp).
+  if (std::strncmp(raw->uri, "/api/v1/debug/", 14) == 0) return true;
+#endif
   const size_t size = httpd_req_get_hdr_value_len(raw, "X-EspDesktop-Epoch");
   char supplied[16]{};
   bool valid = size > 0 && size < sizeof(supplied) &&

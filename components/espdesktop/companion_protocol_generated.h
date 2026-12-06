@@ -74,6 +74,8 @@ struct AuthAccepted {
   uint32_t capabilityVersion{};
   std::optional<bool> usbEditor{};
   std::optional<bool> usbWifiAddress{};
+  std::optional<std::vector<std::string>> features{};
+  std::optional<uint32_t> artworkSide{};
 };
 struct Capabilities {
   std::vector<std::string> values{};
@@ -129,6 +131,12 @@ struct FocusChanged {
 struct TimezoneChanged {
   std::string identifier{};
 };
+struct NowPlayingUpNextItem {
+  std::string id{};
+  std::string title{};
+  std::string artist{};
+  std::optional<double> durationMs{};
+};
 struct NowPlaying {
   uint32_t generation{};
   std::string applicationIdentifier{};
@@ -143,6 +151,9 @@ struct NowPlaying {
   double playbackRate{};
   bool hasArtwork{};
   std::optional<std::string> artworkSHA256{};
+  std::optional<bool> liked{};
+  std::optional<std::vector<NowPlayingUpNextItem>> upNext{};
+  std::optional<uint32_t> upNextTotal{};
 };
 struct SystemMetricsStorageDevicesItem {
   std::string id{};
@@ -256,6 +267,18 @@ struct SessionLock {
 struct PairReset {
 
 };
+struct NowPlayingLyricsLinesItem {
+  std::optional<uint32_t> t{};
+  std::string text{};
+};
+struct NowPlayingLyrics {
+  uint32_t generation{};
+  std::string state{};
+  bool synced{};
+  uint32_t total{};
+  uint32_t offset{};
+  std::vector<NowPlayingLyricsLinesItem> lines{};
+};
 inline void encode(JsonObject root, const Hello &message) {
   root["type"] = "hello";
   root["protocol"] = COMPANION_PROTOCOL_VERSION;
@@ -284,6 +307,13 @@ inline void encode(JsonObject root, const AuthAccepted &message) {
   root["capabilityVersion"] = message.capabilityVersion;
   if (message.usbEditor) root["usbEditor"] = *message.usbEditor;
   if (message.usbWifiAddress) root["usbWifiAddress"] = *message.usbWifiAddress;
+  if (message.features) {
+  auto values_features = root["features"].to<JsonArray>();
+  for (const auto &item : *message.features) {
+    values_features.add(item);
+  }
+  }
+  if (message.artworkSide) root["artworkSide"] = *message.artworkSide;
 }
 inline void encode(JsonObject root, const Capabilities &message) {
   root["type"] = "capabilities";
@@ -382,6 +412,18 @@ inline void encode(JsonObject root, const NowPlaying &message) {
   root["playbackRate"] = message.playbackRate;
   root["hasArtwork"] = message.hasArtwork;
   if (message.artworkSHA256) root["artworkSHA256"] = *message.artworkSHA256;
+  if (message.liked) root["liked"] = *message.liked;
+  if (message.upNext) {
+  auto values_upNext = root["upNext"].to<JsonArray>();
+  for (const auto &item : *message.upNext) {
+    auto entry = values_upNext.add<JsonObject>();
+    entry["id"] = item.id;
+    entry["title"] = item.title;
+    entry["artist"] = item.artist;
+    if (item.durationMs) entry["durationMs"] = *item.durationMs;
+  }
+  }
+  if (message.upNextTotal) root["upNextTotal"] = *message.upNextTotal;
 }
 inline void encode(JsonObject root, const SystemMetrics &message) {
   root["type"] = "system_metrics";
@@ -548,7 +590,22 @@ inline void encode(JsonObject root, const PairReset &message) {
   root["protocol"] = COMPANION_PROTOCOL_VERSION;
   (void) message;
 }
-using Message = std::variant<Hello, PairRequest, PairAccepted, AuthRequest, AuthAccepted, Capabilities, CatalogueRequest, CataloguePage, ActionInvoke, ActionResult, ValueSet, ValueState, FocusChanged, TimezoneChanged, NowPlaying, SystemMetrics, ArtworkBegin, ArtworkAck, ArtworkEnd, ArtworkAbort, ArtworkRequest, AppIconRequest, AppIconBegin, AppIconUnchanged, AppIconUnavailable, AppIconAck, AppIconEnd, AppIconAbort, Error, CatalogueDefinitionsPage, ShortcutCatalogueRequest, ShortcutCataloguePage, FocusTargets, SessionLock, PairReset>;
+inline void encode(JsonObject root, const NowPlayingLyrics &message) {
+  root["type"] = "now_playing.lyrics";
+  root["protocol"] = COMPANION_PROTOCOL_VERSION;
+  root["generation"] = message.generation;
+  root["state"] = message.state;
+  root["synced"] = message.synced;
+  root["total"] = message.total;
+  root["offset"] = message.offset;
+  auto values_lines = root["lines"].to<JsonArray>();
+  for (const auto &item : message.lines) {
+    auto entry = values_lines.add<JsonObject>();
+    if (item.t) entry["t"] = *item.t;
+    entry["text"] = item.text;
+  }
+}
+using Message = std::variant<Hello, PairRequest, PairAccepted, AuthRequest, AuthAccepted, Capabilities, CatalogueRequest, CataloguePage, ActionInvoke, ActionResult, ValueSet, ValueState, FocusChanged, TimezoneChanged, NowPlaying, SystemMetrics, ArtworkBegin, ArtworkAck, ArtworkEnd, ArtworkAbort, ArtworkRequest, AppIconRequest, AppIconBegin, AppIconUnchanged, AppIconUnavailable, AppIconAck, AppIconEnd, AppIconAbort, Error, CatalogueDefinitionsPage, ShortcutCatalogueRequest, ShortcutCataloguePage, FocusTargets, SessionLock, PairReset, NowPlayingLyrics>;
 inline std::optional<Message> decode(JsonObjectConst root, Direction direction, SessionState state) {
   if (!number_valid(root["protocol"], COMPANION_PROTOCOL_VERSION, COMPANION_PROTOCOL_VERSION, true) || !root["type"].is<const char *>()) return std::nullopt;
   const std::string type = root["type"].as<std::string>();
@@ -609,10 +666,26 @@ inline std::optional<Message> decode(JsonObjectConst root, Direction direction, 
     if (!root["usbWifiAddress"].isUnbound()) {
       if (!(root["usbWifiAddress"].is<bool>())) return std::nullopt;
     }
+    if (!root["features"].isUnbound()) {
+      if (!(root["features"].is<JsonArrayConst>() && root["features"].size() <= 16)) return std::nullopt;
+      for (JsonVariantConst item : root["features"].as<JsonArrayConst>()) {
+        if (!(string_valid(item, 1, 32))) return std::nullopt;
+      }
+    }
+    if (!root["artworkSide"].isUnbound()) {
+      if (!(number_valid(root["artworkSide"], 64, 480, true))) return std::nullopt;
+    }
     AuthAccepted result;
     result.capabilityVersion = root["capabilityVersion"].as<uint32_t>();
     if (!root["usbEditor"].isUnbound()) result.usbEditor = root["usbEditor"].as<bool>();
     if (!root["usbWifiAddress"].isUnbound()) result.usbWifiAddress = root["usbWifiAddress"].as<bool>();
+    if (!root["features"].isUnbound()) {
+    result.features.emplace();
+    for (JsonVariantConst item : root["features"].as<JsonArrayConst>()) {
+      result.features->push_back(item.as<std::string>());
+    }
+    }
+    if (!root["artworkSide"].isUnbound()) result.artworkSide = root["artworkSide"].as<uint32_t>();
     return result;
   }
   if (type == "capabilities") {
@@ -865,6 +938,30 @@ inline std::optional<Message> decode(JsonObjectConst root, Direction direction, 
     if (!root["artworkSHA256"].isUnbound()) {
       if (!(string_valid(root["artworkSHA256"], 1, 64) && hex_valid(root["artworkSHA256"]))) return std::nullopt;
     }
+    if (!root["liked"].isUnbound()) {
+      if (!(root["liked"].is<bool>())) return std::nullopt;
+    }
+    if (!root["upNext"].isUnbound()) {
+      if (!(root["upNext"].is<JsonArrayConst>() && root["upNext"].size() <= 10)) return std::nullopt;
+      for (JsonVariantConst item : root["upNext"].as<JsonArrayConst>()) {
+        if (!(item.is<JsonObjectConst>())) return std::nullopt;
+        {
+          if (!(string_valid(item.as<JsonObjectConst>()["id"], 1, 32))) return std::nullopt;
+        }
+        {
+          if (!(string_valid(item.as<JsonObjectConst>()["title"], 0, 128))) return std::nullopt;
+        }
+        {
+          if (!(string_valid(item.as<JsonObjectConst>()["artist"], 0, 128))) return std::nullopt;
+        }
+        if (!item.as<JsonObjectConst>()["durationMs"].isUnbound()) {
+          if (!(number_valid(item.as<JsonObjectConst>()["durationMs"], 0, 86400000, false))) return std::nullopt;
+        }
+      }
+    }
+    if (!root["upNextTotal"].isUnbound()) {
+      if (!(number_valid(root["upNextTotal"], 0, 100000, true))) return std::nullopt;
+    }
     NowPlaying result;
     result.generation = root["generation"].as<uint32_t>();
     result.applicationIdentifier = root["applicationIdentifier"].as<std::string>();
@@ -879,6 +976,14 @@ inline std::optional<Message> decode(JsonObjectConst root, Direction direction, 
     result.playbackRate = root["playbackRate"].as<double>();
     result.hasArtwork = root["hasArtwork"].as<bool>();
     if (!root["artworkSHA256"].isUnbound()) result.artworkSHA256 = root["artworkSHA256"].as<std::string>();
+    if (!root["liked"].isUnbound()) result.liked = root["liked"].as<bool>();
+    if (!root["upNext"].isUnbound()) {
+    result.upNext.emplace();
+    for (JsonVariantConst item : root["upNext"].as<JsonArrayConst>()) {
+      result.upNext->push_back({item["id"].as<std::string>(), item["title"].as<std::string>(), item["artist"].as<std::string>(), item["durationMs"].isUnbound() ? std::nullopt : std::optional<double>{item["durationMs"].as<double>()}});
+    }
+    }
+    if (!root["upNextTotal"].isUnbound()) result.upNextTotal = root["upNextTotal"].as<uint32_t>();
     return result;
   }
   if (type == "system_metrics") {
@@ -1278,6 +1383,47 @@ inline std::optional<Message> decode(JsonObjectConst root, Direction direction, 
     if (!(state == SessionState::CONNECTED)) return std::nullopt;
 
     PairReset result;
+    return result;
+  }
+  if (type == "now_playing.lyrics") {
+    if (direction != Direction::MAC_TO_PANEL) return std::nullopt;
+    if (!(state == SessionState::CONNECTED)) return std::nullopt;
+    {
+      if (!(number_valid(root["generation"], 1, 4294967295, true))) return std::nullopt;
+    }
+    {
+      if (!(string_valid(root["state"], 1, 11) && (std::string_view(root["state"].as<const char *>()) == "ok" || std::string_view(root["state"].as<const char *>()) == "none" || std::string_view(root["state"].as<const char *>()) == "loading" || std::string_view(root["state"].as<const char *>()) == "unsupported"))) return std::nullopt;
+    }
+    {
+      if (!(root["synced"].is<bool>())) return std::nullopt;
+    }
+    {
+      if (!(number_valid(root["total"], 0, 400, true))) return std::nullopt;
+    }
+    {
+      if (!(number_valid(root["offset"], 0, 400, true))) return std::nullopt;
+    }
+    {
+      if (!(root["lines"].is<JsonArrayConst>() && root["lines"].size() <= 64)) return std::nullopt;
+      for (JsonVariantConst item : root["lines"].as<JsonArrayConst>()) {
+        if (!(item.is<JsonObjectConst>())) return std::nullopt;
+        if (!item.as<JsonObjectConst>()["t"].isUnbound()) {
+          if (!(number_valid(item.as<JsonObjectConst>()["t"], 0, 86400000, true))) return std::nullopt;
+        }
+        {
+          if (!(string_valid(item.as<JsonObjectConst>()["text"], 0, 96))) return std::nullopt;
+        }
+      }
+    }
+    NowPlayingLyrics result;
+    result.generation = root["generation"].as<uint32_t>();
+    result.state = root["state"].as<std::string>();
+    result.synced = root["synced"].as<bool>();
+    result.total = root["total"].as<uint32_t>();
+    result.offset = root["offset"].as<uint32_t>();
+    for (JsonVariantConst item : root["lines"].as<JsonArrayConst>()) {
+      result.lines.push_back({item["t"].isUnbound() ? std::nullopt : std::optional<uint32_t>{item["t"].as<uint32_t>()}, item["text"].as<std::string>()});
+    }
     return result;
   }
   return std::nullopt;

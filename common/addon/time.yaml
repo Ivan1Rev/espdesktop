@@ -372,6 +372,30 @@ time:
         seconds: 0
         then:
           - script.execute: time_update
+      # Seconds add-on for the clock-bar time. Fires on every wall-clock second
+      # and returns at once unless the seconds setting is on, the time is valid
+      # and the clock-bar time is visible. It only ever touches the time label
+      # (never time_update, which re-applies the timezone and publishes sensors).
+      - seconds: '*'
+        then:
+          - lambda: |-
+              if (!id(clock_bar_seconds_enabled).state) return;
+              if (!id(panel_time).now().is_valid()) return;
+              // A full-screen sheet of a fork add-on covers the bar: nothing
+              // to draw. The sheet host rewrites the time once when the bar is
+              // uncovered. Always false in stock builds.
+              if (control_modal_covers_clock_bar()) return;
+              auto &display_modes = id(espdesktop_app).display();
+              // Same test clock_bar_apply uses for show_time. The bar is not
+              // visible in the clock screensaver or with the display off.
+              const ClockBarVisibility visibility = clock_bar_resolve_visibility(
+                  id(clock_bar_enabled).state, id(main_page)->obj,
+                  display_modes.target_mode(), display_modes.target_schedule_inactive());
+              const bool show_time = visibility.visible && id(clock_bar_time_enabled).state &&
+                  lv_scr_act() == id(main_page)->obj && navigation_active_subpage_slot() == 0 &&
+                  clock_bar_left_title().empty();
+              if (!show_time || lv_obj_has_flag(id(display_time), LV_OBJ_FLAG_HIDDEN)) return;
+              id(clock_bar_time_refresh).execute();
 
 script:
   - id: ntp_servers_apply_after_network
@@ -410,6 +434,22 @@ script:
       - script.execute: backlight_recalc_sunrise_sunset
       - script.execute: screen_schedule_check
 
+  # Clock-bar time text ("--:--" until the time is valid). Shared by the minute
+  # update, the seconds trigger and the seconds / AM-PM switches. It writes the
+  # label only when the text changed and touches nothing else.
+  - id: clock_bar_time_refresh
+    then:
+      - lambda: |-
+          const auto now = id(panel_time).now();
+          // Seconds only tick on the fully active display. The dimmed
+          // screensaver keeps the clock bar, so it falls back to hours and
+          // minutes there instead of redrawing every second.
+          const bool show_seconds = id(clock_bar_seconds_enabled).state &&
+              id(espdesktop_app).display().target_mode() == espdesktop::DisplayMode::ACTIVE;
+          clock_bar_update_time_label(
+              id(display_time), now.is_valid(), now.hour, now.minute, now.second,
+              id(clock_format_12h), show_seconds, id(clock_bar_am_pm_enabled).state);
+
   - id: time_update
     then:
       - lambda: |-
@@ -424,16 +464,7 @@ script:
                   espdesktop::DisplayMode::CLOCK);
           then:
             - script.execute: clock_screensaver_update_time
-      - lvgl.label.update:
-          id: display_time
-          text: !lambda |-
-            static char time_buf[8];
-            auto now = id(panel_time).now();
-            if (!now.is_valid()) return "--:--";
-            bool use_12h = id(clock_format_12h);
-            format_clock_time_without_suffix(time_buf, sizeof(time_buf),
-                                             now.hour, now.minute, use_12h);
-            return time_buf;
+      - script.execute: clock_bar_time_refresh
       - lambda: |-
           auto now = id(panel_time).now();
           if (now.is_valid()) {

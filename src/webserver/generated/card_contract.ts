@@ -10,7 +10,7 @@ type LargeNumbersRule = true | {
 };
 
 export const CARD_CONTRACT_VERSION = 1 as const;
-const STABLE_CARD_TYPES: readonly string[] = ["companion", "companion_mac_lock", "companion_app_volume", "companion_output_volume", "companion_input_volume", "companion_output_mute", "companion_input_mute", "companion_cough", "companion_obs_cough", "companion_input_device", "subpage"];
+const STABLE_CARD_TYPES: readonly string[] = ["companion", "companion_mac_lock", "companion_app_volume", "companion_output_volume", "companion_input_volume", "companion_output_mute", "companion_input_mute", "companion_cough", "companion_obs_cough", "companion_input_device", "subpage", "widget"];
 const PREVIEW_CARD_TYPES: readonly string[] = ["companion_window"];
 const REMOVE_ON_EDIT: readonly string[] = ["companion_webapp", "companion_audio", "wifi_qr", "wifi_qr_card", "companion_window"];
 export const CARD_CONTRACT_RETIRED_TYPES: readonly string[] = ["companion_window", "sensor", "local_sensor", "text_sensor", "internal", "wifi_qr", "wifi_qr_card", "screen_lock", "screensaver", "action", "local", "option_select", "calendar", "clock", "timezone", "webhook", "companion_webapp", "companion_audio", "S", "LS", "I", "SL", "SS", "A", "U", "WH"];
@@ -21,7 +21,7 @@ export function cardContractAvailability(type: string): "stable" | "preview" | "
   if (PREVIEW_CARD_TYPES.includes(type)) return "preview";
   return Object.hasOwn(CARD_CONTRACT_CARDS, type) || cardContractTypeRetired(type) ? "retired" : null;
 }
-export const CARD_CONTRACT_NORMALIZATION_HOOKS = ["normalize_action_fields", "action_large_numbers_supported", "normalize_action_options", "normalize_media_fields", "normalize_media_options", "normalize_fan_fields", "normalize_fan_options", "normalize_date_time_options", "normalize_mower_fields", "normalize_occupancy_fields", "normalize_occupancy_options", "normalize_access_fields", "normalize_access_options", "normalize_security_fields", "normalize_security_options", "normalize_weather_fields", "normalize_weather_options", "normalize_image_fields", "normalize_image_options", "normalize_climate_fields", "normalize_climate_options", "normalize_light_control_options", "normalize_subpage_fields", "normalize_subpage_options", "normalize_switch_options", "normalize_vacuum_fields"] as const;
+export const CARD_CONTRACT_NORMALIZATION_HOOKS = ["normalize_action_fields", "action_large_numbers_supported", "normalize_action_options", "normalize_media_fields", "normalize_media_options", "normalize_fan_fields", "normalize_fan_options", "normalize_date_time_options", "normalize_mower_fields", "normalize_occupancy_fields", "normalize_occupancy_options", "normalize_access_fields", "normalize_access_options", "normalize_security_fields", "normalize_security_options", "normalize_weather_fields", "normalize_weather_options", "normalize_image_fields", "normalize_image_options", "normalize_climate_fields", "normalize_climate_options", "normalize_light_control_options", "normalize_subpage_fields", "normalize_subpage_options", "normalize_switch_options", "normalize_vacuum_fields", "normalize_widget_options"] as const;
 export const CARD_CONTRACT_MIGRATION_ACTIONS: Readonly<Record<string, MigrationActionSpec>> = {
   "legacy_weather_forecast": {
     "when": [
@@ -3027,6 +3027,110 @@ export const CARD_CONTRACT_CARDS: Readonly<Record<string, CardTypeSpec>> = {
       "options": ""
     }
   },
+  "widget": {
+    "label": "Widget",
+    "allowInSubpage": true,
+    "domains": [],
+    "options": [
+      {
+        "name": "widget_kind",
+        "label": "Kind",
+        "kind": "choice",
+        "values": [
+          "now_playing",
+          "tools",
+          "clock",
+          "clock_analog",
+          "weather",
+          "date",
+          "performance",
+          "settings",
+          "timer"
+        ],
+        "defaultValue": "now_playing",
+        "omitDefault": false
+      },
+      {
+        "name": "widget_app",
+        "label": "Also open this app on the computer",
+        "kind": "text",
+        "omitDefault": true
+      },
+      {
+        "name": "widget_seconds",
+        "label": "Show seconds",
+        "kind": "flag",
+        "omitDefault": true
+      },
+      {
+        "name": "widget_am_pm",
+        "label": "Show AM / PM",
+        "kind": "flag",
+        "omitDefault": true
+      },
+      {
+        "name": "widget_no_date",
+        "label": "Hide the date",
+        "kind": "flag",
+        "omitDefault": true
+      }
+    ],
+    "normalization": {
+      "fields": {
+        "entity": {
+          "policy": "clear"
+        },
+        "label": {
+          "policy": "keep"
+        },
+        "icon": {
+          "policy": "default",
+          "value": "Auto"
+        },
+        "icon_on": {
+          "policy": "default",
+          "value": "Auto"
+        },
+        "sensor": {
+          "policy": "clear"
+        },
+        "unit": {
+          "policy": "clear"
+        },
+        "type": {
+          "policy": "default",
+          "value": "widget"
+        },
+        "precision": {
+          "policy": "clear"
+        },
+        "options": {
+          "policy": "hook",
+          "hook": "normalize_widget_options"
+        }
+      },
+      "unknownOptions": "drop",
+      "canonicalOptionOrder": [
+        "widget_kind",
+        "widget_app",
+        "widget_seconds",
+        "widget_am_pm",
+        "widget_no_date"
+      ],
+      "optionHook": "normalize_widget_options"
+    },
+    "default": {
+      "entity": "",
+      "label": "",
+      "icon": "Auto",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "widget",
+      "precision": "",
+      "options": "widget_kind=now_playing"
+    }
+  },
   "companion": {
     "label": "Companion",
     "allowInSubpage": true,
@@ -3139,6 +3243,22 @@ export const CARD_CONTRACT_CARDS: Readonly<Record<string, CardTypeSpec>> = {
         "omitDefault": true,
         "hidden": true,
         "docsHidden": true
+      },
+      {
+        "name": "app_sheet",
+        "label": "When tapped, also show",
+        "kind": "choice",
+        "values": [
+          "off",
+          "default",
+          "now_playing",
+          "claude_usage",
+          "trading"
+        ],
+        "defaultValue": "off",
+        "omitDefault": true,
+        "hidden": true,
+        "docsHidden": true
       }
     ],
     "normalization": {
@@ -3196,7 +3316,8 @@ export const CARD_CONTRACT_CARDS: Readonly<Record<string, CardTypeSpec>> = {
         "large_numbers",
         "stat_labels_off",
         "app_bg_color",
-        "app_hide_label"
+        "app_hide_label",
+        "app_sheet"
       ],
       "optionHook": "normalize_date_time_options"
     },
@@ -3713,6 +3834,18 @@ export const CARD_CONTRACT_CARDS: Readonly<Record<string, CardTypeSpec>> = {
   }
 };
 export const CARD_RUNTIME_SPECS: Readonly<Record<string, CardRuntimeSpec>> = {
+  "widget": {
+    "driver": "widget",
+    "capabilities": {
+      "informationOnly": false,
+      "subscriptions": false,
+      "actions": true,
+      "numericControl": false,
+      "modal": false,
+      "runtimeAllocation": false,
+      "subpage": true
+    }
+  },
   "timer": {
     "driver": "timer",
     "capabilities": {
@@ -4253,6 +4386,7 @@ export const CARD_CONTRACT_FAN_DEFAULT_ICON_ON: Readonly<Record<string, string>>
 export const CARD_CONTRACT_OPTION_SELECT_ACTION = "input_select.select_option";
 export const CARD_CONTRACT_OPTION_SELECT_ACTIONS = ["input_select.select_option", "select.select_option"] as const;
 export const CARD_CONTRACT_SUBPAGE_TYPE_CODES: Readonly<Record<string, string>> = {
+  "widget": "WG",
   "timer": "TM",
   "calendar": "D",
   "clock": "CK",
@@ -4297,6 +4431,7 @@ export const CARD_CONTRACT_SUBPAGE_TYPE_CODES: Readonly<Record<string, string>> 
   "subpage": "G"
 };
 export const CARD_CONTRACT_SUBPAGE_TYPES_BY_CODE: Readonly<Record<string, string>> = {
+  "WG": "widget",
   "TM": "timer",
   "D": "calendar",
   "CK": "clock",
@@ -4353,6 +4488,7 @@ export const CARD_CONTRACT_OPTION_NAMES: Readonly<Record<string, string>> = {
   "alarm_card_type": "alarm_card_type",
   "app_bg_color": "app_bg_color",
   "app_hide_label": "app_hide_label",
+  "app_sheet": "app_sheet",
   "app_shortcut_preset": "app_shortcut_preset",
   "app_shortcuts": "app_shortcuts",
   "app_shortcuts_tabs": "app_shortcuts_tabs",
@@ -4418,6 +4554,11 @@ export const CARD_CONTRACT_OPTION_NAMES: Readonly<Record<string, string>> = {
   "vacuum_mode": "vacuum_mode",
   "volume_max": "volume_max",
   "weather_mode": "weather_mode",
+  "widget_am_pm": "widget_am_pm",
+  "widget_app": "widget_app",
+  "widget_kind": "widget_kind",
+  "widget_no_date": "widget_no_date",
+  "widget_seconds": "widget_seconds",
   "wind_source": "wind_source"
 };
 

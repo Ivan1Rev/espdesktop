@@ -136,9 +136,14 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
 
         postClockBarTime,
         postClockBarNightMode,
+        postClockBarSeconds,
+        postClockBarAmPm,
+        postClockBarNowPlaying,
+        postNowPlayingAutoOpen,
         postNetworkStatusIcon,
 
         postSubpageChevron,
+        postCardContentCentered,
         postReturnHomeOnAppSwitch,
         postSubpageTitleBar,
     } = controllers.clockBarPostApi;
@@ -284,9 +289,14 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
                 clock_bar: state.clockBarOn,
                 clock_bar_time: state.clockBarTimeOn,
                 clock_bar_night_mode: state.clockBarNightModeOn,
+                clock_bar_seconds: state.clockBarSecondsOn,
+                clock_bar_am_pm: state.clockBarAmPmOn,
+                clock_bar_now_playing: state.clockBarNowPlayingOn,
+                now_playing_auto_open: state.nowPlayingAutoOpenOn,
                 network_status_icon: state.networkStatusOn,
 
                 subpage_chevron: state.subpageChevronsOn,
+                card_content_centered: state.cardContentCenteredOn,
                 auto_open_app_subpages: nativeAppSubpagePreference(nativeDocument?.settings) ??
                     (controllers.nativePanelConfig?.client?.supportsAppSubpagePreference() ? state.autoOpenAppSubpages : undefined),
                 return_home_on_app_switch: state.returnHomeOnAppSwitch,
@@ -563,9 +573,14 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
                     postClockBar(importedSettings.clockBar);
                     postClockBarTime(importedSettings.clockBarTime);
                     postClockBarNightMode(importedSettings.clockBarNightMode);
+                    postClockBarSeconds(importedSettings.clockBarSeconds);
+                    postClockBarAmPm(importedSettings.clockBarAmPm);
+                    postClockBarNowPlaying(importedSettings.clockBarNowPlaying);
+                    postNowPlayingAutoOpen(importedSettings.nowPlayingAutoOpen);
                     postNetworkStatusIcon(importedSettings.networkStatusIcon);
 
                     postSubpageChevron(importedSettings.subpageChevron);
+                    postCardContentCentered(importedSettings.cardContentCentered);
                     postReturnHomeOnAppSwitch(importedSettings.returnHomeOnAppSwitch);
                     postSubpageTitleBar(importedSettings.subpageTitleBar);
                     var importedTimezone: any = importedSettings.timezone;
@@ -624,9 +639,14 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
                     state.clockBarOn = importedSettings.clockBar;
                     state.clockBarTimeOn = importedSettings.clockBarTime;
                     state.clockBarNightModeOn = importedSettings.clockBarNightMode;
+                    state.clockBarSecondsOn = importedSettings.clockBarSeconds;
+                    state.clockBarAmPmOn = importedSettings.clockBarAmPm;
+                    state.clockBarNowPlayingOn = importedSettings.clockBarNowPlaying;
+                    state.nowPlayingAutoOpenOn = importedSettings.nowPlayingAutoOpen;
                     state.networkStatusOn = importedSettings.networkStatusIcon;
 
                     state.subpageChevronsOn = importedSettings.subpageChevron;
+                    state.cardContentCenteredOn = importedSettings.cardContentCentered;
                     state.returnHomeOnAppSwitch = importedSettings.returnHomeOnAppSwitch;
                     state.subpageTitleBarOn = importedSettings.subpageTitleBar;
                     state.timezone = importedTimezone;

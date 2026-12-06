@@ -636,6 +636,11 @@ const panelSettings = model.normalizeBackupPanelSettings({
   clock_bar_temperature_entities: "sensor.porch_temperature",
   clock_bar_time: false,
   clock_bar_night_mode: true,
+  clock_bar_seconds: true,
+  clock_bar_am_pm: true,
+  clock_bar_now_playing: true,
+  now_playing_auto_open: true,
+  card_content_centered: true,
   network_status_icon: false,
   voice_services: true,
   alarm_delay_audio: true,
@@ -685,6 +690,11 @@ for (const retired of ["temperatureUnit", "outdoorTempEnable", "indoorTempEnable
 }
 assert.strictEqual(panelSettings.clockBarTime, false, "panel clock bar time imports");
 assert.strictEqual(panelSettings.clockBarNightMode, true, "panel clock bar night mode icon imports");
+assert.strictEqual(panelSettings.clockBarSeconds, true, "panel clock bar seconds imports");
+assert.strictEqual(panelSettings.clockBarAmPm, true, "panel clock bar AM / PM imports");
+assert.strictEqual(panelSettings.clockBarNowPlaying, true, "panel clock bar now-playing icon imports");
+assert.strictEqual(panelSettings.nowPlayingAutoOpen, true, "panel Spotify pop-up auto-open imports");
+assert.strictEqual(panelSettings.cardContentCentered, true, "panel centre card content imports");
 assert.strictEqual(panelSettings.networkStatusIcon, false, "panel clock bar network status imports");
 assert.strictEqual(panelSettings.language, "it", "panel language imports");
 assert.strictEqual(panelSettings.clockFormat, "24h", "panel clock format validates against options");
@@ -778,6 +788,11 @@ const legacyPanelSettings = model.normalizeBackupPanelSettings({}, {
 });
 assert.strictEqual(legacyPanelSettings.clockBarTime, true, "legacy panel settings default clock bar time on");
 assert.strictEqual(legacyPanelSettings.clockBarNightMode, false, "legacy panel settings default clock bar night mode icon off");
+assert.strictEqual(legacyPanelSettings.clockBarSeconds, false, "legacy panel settings default clock bar seconds off");
+assert.strictEqual(legacyPanelSettings.clockBarAmPm, false, "legacy panel settings default clock bar AM / PM off");
+assert.strictEqual(legacyPanelSettings.clockBarNowPlaying, false, "legacy panel settings default clock bar now-playing icon off");
+assert.strictEqual(legacyPanelSettings.nowPlayingAutoOpen, false, "legacy panel settings default Spotify pop-up auto-open off");
+assert.strictEqual(legacyPanelSettings.cardContentCentered, false, "legacy panel settings default centre card content off");
 assert.strictEqual(legacyPanelSettings.autoUpdate, false, "legacy panel settings keep current firmware auto-update setting");
 assert.strictEqual(legacyPanelSettings.updateFrequency, "Monthly", "legacy panel settings keep current firmware update frequency");
 

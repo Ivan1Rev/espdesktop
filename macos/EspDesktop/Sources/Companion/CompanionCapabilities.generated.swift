@@ -51,6 +51,7 @@ enum CompanionCapabilities {
         "focus.targets",
         "session.lock",
         "pair.reset",
+        "now_playing.lyrics",
     ]
     static let cardModes: [String: String] = [
         "app": "Applications",

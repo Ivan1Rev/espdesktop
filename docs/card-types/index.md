@@ -13,6 +13,7 @@ Cards show information and controls on the display. Mac controls use the paired 
 |---|---|
 | Launch apps, run keyboard shortcuts, or open websites and folders | [Companion](/#what-you-can-control) |
 | Open another page of cards | [Subpage](/features/subpages) |
+| Show the song playing on Spotify, a timer, or open the panel's tools | [Widgets](/card-types/widgets) |
 
 ## Removed Mac audio cards
 

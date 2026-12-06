@@ -141,6 +141,19 @@ export function createWebStyles(dragAnimation: boolean): string {
         "display:block;stroke:var(--card-active-color);stroke-width:6}" +
         ".sp-btn.sp-companion-app-icon-card:active{background-color:var(--sp-companion-app-icon-active)!important;--card-text-color:var(--sp-companion-app-icon-active-text)!important;filter:none}" +
         ".sp-btn>.sp-btn-label,.sp-btn>.sp-btn-label-row{margin-top:auto}" +
+        // Panel setting "Centre card content": the label text is centred on its bottom line(s) and the
+        // icon (or number) is centred in the space above it. App-icon images are placed by resizeCardIcon.
+        ".sp-card-content-centered .sp-btn{text-align:center}" +
+        ".sp-card-content-centered .sp-btn-label-row{justify-content:center}" +
+        // The editor-only "open subpage" chevron normally follows the label. Park it at the bottom-left (where
+        // hidden-label cards already show it) so the label stays centred and the chevron stays clear of the resize handle.
+        ".sp-card-content-centered .sp-btn:not([data-icon-size=large]) .sp-btn-label-row:has(>.sp-btn-label+.sp-subpage-badge){display:grid;grid-template-columns:1fr auto 1fr}" +
+        ".sp-card-content-centered .sp-btn:not([data-icon-size=large]) .sp-btn-label-row>.sp-btn-label+.sp-subpage-badge{grid-area:1/1;justify-self:start}" +
+        ".sp-card-content-centered .sp-btn:not([data-icon-size=large]) .sp-btn-label-row:has(>.sp-btn-label+.sp-subpage-badge)>.sp-btn-label{grid-area:1/2}" +
+        ".sp-card-content-centered .sp-btn>.sp-btn-icon:not(.sp-companion-app-icon):not(.sp-app-back-icon):not([hidden])," +
+        ".sp-card-content-centered .sp-btn>.sp-sensor-preview{position:relative;left:auto;top:auto;flex:1 1 0;min-height:0;display:flex;justify-content:center}" +
+        ".sp-card-content-centered .sp-btn>.sp-btn-icon:not(.sp-companion-app-icon):not(.sp-app-back-icon):not([hidden]){align-items:center}" +
+        ".sp-card-content-centered .sp-btn>.sp-sensor-preview{flex-wrap:wrap;align-content:center}" +
         ".sp-obs-label.sp-btn-label-row{display:block}.sp-obs-detail{display:block;margin-top:.1em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--btn-sublabel,calc(var(--btn-label)*.82));opacity:.8}.sp-obs-detail:empty{display:none}.sp-obs-unavailable .sp-btn-label,.sp-obs-unavailable .sp-obs-detail,.sp-obs-unavailable .sp-btn-icon{opacity:.6}" +
         ".sp-btn-label{display:block;max-height:var(--btn-label-max-height);overflow:hidden;word-break:break-word;min-height:0}" +
         ".sp-btn.sp-weather-wind-card>.sp-btn-label{max-height:none}" +

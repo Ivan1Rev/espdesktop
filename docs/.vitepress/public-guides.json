@@ -25,7 +25,8 @@
     "mac-controls/folders.md",
     "mac-controls/shortcuts.md",
     "reference/shortcut-presets.md",
-    "mac-controls/apple-shortcuts.md"
+    "mac-controls/apple-shortcuts.md",
+    "card-types/widgets.md"
   ],
   "OBS Studio controls": [
     "obs-studio.md",

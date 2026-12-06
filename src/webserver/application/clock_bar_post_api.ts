@@ -9,10 +9,15 @@ export interface ClockBarPostApiFeature {
 
     postClockBarTime(on?: any): void;
     postClockBarNightMode(on?: any): void;
+    postClockBarSeconds(on?: any): void;
+    postClockBarAmPm(on?: any): void;
+    postClockBarNowPlaying(on?: any): void;
+    postNowPlayingAutoOpen(on?: any): void;
     postNetworkStatusIcon(on?: any): void;
     postBatteryStatus(on?: any): void;
 
     postSubpageChevron(on?: any): void;
+    postCardContentCentered(on?: any): void;
     postReturnHomeOnAppSwitch(on?: any): void;
     postSubpageTitleBar(on?: any): void;
 }
@@ -49,6 +54,22 @@ export function createClockBarPostApiFeature(
     function postClockBarNightMode(this: any, on?: any) {
         postSwitchWithObjectIds(entityName("screen_clock_bar_night_mode"), entityObjectIds("screen_clock_bar_night_mode"), on, CLOCK_BAR_NIGHT_MODE_UNAVAILABLE);
     }
+    var CLOCK_BAR_SECONDS_UNAVAILABLE: any = "Clock bar seconds setting is not available on this firmware. Update the device firmware, then reload this page.";
+    function postClockBarSeconds(this: any, on?: any) {
+        postSwitchWithObjectIds(entityName("screen_clock_bar_seconds"), entityObjectIds("screen_clock_bar_seconds"), on, CLOCK_BAR_SECONDS_UNAVAILABLE);
+    }
+    var CLOCK_BAR_AM_PM_UNAVAILABLE: any = "Clock bar AM / PM setting is not available on this firmware. Update the device firmware, then reload this page.";
+    function postClockBarAmPm(this: any, on?: any) {
+        postSwitchWithObjectIds(entityName("screen_clock_bar_am_pm"), entityObjectIds("screen_clock_bar_am_pm"), on, CLOCK_BAR_AM_PM_UNAVAILABLE);
+    }
+    var CLOCK_BAR_NOW_PLAYING_UNAVAILABLE: any = "Clock bar now-playing icon setting is not available on this firmware. Update the device firmware, then reload this page.";
+    function postClockBarNowPlaying(this: any, on?: any) {
+        postSwitchWithObjectIds(entityName("screen_clock_bar_now_playing"), entityObjectIds("screen_clock_bar_now_playing"), on, CLOCK_BAR_NOW_PLAYING_UNAVAILABLE);
+    }
+    var NOW_PLAYING_AUTO_OPEN_UNAVAILABLE: any = "Spotify pop-up setting is not available on this firmware. Update the device firmware, then reload this page.";
+    function postNowPlayingAutoOpen(this: any, on?: any) {
+        postSwitchWithObjectIds(entityName("now_playing_auto_open"), entityObjectIds("now_playing_auto_open"), on, NOW_PLAYING_AUTO_OPEN_UNAVAILABLE);
+    }
     var NETWORK_STATUS_ICON_UNAVAILABLE: any = "Network status icon setting is not available on this firmware. Update the device firmware, then reload this page.";
     function postNetworkStatusIcon(this: any, on?: any) {
         postSwitchWithObjectIds(entityName("screen_network_status_icon"), entityObjectIds("screen_network_status_icon"), on, NETWORK_STATUS_ICON_UNAVAILABLE);
@@ -62,6 +83,10 @@ export function createClockBarPostApiFeature(
     var SUBPAGE_CHEVRON_UNAVAILABLE: any = "Subpage chevron setting is not available on this firmware. Update the device firmware, then reload this page.";
     function postSubpageChevron(this: any, on?: any) {
         postSwitchWithObjectIds(entityName("screen_subpage_chevron"), entityObjectIds("screen_subpage_chevron"), on, SUBPAGE_CHEVRON_UNAVAILABLE);
+    }
+    var CARD_CONTENT_CENTERED_UNAVAILABLE: any = "Centre card content setting is not available on this firmware. Update the device firmware, then reload this page.";
+    function postCardContentCentered(this: any, on?: any) {
+        postSwitchWithObjectIds(entityName("screen_card_content_centered"), entityObjectIds("screen_card_content_centered"), on, CARD_CONTENT_CENTERED_UNAVAILABLE);
     }
     function postSubpageTitleBar(on?: any) {
         postSwitchWithObjectIds(entityName("screen_subpage_title_bar"), entityObjectIds("screen_subpage_title_bar"), on,
@@ -80,10 +105,15 @@ export function createClockBarPostApiFeature(
 
         postClockBarTime,
         postClockBarNightMode,
+        postClockBarSeconds,
+        postClockBarAmPm,
+        postClockBarNowPlaying,
+        postNowPlayingAutoOpen,
         postNetworkStatusIcon,
         postBatteryStatus,
 
         postSubpageChevron,
+        postCardContentCentered,
         postReturnHomeOnAppSwitch,
         postSubpageTitleBar,
     };

@@ -172,6 +172,11 @@ export interface PanelSettings {
   clock_bar: boolean;
   clock_bar_time?: boolean;
   clock_bar_night_mode?: boolean;
+  clock_bar_seconds?: boolean;
+  clock_bar_am_pm?: boolean;
+  clock_bar_now_playing?: boolean;
+  now_playing_auto_open?: boolean;
+  card_content_centered?: boolean;
   network_status_icon: boolean;
   battery_status?: boolean;
 

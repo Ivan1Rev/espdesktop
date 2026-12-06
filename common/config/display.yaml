@@ -42,11 +42,29 @@ esphome:
             app.bind_panel_scalar(Setting::SCREEN_CLOCK_BAR_TIME, [](std::string_view value) {
               id(clock_bar_time_enabled).publish_state(value == "1");
             });
+            app.bind_panel_scalar(Setting::SCREEN_CLOCK_BAR_SECONDS, [](std::string_view value) {
+              id(clock_bar_seconds_enabled).publish_state(value == "1");
+            });
+            app.bind_panel_scalar(Setting::SCREEN_CLOCK_BAR_AM_PM, [](std::string_view value) {
+              id(clock_bar_am_pm_enabled).publish_state(value == "1");
+            });
+            app.bind_panel_scalar(Setting::SCREEN_CLOCK_BAR_NOW_PLAYING, [](std::string_view value) {
+              id(clock_bar_now_playing_enabled).publish_state(value == "1");
+            });
+            app.bind_panel_scalar(Setting::NOW_PLAYING_AUTO_OPEN, [](std::string_view value) {
+              id(now_playing_auto_open_enabled).publish_state(value == "1");
+            });
             app.bind_panel_scalar(Setting::SCREEN_SUBPAGE_TITLE_BAR, [](std::string_view value) {
               id(subpage_title_bar_enabled).publish_state(value == "1");
             });
             app.bind_panel_scalar(Setting::SCREEN_SUBPAGE_CHEVRON, [](std::string_view value) {
               id(subpage_chevrons_enabled).publish_state(value == "1");
+            });
+            app.bind_panel_scalar(Setting::SCREEN_CARD_CONTENT_CENTERED, [](std::string_view value) {
+              // The flag is read when cards are (re)configured; the switch
+              // below then schedules the grid refresh.
+              set_card_content_centered(value == "1");
+              id(card_content_centered_enabled).publish_state(value == "1");
             });
             app.bind_panel_scalar(Setting::COMPANION_AUTO_OPEN_APP_SUBPAGES, [](std::string_view value) {
               const bool enabled = value == "1";
@@ -120,6 +138,16 @@ esphome:
                       id(espdesktop_app).display().target_schedule_inactive()) &&
                     id(clock_bar_time_enabled).state && lv_scr_act() == id(main_page)->obj &&
                     navigation_active_subpage_slot() == 0 && clock_bar_left_title().empty()));
+              // Seconds add-on: the seconds tick skips a hidden time label, so
+              // refresh it once when it comes back (for example after a title).
+              static bool time_label_was_hidden = true;
+              const bool time_label_hidden =
+                  lv_obj_has_flag(id(display_time), LV_OBJ_FLAG_HIDDEN);
+              if (time_label_was_hidden && !time_label_hidden &&
+                  id(clock_bar_seconds_enabled).state) {
+                id(clock_bar_time_refresh).execute();
+              }
+              time_label_was_hidden = time_label_hidden;
               lv_obj_set_style_text_font(
                   id(temperatures),
                   !clock_bar_companion_subpage_label().empty() && clock_bar_modal_label().empty()
@@ -247,7 +275,12 @@ script:
               clock_bar_label_y,
               clock_bar_right_x,
               clock_bar_icon_y,
-              ${clock_bar_item_gap});
+              ${clock_bar_item_gap},
+              // Seconds / AM-PM add-ons: 0 (both off) keeps the stock width.
+              clock_bar_time_min_width(
+                  lv_obj_get_style_text_font(id(display_time), LV_PART_MAIN),
+                  id(clock_bar_seconds_enabled).state,
+                  id(clock_bar_am_pm_enabled).state));
           lv_obj_set_style_text_font(
               id(temperatures),
               companion_app_subpage && clock_bar_modal_label().empty()
@@ -258,6 +291,9 @@ script:
               LV_PART_MAIN);
 
           if (show_time) {
+            // Seconds add-on: the seconds tick skips a hidden time label, so
+            // bring its text up to date before it is shown again.
+            if (id(clock_bar_seconds_enabled).state) id(clock_bar_time_refresh).execute();
             lv_obj_clear_flag(id(display_time), LV_OBJ_FLAG_HIDDEN);
           } else {
             lv_obj_add_flag(id(display_time), LV_OBJ_FLAG_HIDDEN);
@@ -370,6 +406,93 @@ switch:
     on_turn_off:
       - script.execute: clock_bar_apply
 
+  # Add-on: seconds in the clock-bar time ("14:34:07"). The label is widened by
+  # clock_bar_apply and ticked by the seconds trigger in time.yaml.
+  - platform: template
+    name: "${entity_screen_clock_bar_seconds}"
+    internal: true
+    id: clock_bar_seconds_enabled
+    optimistic: false
+    restore_mode: DISABLED
+    entity_category: config
+    icon: "mdi:clock-digital"
+    web_server:
+      sorting_group_id: sg_display
+    turn_on_action:
+      - lambda: 'id(espdesktop_app).edit_panel_scalar(espdesktop::panel_settings::ScalarSetting::SCREEN_CLOCK_BAR_SECONDS, "1");'
+    turn_off_action:
+      - lambda: 'id(espdesktop_app).edit_panel_scalar(espdesktop::panel_settings::ScalarSetting::SCREEN_CLOCK_BAR_SECONDS, "0");'
+    on_turn_on:
+      - script.execute: clock_bar_apply
+      - script.execute: clock_bar_time_refresh
+    on_turn_off:
+      - script.execute: clock_bar_apply
+      - script.execute: clock_bar_time_refresh
+
+  # Add-on: " AM" / " PM" after the clock-bar time in 12-hour format
+  # ("2:34 PM"). No effect in 24-hour format.
+  - platform: template
+    name: "${entity_screen_clock_bar_am_pm}"
+    internal: true
+    id: clock_bar_am_pm_enabled
+    optimistic: false
+    restore_mode: DISABLED
+    entity_category: config
+    icon: "mdi:clock-time-four-outline"
+    web_server:
+      sorting_group_id: sg_display
+    turn_on_action:
+      - lambda: 'id(espdesktop_app).edit_panel_scalar(espdesktop::panel_settings::ScalarSetting::SCREEN_CLOCK_BAR_AM_PM, "1");'
+    turn_off_action:
+      - lambda: 'id(espdesktop_app).edit_panel_scalar(espdesktop::panel_settings::ScalarSetting::SCREEN_CLOCK_BAR_AM_PM, "0");'
+    on_turn_on:
+      - script.execute: clock_bar_apply
+      - script.execute: clock_bar_time_refresh
+    on_turn_off:
+      - script.execute: clock_bar_apply
+      - script.execute: clock_bar_time_refresh
+
+  # Add-on: a small music note beside the status icons while a song plays on
+  # the computer. The icon itself comes with the Spotify package
+  # (common/device/now_playing_popup.yaml); without it this switch only stores
+  # the setting.
+  - platform: template
+    name: "${entity_screen_clock_bar_now_playing}"
+    internal: true
+    id: clock_bar_now_playing_enabled
+    optimistic: false
+    restore_mode: DISABLED
+    entity_category: config
+    icon: "mdi:music-note"
+    web_server:
+      sorting_group_id: sg_display
+    turn_on_action:
+      - lambda: 'id(espdesktop_app).edit_panel_scalar(espdesktop::panel_settings::ScalarSetting::SCREEN_CLOCK_BAR_NOW_PLAYING, "1");'
+    turn_off_action:
+      - lambda: 'id(espdesktop_app).edit_panel_scalar(espdesktop::panel_settings::ScalarSetting::SCREEN_CLOCK_BAR_NOW_PLAYING, "0");'
+    on_turn_on:
+      - script.execute: clock_bar_apply
+    on_turn_off:
+      - script.execute: clock_bar_apply
+
+  # Add-on: the Spotify pop-up also opens by itself on every new song (how it
+  # behaved at first). Off, it opens only when something asks for it. Read by
+  # the Spotify package; without it this switch only stores the setting.
+  - platform: template
+    name: "${entity_now_playing_auto_open}"
+    internal: true
+    id: now_playing_auto_open_enabled
+    optimistic: false
+    restore_mode: DISABLED
+    entity_category: config
+    icon: "mdi:music-box-outline"
+    web_server:
+      sorting_group_id: sg_display
+    turn_on_action:
+      - lambda: 'id(espdesktop_app).edit_panel_scalar(espdesktop::panel_settings::ScalarSetting::NOW_PLAYING_AUTO_OPEN, "1");'
+    turn_off_action:
+      - lambda: 'id(espdesktop_app).edit_panel_scalar(espdesktop::panel_settings::ScalarSetting::NOW_PLAYING_AUTO_OPEN, "0");'
+
   - platform: template
     name: "${entity_screen_subpage_title_bar}"
     internal: true
@@ -433,6 +556,28 @@ switch:
       - lambda: 'id(espdesktop_app).edit_panel_scalar(espdesktop::panel_settings::ScalarSetting::SCREEN_SUBPAGE_CHEVRON, "1");'
     turn_off_action:
       - lambda: 'id(espdesktop_app).edit_panel_scalar(espdesktop::panel_settings::ScalarSetting::SCREEN_SUBPAGE_CHEVRON, "0");'
+    on_turn_on:
+      - script.execute: refresh_button_grid
+    on_turn_off:
+      - script.execute: refresh_button_grid
+
+  # Add-on: centre every grid card's content (icon or value above a centred
+  # label). OFF is the stock top-left icon / bottom-left label look. The cards
+  # are re-laid-out by the same delayed grid refresh the chevron setting uses.
+  - platform: template
+    name: "${entity_screen_card_content_centered}"
+    internal: true
+    id: card_content_centered_enabled
+    optimistic: false
+    restore_mode: DISABLED
+    entity_category: config
+    icon: "mdi:format-align-center"
+    web_server:
+      sorting_group_id: sg_display
+    turn_on_action:
+      - lambda: 'id(espdesktop_app).edit_panel_scalar(espdesktop::panel_settings::ScalarSetting::SCREEN_CARD_CONTENT_CENTERED, "1");'
+    turn_off_action:
+      - lambda: 'id(espdesktop_app).edit_panel_scalar(espdesktop::panel_settings::ScalarSetting::SCREEN_CARD_CONTENT_CENTERED, "0");'
     on_turn_on:
       - script.execute: refresh_button_grid
     on_turn_off:

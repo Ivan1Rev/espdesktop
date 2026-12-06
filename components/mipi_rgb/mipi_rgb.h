@@ -9,6 +9,9 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "frame_buffer_pair.h"
+#ifdef ESPDESKTOP_DEBUG_REMOTE
+#include <atomic>
+#endif
 #ifdef USE_SPI
 #include "esphome/components/spi/spi.h"
 #endif
@@ -35,9 +38,16 @@ class MipiRgb : public display::Display {
 #if defined(USE_ESP32_VARIANT_ESP32S3)
   void resync_scanout();
 #endif
-#ifdef ESPDESKTOP_S3_DISPLAY_RESET_TEST
+#if defined(ESPDESKTOP_S3_DISPLAY_RESET_TEST) || defined(ESPDESKTOP_DEBUG_REMOTE)
   // Call on the ESPHome loop, between drawing operations.
   bool copy_presented_frame(uint16_t *pixels, size_t pixel_count) const;
+#endif
+#ifdef ESPDESKTOP_DEBUG_REMOTE
+  // Any task. Copies the frame that is being scanned out without help from
+  // the loop. Returns false when a present overlapped the copy (the pixels are
+  // then undefined: retry) or the panel is not double buffered (use
+  // copy_presented_frame on the loop instead).
+  bool snapshot_presented_frame(uint16_t *pixels, size_t pixel_count) const;
 #endif
   void setup() override;
   void loop() override;
@@ -87,6 +97,12 @@ class MipiRgb : public display::Display {
   bool double_buffered_ = false;
   bool frame_active_ = false;
   FrameBufferPair frames_;
+#ifdef ESPDESKTOP_DEBUG_REMOTE
+  // Sequence lock for snapshot_presented_frame(): odd while end_frame() is
+  // presenting and swapping, even while the front buffer is stable.
+  std::atomic<uint32_t> present_sequence_{0};
+  std::atomic<const uint16_t *> presented_{nullptr};
+#endif
   StaticSemaphore_t frame_done_storage_{};
   SemaphoreHandle_t frame_done_ = nullptr;
   void setup_enables_();

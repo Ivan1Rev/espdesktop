@@ -213,6 +213,9 @@ void MipiRgb::common_setup_() {
       std::memset(back, 0, this->width_ * this->height_ * sizeof(uint16_t));
       this->frames_.reset(static_cast<uint16_t *>(front), static_cast<uint16_t *>(back),
                           this->width_, this->height_);
+#ifdef ESPDESKTOP_DEBUG_REMOTE
+      this->presented_.store(this->frames_.front());
+#endif
       this->frame_done_ = xSemaphoreCreateBinaryStatic(&this->frame_done_storage_);
       esp_lcd_rgb_panel_event_callbacks_t callbacks{};
       callbacks.on_frame_buf_complete = frame_complete_;
@@ -247,6 +250,11 @@ void MipiRgb::end_frame() {
   if (!this->frame_active_ || this->is_failed()) return;
   this->frame_active_ = false;
   if (!this->frames_.dirty()) return;
+#ifdef ESPDESKTOP_DEBUG_REMOTE
+  // Odd: the front buffer is about to change (see snapshot_presented_frame).
+  // A failed present below leaves it odd; the display is then marked failed.
+  this->present_sequence_.fetch_add(1);
+#endif
   esp_err_t err = esp_lcd_panel_draw_bitmap(this->handle_, 0, 0, this->width_, this->height_,
                                            this->frames_.pending());
   if (err != ESP_OK) {
@@ -262,6 +270,10 @@ void MipiRgb::end_frame() {
     return;
   }
   this->frames_.complete();
+#ifdef ESPDESKTOP_DEBUG_REMOTE
+  this->presented_.store(this->frames_.front());
+  this->present_sequence_.fetch_add(1);
+#endif
 }
 
 #if defined(USE_ESP32_VARIANT_ESP32S3)
@@ -279,7 +291,7 @@ void MipiRgb::resync_scanout() {
 }
 #endif
 
-#ifdef ESPDESKTOP_S3_DISPLAY_RESET_TEST
+#if defined(ESPDESKTOP_S3_DISPLAY_RESET_TEST) || defined(ESPDESKTOP_DEBUG_REMOTE)
 bool MipiRgb::copy_presented_frame(uint16_t *pixels, size_t pixel_count) const {
   if (this->handle_ == nullptr || this->is_failed() || this->frame_active_ ||
       pixel_count != this->width_ * this->height_) {
@@ -299,6 +311,27 @@ bool MipiRgb::copy_presented_frame(uint16_t *pixels, size_t pixel_count) const {
   }
   std::memcpy(pixels, front, pixel_count * sizeof(uint16_t));
   return true;
+}
+#endif
+
+#ifdef ESPDESKTOP_DEBUG_REMOTE
+bool MipiRgb::snapshot_presented_frame(uint16_t *pixels, size_t pixel_count) const {
+  if (this->handle_ == nullptr || this->is_failed() || !this->double_buffered_ || pixels == nullptr ||
+      pixel_count != this->width_ * this->height_) {
+    return false;
+  }
+  // The front buffer is written by nobody while it is scanned out; it only
+  // changes when end_frame() swaps the pair, which makes the sequence odd
+  // before it submits the new frame and even again after the swap. An
+  // unchanged even sequence around the copy therefore proves the copy is one
+  // complete presented frame. Both buffers are never freed, so a copy that
+  // loses the race reads valid memory and is simply discarded.
+  const uint32_t before = this->present_sequence_.load();
+  if ((before & 1u) != 0) return false;
+  const uint16_t *front = this->presented_.load();
+  if (front == nullptr) return false;
+  std::memcpy(pixels, front, pixel_count * sizeof(uint16_t));
+  return this->present_sequence_.load() == before;
 }
 #endif
 

@@ -11,7 +11,7 @@
   "summary": {
     "deviceProfiles": 10,
     "cardTypes": 41,
-    "entityNames": 90,
+    "entityNames": 95,
     "icons": 363,
     "structuralIcons": 42,
     "compatibilityFixtureGroups": 2
@@ -5369,6 +5369,22 @@
             "omitDefault": true,
             "hidden": true,
             "docsHidden": true
+          },
+          {
+            "name": "app_sheet",
+            "label": "When tapped, also show",
+            "kind": "choice",
+            "values": [
+              "off",
+              "default",
+              "now_playing",
+              "claude_usage",
+              "trading"
+            ],
+            "defaultValue": "off",
+            "omitDefault": true,
+            "hidden": true,
+            "docsHidden": true
           }
         ],
         "normalization": {
@@ -5426,7 +5442,8 @@
             "large_numbers",
             "stat_labels_off",
             "app_bg_color",
-            "app_hide_label"
+            "app_hide_label",
+            "app_sheet"
           ],
           "optionHook": "normalize_date_time_options"
         },
@@ -6314,6 +6331,45 @@
         ]
       },
       {
+        "key": "screen_clock_bar_seconds",
+        "domain": "switch",
+        "name": "Screen: Clock Bar Seconds",
+        "objectIds": [
+          "screen__clock_bar_seconds",
+          "screen_clock_bar_seconds",
+          "clock_bar_seconds_enabled"
+        ],
+        "groups": [
+          "settings"
+        ]
+      },
+      {
+        "key": "screen_clock_bar_am_pm",
+        "domain": "switch",
+        "name": "Screen: Clock Bar AM PM",
+        "objectIds": [
+          "screen__clock_bar_am_pm",
+          "screen_clock_bar_am_pm",
+          "clock_bar_am_pm_enabled"
+        ],
+        "groups": [
+          "settings"
+        ]
+      },
+      {
+        "key": "screen_clock_bar_now_playing",
+        "domain": "switch",
+        "name": "Screen: Clock Bar Now Playing",
+        "objectIds": [
+          "screen__clock_bar_now_playing",
+          "screen_clock_bar_now_playing",
+          "clock_bar_now_playing_enabled"
+        ],
+        "groups": [
+          "settings"
+        ]
+      },
+      {
         "key": "screen_battery_status",
         "domain": "switch",
         "name": "Screen: Battery Status Icon",
@@ -6381,6 +6437,32 @@
           "screen__subpage_chevron",
           "screen_subpage_chevron",
           "subpage_chevrons_enabled"
+        ],
+        "groups": [
+          "settings"
+        ]
+      },
+      {
+        "key": "screen_card_content_centered",
+        "domain": "switch",
+        "name": "Screen: Card Content Centered",
+        "objectIds": [
+          "screen__card_content_centered",
+          "screen_card_content_centered",
+          "card_content_centered_enabled"
+        ],
+        "groups": [
+          "settings"
+        ]
+      },
+      {
+        "key": "now_playing_auto_open",
+        "domain": "switch",
+        "name": "Now Playing: Auto Open",
+        "objectIds": [
+          "now_playing__auto_open",
+          "now_playing_auto_open",
+          "now_playing_auto_open_enabled"
         ],
         "groups": [
           "settings"

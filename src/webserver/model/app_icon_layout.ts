@@ -23,6 +23,17 @@ export function appIconArtworkInsets(alpha: Uint8Array, side: number): { left: n
     return { left, top };
 }
 
+// "Centre card content": extra offset, on top of the stock inset compensation, that centres the
+// visible artwork across the card and in the height above the label (firmware centered_artwork_offset).
+export function appIconCenteredOffset(width: number, height: number, labelHeight: number, gap: number,
+    artworkWidth: number, artworkHeight: number): { x: number; y: number } {
+    const freeHeight = height - labelHeight - (labelHeight > 0 ? gap : 0);
+    return {
+        x: Math.max(0, (width - artworkWidth) / 2),
+        y: Math.max(0, (freeHeight - artworkHeight) / 2),
+    };
+}
+
 // Match firmware: reserve the rendered label height before fitting the artwork.
 export function appIconFitSide(width: number, height: number, labelHeight: number, gap: number,
     artworkWidthFraction: number, artworkHeightFraction: number): number {

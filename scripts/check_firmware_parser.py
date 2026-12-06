@@ -23,6 +23,7 @@ COMPANION_CAPABILITIES_HEADER = ROOT / "components" / "espdesktop" / "companion_
 CONTRACT_HEADER = ROOT / "components" / "espdesktop" / "button_grid_contract_generated.h"
 CARD_RUNTIME_HEADER = ROOT / "components" / "espdesktop" / "button_grid_card_runtime.h"
 CARD_REGISTRY_HEADER = ROOT / "components" / "espdesktop" / "button_grid_card_registry.h"
+WIDGET_LOGIC_HEADER = ROOT / "components" / "espdesktop" / "widget_card_logic.h"
 SAVED_CONFIG_VACUUM_HEADER = ROOT / "components" / "espdesktop" / "button_grid_saved_config_vacuum_generated.h"
 SAVED_CONFIG_MEDIA_HEADER = ROOT / "components" / "espdesktop" / "button_grid_saved_config_media_generated.h"
 SAVED_CONFIG_STATIC_HEADER = ROOT / "components" / "espdesktop" / "button_grid_saved_config_static_generated.h"
@@ -166,6 +167,7 @@ inline void lv_obj_set_style_text_font(lv_obj_t *, const lv_font_t *, lv_style_s
 inline void lv_obj_set_style_text_align(lv_obj_t *, int, lv_style_selector_t) {}
 inline lv_color_t lv_obj_get_style_text_color(lv_obj_t *, lv_style_selector_t) { return 0; }
 inline int lv_font_get_line_height(const lv_font_t *) { return 20; }
+inline int lv_font_get_glyph_width(const lv_font_t *, uint32_t, uint32_t) { return 10; }
 inline int lv_obj_get_style_text_line_space(lv_obj_t *, lv_style_selector_t) { return 0; }
 inline const lv_font_t *lv_obj_get_style_text_font(lv_obj_t *, lv_style_selector_t) {
   static const lv_font_t font;
@@ -364,6 +366,46 @@ int main() {
     12, 17, 20, 10, 80);
   assert(lv_obj_move_background_calls == 2);
   assert(lv_obj_get_width(&temperature_1) == 72);
+  assert(lv_obj_get_width(&display_time) == 80);
+
+  // The seconds / AM-PM add-ons only widen the time label; with both off the
+  // stock width is kept.
+  const lv_font_t *time_font = lv_obj_get_style_text_font(&display_time, LV_PART_MAIN);
+  assert(clock_bar_time_min_width(time_font, false, false) == 0);
+  assert(clock_bar_time_min_width(nullptr, true, true) == 0);
+  assert(clock_bar_time_min_width(time_font, true, false) == 86);
+  assert(clock_bar_time_min_width(time_font, false, true) == 86);
+  assert(clock_bar_time_min_width(time_font, true, true) == 116);
+  apply_clock_bar_fixed_layout(
+    &temperature_1,
+    &display_time,
+    &network_status_button,
+    true, true, true,
+    12, 17, 20, 10, 80,
+    clock_bar_time_min_width(time_font, true, true));
+  assert(lv_obj_get_width(&display_time) == 116);
+  assert(lv_obj_get_width(&temperature_1) == 72);
+  apply_clock_bar_fixed_layout(
+    &temperature_1,
+    &display_time,
+    &network_status_button,
+    true, true, true,
+    12, 17, 20, 10, 80);
+  assert(lv_obj_get_width(&display_time) == 80);
+
+  // The time label is only written when its text changes.
+  lv_label_set_text(&display_time, "--:--");
+  assert(!clock_bar_update_time_label(&display_time, false, 0, 0, 0, false, true, true));
+  assert(clock_bar_update_time_label(&display_time, true, 14, 34, 7, false, true, true));
+  assert(display_time.text == "14:34:07");
+  assert(!clock_bar_update_time_label(&display_time, true, 14, 34, 7, false, true, true));
+  assert(clock_bar_update_time_label(&display_time, true, 14, 34, 7, true, true, true));
+  assert(display_time.text == "2:34:07 PM");
+  assert(clock_bar_update_time_label(&display_time, true, 14, 34, 7, true, false, false));
+  assert(display_time.text == "2:34");
+  assert(clock_bar_update_time_label(&display_time, false, 14, 34, 7, true, true, true));
+  assert(display_time.text == "--:--");
+  assert(!clock_bar_update_time_label(nullptr, true, 14, 34, 7, true, true, true));
   set_clock_bar_left_labels(temperature_labels, 1);
   refresh_clock_bar_left_label(&main_page, true);
   assert(lv_obj_has_flag(&temperature_1, LV_OBJ_FLAG_HIDDEN));
@@ -1132,6 +1174,7 @@ def main() -> int:
         shutil.copy2(CONTRACT_HEADER, tmp_path / "button_grid_contract_generated.h")
         shutil.copy2(CARD_RUNTIME_HEADER, tmp_path / "button_grid_card_runtime.h")
         shutil.copy2(CARD_REGISTRY_HEADER, tmp_path / "button_grid_card_registry.h")
+        shutil.copy2(WIDGET_LOGIC_HEADER, tmp_path / "widget_card_logic.h")
         shutil.copy2(SAVED_CONFIG_VACUUM_HEADER, tmp_path / "button_grid_saved_config_vacuum_generated.h")
         shutil.copy2(SAVED_CONFIG_MEDIA_HEADER, tmp_path / "button_grid_saved_config_media_generated.h")
         shutil.copy2(SAVED_CONFIG_STATIC_HEADER, tmp_path / "button_grid_saved_config_static_generated.h")

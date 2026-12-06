@@ -59,6 +59,12 @@ inline ControlModalDefinition control_modal_definition(ControlModalKind kind) {
               ControlModalDismissPolicy::DISMISS};
     case ControlModalKind::WEATHER_FORECAST:
     case ControlModalKind::NETWORK_STATUS:
+    // Spotify pop-up (now_playing_popup.cpp): a full-screen sheet that is
+    // re-registered after navigation force-closes it; see now_playing_policy.h.
+    case ControlModalKind::NOW_PLAYING:
+    // Full-screen sheets add-on (components/espdesktop/sheets): same rules,
+    // see sheets/sheet_logic.h.
+    case ControlModalKind::SHEET:
       return {ControlModalPresentation::STATUS, ControlModalChrome::CLOSE,
               ControlModalDismissPolicy::DISMISS};
     case ControlModalKind::ALARM_PIN:
@@ -93,6 +99,16 @@ inline ButtonGridModalService &control_modal_service() {
 
 inline ControlModalActive &control_modal_active() {
   return control_modal_service().active();
+}
+
+// True while a full-screen sheet of a fork add-on (the Spotify pop-up or a
+// sheet of components/espdesktop/sheets) is on screen: it covers the clock
+// bar, so nothing drawn there can be seen. Stock builds never register these
+// kinds, so this is always false there.
+inline bool control_modal_covers_clock_bar() {
+  const ControlModalActive &active = control_modal_active();
+  return (active.kind == ControlModalKind::NOW_PLAYING || active.kind == ControlModalKind::SHEET) &&
+         active.overlay != nullptr && !lv_obj_has_flag(active.overlay, LV_OBJ_FLAG_HIDDEN);
 }
 
 inline void control_modal_reset_active() {

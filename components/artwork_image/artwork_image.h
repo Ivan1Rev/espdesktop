@@ -91,6 +91,13 @@ class ArtworkImage : public PollingComponent,
   std::string request_update_url(const std::string &url, int max_source_dim = 0);
   /** Stop any in-flight download/decode while keeping the last completed image buffer available. */
   void cancel_update();
+  /** Decode a complete encoded image the caller already holds (for example
+   *  Companion-pushed artwork). Takes ownership of data on true; the bytes must
+   *  come from a free()-compatible allocator. Decoding continues in short slices
+   *  from loop(), like the S3 background transfer, and finishes through the usual
+   *  on_download_finished / on_error callbacks. The current image stays visible
+   *  until the replacement is ready. Supersedes any queued or running HTTP update. */
+  bool load_owned_buffer(uint8_t *data, size_t size);
   const std::string &get_url() const { return this->url_; }
   int get_last_http_status() const { return this->last_http_status_; }
   bool last_error_was_ha_media_proxy_not_found() const {
@@ -147,6 +154,19 @@ class ArtworkImage : public PollingComponent,
   }
   bool has_on_finished_callbacks() const { return this->download_finished_callback_.size() != 0; }
   bool has_on_error_callbacks() const { return this->download_error_callback_.size() != 0; }
+
+  /** Fork add-on (Spotify sheet): work on a freshly decoded picture before it is shown.
+   *
+   * When set, the callback gets the decoded pixels (width * height pixels in this
+   * slot's pixel format and byte order) after the decoder has finished and before
+   * the picture replaces the one on screen. It is called once per loop() pass until
+   * it returns true, so it can spread its work over many passes; `first` is true on
+   * the first call for a picture. The finished callbacks run after it returned true.
+   * An abandoned decode simply never calls it again. Unset (the default), nothing
+   * changes.
+   */
+  using PostProcess = std::function<bool(uint8_t *pixels, int width, int height, bool first)>;
+  void set_post_process(PostProcess callback) { this->post_process_ = std::move(callback); }
 
   /** Bind playback visibility and redraw without treating frames as downloads.
    * Fullscreen consumers share the expanded-view slot instead of the card slot.
@@ -277,6 +297,8 @@ class ArtworkImage : public PollingComponent,
 
   CallbackManager<void(bool)> download_finished_callback_{};
   CallbackManager<void()> download_error_callback_{};
+  PostProcess post_process_{};
+  bool post_process_started_{false};
 
   std::shared_ptr<http_request::HttpContainer> downloader_{nullptr};
   std::unique_ptr<ImageDecoder> decoder_{nullptr};

@@ -1,0 +1,76 @@
+# =============================================================================
+# DEVELOPER BUILD - Guition ESP32-S3-4848S040, ESP Desktop V2
+# =============================================================================
+# The same firmware as builds/guition-esp32-s3-4848s040.factory.yaml (the V2
+# release build: www.js bundled inline, no compiled-in Wi-Fi networks, so the
+# Wi-Fi saved through the captive portal keeps its key) plus:
+#   - the Spotify now-playing package (common/device/now_playing_popup.yaml)
+#   - the full-screen sheets package (common/device/sheets.yaml)
+#   - OPTIONAL, OFF by default: the debug remote package
+#     (common/device/debug_remote.yaml, see below)
+#   - a manifest slug that does not exist, so the stock auto-updater never
+#     finds (and never installs) an official build over this fork
+#   - a trailing local external_components source, so the working-tree C++
+#     under components/ is compiled (the device package's git source only sees
+#     committed code; the last source wins).
+# Do not build the plain YAML (guition-esp32-s3-4848s040.yaml) for a panel
+# that is in use: its compiled-in CI Wi-Fi network replaces the saved one.
+# Build, install and recovery notes: SPOTIFY-POPUP.md.
+# =============================================================================
+
+substitutions:
+  name: "espdesktop-4848s040"
+  friendly_name: "Guition ESP32-S3-4848S040"
+  firmware_version: "v1.6.2-v2.1-dev"
+  # No such manifest exists on espdesktop.com: update checks get a 404, so the
+  # stock auto-updater can never replace this fork with an official build.
+  firmware_manifest_slug: "guition-esp32-s3-4848s040-v2-fork"
+  espdesktop_component_url: "file:///config"
+  mdi_font_file: "/config/common/assets/fonts/espdesktop-icons-1.ttf"
+  espdesktop_component_ref: "HEAD"
+
+esp32:
+  partitions: "../common/device/partitions_16mb_card_images.csv"
+
+packages:
+  core: !include ../devices/guition-esp32-s3-4848s040/packages.yaml
+  now_playing_popup: !include ../common/device/now_playing_popup.yaml
+  # Developer opt-in, OFF by default: screenshot, touch injection and state
+  # over HTTP (/api/v1/debug/*), with NO authentication. Anyone on the same
+  # network could then see the screen and press buttons on it. Uncomment the
+  # next line only for a development panel on a network you trust, and never
+  # ship or share an image built with it.
+  # debug_remote: !include ../common/device/debug_remote.yaml
+  # Full-screen sheets: tools launcher, calculator, timer. Remove this line
+  # (and the `sheets` source below) for a build without them.
+  sheets: !include ../common/device/sheets.yaml
+
+esphome:
+  name_add_mac_suffix: true
+  project:
+    name: jtenniswood.espdesktop
+    version: "${firmware_version}"
+
+web_server:
+  port: 80
+  version: 3
+  js_url: ""
+  js_include: "../docs/public/webserver/embedded/www.js"
+
+wifi:
+  ap:
+    ssid: "${friendly_name}"
+
+captive_portal:
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [espdesktop, web_server_idf, artwork_image, mipi_rgb, companion, captive_portal]
+  # components/espdesktop/sheets is a component of its own: ESPHome compiles
+  # only the files directly inside a component's directory.
+  - source:
+      type: local
+      path: ../components/espdesktop
+    components: [sheets]

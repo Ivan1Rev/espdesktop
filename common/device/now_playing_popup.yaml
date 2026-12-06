@@ -1,0 +1,179 @@
+# =============================================================================
+# SPOTIFY NOW-PLAYING (fork feature)
+# =============================================================================
+# Included by builds/guition-esp32-s3-4848s040.factory.yaml (the V2 release
+# build) and builds/spotify-popup.yaml, together with
+# common/device/sheets.yaml (the Spotify sheet is built on the sheet
+# framework: components/espdesktop/sheets/now_playing_sheet.cpp). Adds:
+#   - ESPDESKTOP_NOW_PLAYING_POPUP, which turns on the Companion now_playing and
+#     pushed-artwork path (components/companion) and the Spotify sheets
+#   - a small icon font with the four transport glyphs
+#   - a dedicated 480x480 RGB565 artwork slot: the cover is the sheet's whole
+#     background (Companion-pushed JPEG, never fetched over HTTP; the
+#     placeholder URL is never requested)
+#   - the clock-bar now-playing icon (panel setting screen_clock_bar_now_playing)
+#   - boot wiring: compiled modules cannot use id(), so the font, the artwork
+#     slot, the auto-open setting and the clock-bar refresh are bound here.
+# See SPOTIFY-POPUP.md at the repository root.
+# =============================================================================
+
+esphome:
+  build_flags:
+    - "-DESPDESKTOP_NOW_PLAYING_POPUP"
+  on_boot:
+    # Bind after the other boot handlers; a sheet's widgets exist only while
+    # it is shown, so nothing is built here.
+    - priority: -260
+      then:
+        - lambda: |-
+            espdesktop::now_playing::PopupBindings bindings;
+            bindings.transport_font = id(font_icon_popup)->get_lv_font();
+            bindings.transport_font_small = id(font_icon_popup_small)->get_lv_font();
+            bindings.title_bold_font = id(font_popup_title_bold)->get_lv_font();
+            bindings.artwork = id(now_playing_popup_artwork);
+            // Panel setting now_playing_auto_open (common/config/display.yaml):
+            // off, the sheet opens only when something asks for it.
+            bindings.auto_open = []() -> bool { return id(now_playing_auto_open_enabled).state; };
+            // The clock-bar icon follows "a song is playing": lay the bar out
+            // again when that changes, never on a timer.
+            bindings.playing_changed = []() { id(clock_bar_apply).execute(); };
+            espdesktop::now_playing::popup_bind(bindings);
+            // The now-playing widget's "SPOTIFY · PLAYING" line (phase P4E).
+            espdesktop::widgets::bind_status_font(id(font_widget_status)->get_lv_font());
+
+font:
+  # Play, pause and the two skips of the sheet's middle controls, 34 px: between
+  # the mock-up's 32 px (play / pause) and 26 px (skips) icon boxes, whose
+  # glyphs fill more of their box than these do. Taken from the full Material
+  # Design Icons file: the firmware's own icon font draws "pause" as two
+  # outlined bars, and the sheet wants them solid. The path is relative to the
+  # build's YAML (the builds/ directory: guition-esp32-s3-4848s040.factory.yaml
+  # and spotify-popup.yaml, the only ones that include this package).
+  - file: "../common/assets/fonts/materialdesignicons-webfont-7.4.47.ttf"
+    id: font_icon_popup
+    size: 34
+    bpp: 4
+    glyphs:
+      - "\U000F040A"  # mdi-play
+      - "\U000F03E4"  # mdi-pause
+      - "\U000F04AD"  # mdi-skip-next
+      - "\U000F04AE"  # mdi-skip-previous
+  # The same play / pause / next in 26 px for the small player strip of the
+  # lyrics view (mock-up 05: 22 px icon boxes in 46 / 44 px buttons). Three
+  # glyphs, about 1.5 KB.
+  - file: "../common/assets/fonts/materialdesignicons-webfont-7.4.47.ttf"
+    id: font_icon_popup_small
+    size: 26
+    bpp: 4
+    glyphs:
+      - "\U000F040A"  # mdi-play
+      - "\U000F03E4"  # mdi-pause
+      - "\U000F04AD"  # mdi-skip-next
+
+  # "SPOTIFY · PLAYING" / "SPOTIFY · PAUSED" on the now-playing widget
+  # (mock-up 01: 12 px capitals, letter-spaced): the smallest text font of the
+  # panel is 18 px, too wide for the widget's 156 px text column. Only the
+  # letters of those words, about 1 KB.
+  - file: "gfonts://Roboto"
+    id: font_widget_status
+    size: 13
+    bpp: 4
+    glyphs:
+      - " \u00B7ADEFGILNOPSTUY"
+  # The song's title on the bare cover (banner hidden), bold so it stands out
+  # on a picture (owner, 2026-12-05). Same size and letters as the body text.
+  - file: "gfonts://Roboto@Bold"
+    id: font_popup_title_bold
+    size: 22
+    bpp: 4
+    glyphs: !include ../assets/text_glyphs.yaml
+    extras:
+      - file: "gfonts://Heebo@Bold"
+        glyphs: !include ../assets/hebrew_glyphs.yaml
+
+artwork_image:
+  - url: "https://placehold.co/1x1/000000/000000.jpg"
+    id: now_playing_popup_artwork
+    format: JPEG
+    type: RGB565
+    byte_order: LITTLE_ENDIAN
+    resize: 480x480
+    resize_mode: COVER
+    priority: COVER_ART
+    buffer_size: 256
+
+# -----------------------------------------------------------------------------
+# Clock-bar now-playing icon
+# -----------------------------------------------------------------------------
+# A small green note in the clock bar's right-hand group while a song plays
+# (hidden while paused or when nothing is known). It packs to the left of the
+# icons the stock layout placed, with the stock packing helpers.
+
+lvgl:
+  top_layer:
+    widgets:
+      - obj:
+          id: now_playing_status_icon
+          align: top_right
+          x: 0
+          y: 0
+          width: 48
+          height: 44
+          bg_opa: 0%
+          border_width: 0
+          pad_all: 0
+          scrollable: false
+          scrollbar_mode: "off"
+          clickable: false
+          hidden: true
+          widgets:
+            - label:
+                id: now_playing_status_icon_label
+                text: "\U000F0387"  # mdi-music-note
+                text_font: font_icon_sheet
+                align: center
+                text_align: center
+                text_color: 0x1ED760
+
+script:
+  # Runs after the stock layout of the bar (the lambdas of one script run in
+  # order, in the same call).
+  - id: !extend clock_bar_apply
+    then:
+      - lambda: |-
+          const ClockBarVisibility visibility = clock_bar_resolve_visibility(
+              id(clock_bar_enabled).state,
+              id(main_page)->obj,
+              id(espdesktop_app).display().target_mode(),
+              id(espdesktop_app).display().target_schedule_inactive());
+          const bool show = visibility.visible && id(clock_bar_now_playing_enabled).state &&
+              espdesktop::now_playing::playing();
+          if (!show) {
+            clock_bar_set_widget_hidden(id(now_playing_status_icon), true);
+            return;
+          }
+          // The same packing as the stock lambda, from what it left visible:
+          // Wi-Fi at the right margin, then the night-mode moon, then the note.
+          const int screen_width = clock_bar_current_screen_width(${screen_width});
+          const int screen_height = clock_bar_current_screen_height(${screen_height});
+          const int right_x = screen_width == 480 && screen_height == 480 ? 4 : (screen_width >= 700 ? 8 : 6);
+          ClockBarRightIcons icons = clock_bar_right_icons_begin(right_x, 8);
+          if (!lv_obj_has_flag(id(network_status_button), LV_OBJ_FLAG_HIDDEN)) {
+            const int box = lv_obj_get_width(id(network_status_button));
+            clock_bar_right_icons_seed(icons, box, clock_bar_glyph_width(id(network_status_icon_label), box));
+          }
+          if (!lv_obj_has_flag(id(night_mode_status_icon), LV_OBJ_FLAG_HIDDEN)) {
+            const int box = lv_obj_get_width(id(night_mode_status_icon));
+            (void) clock_bar_right_icons_next_x(icons, box, clock_bar_glyph_width(id(night_mode_status_icon_label), box));
+          }
+          const int box = lv_obj_get_width(id(now_playing_status_icon));
+          const int icon_x = clock_bar_right_icons_next_x(
+              icons, box, clock_bar_glyph_width(id(now_playing_status_icon_label), box));
+          int icon_y = (${main_page_pad_top} - lv_obj_get_height(id(network_status_button))) / 2;
+          if (icon_y < 0) icon_y = 0;
+          lv_obj_align(id(now_playing_status_icon), LV_ALIGN_TOP_RIGHT, icon_x, icon_y);
+          clock_bar_set_widget_hidden(id(now_playing_status_icon), false);
+  - id: !extend clock_bar_hide
+    then:
+      - lambda: |-
+          clock_bar_set_widget_hidden(id(now_playing_status_icon), true);

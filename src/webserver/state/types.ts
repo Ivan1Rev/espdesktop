@@ -123,17 +123,25 @@ export interface AppState {
   selectedSlots: number[];
   lastClickedSlot: number;
   clockBarSelectedItem: string;
+  // Fork add-on: the selected card whose panel pop-up the screen preview shows
+  // (application/sheet_preview.ts); null when the grid shows.
+  sheetPreview: { readonly page: number | null; readonly slot: number; readonly kind: "now_playing" | "timer" } | null;
   activeTab: string;
   clockBarOn: boolean;
   _clockBarStateValues: Record<string, boolean>;
   clockBarTimeOn: boolean;
   clockBarNightModeOn: boolean;
+  clockBarSecondsOn: boolean;
+  clockBarAmPmOn: boolean;
+  clockBarNowPlayingOn: boolean;
+  nowPlayingAutoOpenOn: boolean;
   networkStatusOn: boolean;
   batteryStatusOn: boolean;
 
   networkTransport: string;
   wifiStrengthPercent: number;
   subpageChevronsOn: boolean;
+  cardContentCenteredOn: boolean;
   autoOpenAppSubpages: boolean;
   returnHomeOnAppSwitch: boolean;
   subpageTitleBarOn: boolean;

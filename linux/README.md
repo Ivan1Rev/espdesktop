@@ -42,6 +42,29 @@ Tested on KDE Plasma 6 with Wayland using PyQt6 and Python 3.14.
   (`playerctl`). Display firmware 1.6 retired the Companion now-playing card,
   so track details and artwork are not sent.
 
+## Info feeds: weather, PC performance, display
+
+When the display firmware asks for them (`info:<kind>` in its features), the
+companion sends small info messages the display's widgets and pop-ups show.
+Settings live in `~/.config/espdesktop-companion/feeds.json`, written with
+defaults the first time the companion starts; your edits are kept. Restart the
+companion after an edit.
+
+Weather comes from [Open-Meteo](https://open-meteo.com) (free, no account or
+key; the only network request the feeds make), every 15 minutes, for the place
+in the `weather` section:
+
+```json
+"weather": {"enabled": true, "label": "London", "latitude": 51.5072,
+            "longitude": -0.1276, "unit": "C", "interval_seconds": 900}
+```
+
+`label` is the name the display shows (up to 48 characters), `latitude` and
+`longitude` the place (rounded to two decimals, about a kilometre, before they
+are sent), `unit` `C` or `F`. `"enabled": false` stops the requests. Dry run,
+prints what would be sent and sends nothing:
+`python3 -m espdesktop_companion.feeds weather`.
+
 ## Not in this first version
 
 - Active-application highlighting, automatic app subpages and app presets on

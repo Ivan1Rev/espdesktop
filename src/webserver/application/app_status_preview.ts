@@ -103,18 +103,28 @@ export function createAppStatusPreviewFeature(runtime: UiRuntimeState, core: Cor
         var tzId: any = getTzId(effectiveTimezoneOptionForWeb(state.timezone));
         try {
             var parts: any = new Intl.DateTimeFormat("en-US", {
-                timeZone: tzId, hour: "numeric", minute: "2-digit",
+                timeZone: tzId, hour: "numeric", minute: "2-digit", second: "2-digit",
                 hour12: state.clockFormat === "12h"
             }).formatToParts(now);
-            var h: any = "", m: any = "";
+            var h: any = "", m: any = "", sec: any = "", period: any = "";
             for (var i: any = 0; i < parts.length; i++) {
                 if (parts[i].type === "hour")
                     h = parts[i].value;
                 else if (parts[i].type === "minute")
                     m = parts[i].value;
+                else if (parts[i].type === "second")
+                    sec = parts[i].value;
+                else if (parts[i].type === "dayPeriod")
+                    period = parts[i].value;
             }
-            els.clock.textContent = (state.clockFormat === "24h"
-                ? h.padStart(2, "0") : h) + ":" + m;
+            // Same text as the panel's bar: the seconds and AM / PM add-ons
+            // (AM / PM only in 12-hour format).
+            var text: any = (state.clockFormat === "24h" ? h.padStart(2, "0") : h) + ":" + m;
+            if (state.clockBarSecondsOn && sec)
+                text += ":" + sec.padStart(2, "0");
+            if (state.clockBarAmPmOn && state.clockFormat === "12h" && period)
+                text += " " + String(period).toUpperCase();
+            els.clock.textContent = text;
         }
         catch (_) {
             var hr: any = now.getUTCHours();
@@ -125,7 +135,10 @@ export function createAppStatusPreviewFeature(runtime: UiRuntimeState, core: Cor
     function updateClock(this: any) {
         updateClockText();
         var now: any = webserverNow();
-        var msToNext: any = (60 - now.getSeconds()) * 1000 - now.getMilliseconds();
+        // Every second while the seconds add-on is on, else every minute.
+        var msToNext: any = state.clockBarSecondsOn
+            ? 1000 - now.getMilliseconds()
+            : (60 - now.getSeconds()) * 1000 - now.getMilliseconds();
         setTimeout(updateClock, msToNext + 50);
     }
 
@@ -184,10 +197,16 @@ export function createAppStatusPreviewFeature(runtime: UiRuntimeState, core: Cor
     function renderClockBarLayout(this: any) {
         if (!els.clockBarSections)
             return;
+        // Fork add-on (several home pages): pages 2.. show the home clock bar.
+        const homeView = state.editingSubpage == null || state.homePageKeys.includes(state.editingSubpage);
+        // Phase P3 add-ons: "Centre the time" moves it to the middle; "Show
+        // weather" puts a sample of the companion's weather at the left.
+        const timeCentered = homeView && !!state.clockBarTimeCenteredOn;
+        const weatherShown = homeView && !!state.clockBarWeatherOn;
         var layout: any = {
-            left: state.editingSubpage == null ? ["time"] : [],
-            middle: [],
-            right: state.editingSubpage != null ? [] :
+            left: homeView && !timeCentered ? ["time"] : [],
+            middle: timeCentered ? ["time"] : [],
+            right: !homeView ? [] :
                 ["network"],
         };
         els.clockBarItems = {};
@@ -201,6 +220,19 @@ export function createAppStatusPreviewFeature(runtime: UiRuntimeState, core: Cor
                 return;
             container.innerHTML = "";
             var rendered: any = 0;
+            if (section === "left" && weatherShown) {
+                var weather: any = document.createElement("span");
+                weather.className = "sp-clockbar-weather";
+                weather.title = "Sample: the panel shows the weather the desktop companion sends";
+                var weatherIcon: any = document.createElement("span");
+                weatherIcon.className = "mdi mdi-weather-sunny";
+                var weatherTemp: any = document.createElement("span");
+                weatherTemp.textContent = "24\u00b0";
+                weather.appendChild(weatherIcon);
+                weather.appendChild(weatherTemp);
+                container.appendChild(weather);
+                rendered++;
+            }
             layout[section].forEach(function (this: any, item?: any) {
                 var itemEl: any = createClockBarItemElement(item, section);
                 container.appendChild(itemEl);

@@ -21,7 +21,7 @@
 substitutions:
   name: "espdesktop-4848s040"
   friendly_name: "Guition ESP32-S3-4848S040"
-  firmware_version: "v1.6.2-v2.1-dev"
+  firmware_version: "v1.6.2-v2.2-dev"
   # No such manifest exists on espdesktop.com: update checks get a 404, so the
   # stock auto-updater can never replace this fork with an official build.
   firmware_manifest_slug: "guition-esp32-s3-4848s040-v2-fork"

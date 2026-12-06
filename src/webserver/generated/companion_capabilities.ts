@@ -554,6 +554,36 @@ export const COMPANION_PROTOCOL_MESSAGES: readonly CompanionProtocolMessage[] = 
     authorization: "session"
   },
   {
+    id: "info.weather",
+    direction: "mac_to_panel",
+    authorization: "session"
+  },
+  {
+    id: "info.calendar",
+    direction: "mac_to_panel",
+    authorization: "session"
+  },
+  {
+    id: "info.claude_usage",
+    direction: "mac_to_panel",
+    authorization: "session"
+  },
+  {
+    id: "info.perf",
+    direction: "mac_to_panel",
+    authorization: "session"
+  },
+  {
+    id: "info.trading",
+    direction: "mac_to_panel",
+    authorization: "session"
+  },
+  {
+    id: "info.display",
+    direction: "mac_to_panel",
+    authorization: "session"
+  },
+  {
     id: "now_playing.lyrics",
     direction: "mac_to_panel",
     authorization: "session"

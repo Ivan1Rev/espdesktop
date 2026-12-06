@@ -19,7 +19,8 @@
     { "name": "obs_source_order", "label": "Source visibility and order", "kind": "text", "omitDefault": true },
     { "name": "obs_audio_order", "label": "Audio slider visibility and order", "kind": "text", "omitDefault": true },
     { "name": "obs_scene_order", "label": "Scene visibility and order", "kind": "text", "omitDefault": true },
-    { "name": "large_numbers", "label": "Large State Numbers", "kind": "flag", "omitDefault": true }
+    { "name": "large_numbers", "label": "Large State Numbers", "kind": "flag", "omitDefault": true },
+    { "name": "home_page", "label": "Extra home page", "kind": "flag", "omitDefault": true, "hidden": true, "docsHidden": true }
   ],
   "normalization": {
     "fields": {
@@ -34,7 +35,7 @@
       "options": { "policy": "hook", "hook": "normalize_subpage_options" }
     },
     "unknownOptions": "drop",
-    "canonicalOptionOrder": ["subpage_connector", "subpage_kind", "apple_shortcuts_hidden", "obs_transition_order", "obs_source_order", "obs_audio_order", "obs_scene_order", "generated_card_exclusions", "large_numbers"],
+    "canonicalOptionOrder": ["subpage_connector", "subpage_kind", "apple_shortcuts_hidden", "obs_transition_order", "obs_source_order", "obs_audio_order", "obs_scene_order", "generated_card_exclusions", "large_numbers", "home_page"],
     "optionHook": "normalize_subpage_options"
   },
   "default": {

@@ -44,7 +44,7 @@ export interface SettingsPageFeature {
     buildSettingsPage(...args: any[]): any;
 }
 
-export function createSettingsPageFeature(codec: Pick<ConfigCodecFeature, "bindTextPost">, runtime: UiRuntimeState, core: Pick<CoreFeature, "syncPreviewOrientation">, layout: ApplicationLayoutState, environment: EnvironmentStateFeature, schedule: ScreenScheduleStateFeature, screensaverTimeout: ScreensaverTimeoutFeature, screenRotation: ScreenRotationFeature, appearance: AppearanceFeature, clockBar: ClockBarFeature, entityState: Pick<EntityStateFeature, "entityName" | "entityInput">, shell: Pick<ControlsShellFeature, "createActionButton" | "buildApplyBar">, requestApi: Pick<ApplicationApiFeature, "postText" | "postSelect" | "postNumber" | "postScreensaverMode" | "postScreensaverTimeout">, statusPreview: Pick<AppStatusPreviewFeature, "appendTimezoneOption" | "syncInput" | "updateClock" | "updateSunInfo">, schedulePostApi: Pick<ScreenSchedulePostApiFeature, "postBrightnessMode" | "postDisplayBacklightBrightness" | "postBrightnessDawnTime" | "postBrightnessDuskTime">, clockBarPostApi: Pick<ClockBarPostApiFeature, "postClockBar" | "postClockBarSeconds" | "postClockBarAmPm" | "postClockBarNowPlaying" | "postNowPlayingAutoOpen" | "postCardContentCentered" | "postBatteryStatus" | "postSubpageTitleBar">, fields: Pick<ControlsFieldsFeature, "colorField" | "condField" | "createRangeSlider" | "fieldLabel" | "makeCollapsibleCard" | "segmentControl" | "selectField" | "textInput" | "toggleRow">, helpers: Pick<SettingsPageHelpersFeature, "appendSettingsSection" | "createScreensaverThenControls" | "createTimeInput" | "statusBadge" | "syncClockScreensaverControls">, scheduleSection: SettingsScheduleSectionFeature, systemSection: SettingsSystemSectionFeature, preview: Pick<PreviewRenderFeature, "render">, connectorState: Pick<ConnectorsPageFeature, "buildPage" | "homeAssistantConnected" | "companionConfigured" | "onStatusChange">, openAppSetup: () => void, native: NativePanelConfigController, saveDisplayThemePreference: (patch: Partial<DisplayThemePreferences>, legacySave: () => void) => Promise<void>): SettingsPageFeature {
+export function createSettingsPageFeature(codec: Pick<ConfigCodecFeature, "bindTextPost">, runtime: UiRuntimeState, core: Pick<CoreFeature, "syncPreviewOrientation">, layout: ApplicationLayoutState, environment: EnvironmentStateFeature, schedule: ScreenScheduleStateFeature, screensaverTimeout: ScreensaverTimeoutFeature, screenRotation: ScreenRotationFeature, appearance: AppearanceFeature, clockBar: ClockBarFeature, entityState: Pick<EntityStateFeature, "entityName" | "entityInput">, shell: Pick<ControlsShellFeature, "createActionButton" | "buildApplyBar">, requestApi: Pick<ApplicationApiFeature, "postText" | "postSelect" | "postNumber" | "postScreensaverMode" | "postScreensaverTimeout">, statusPreview: Pick<AppStatusPreviewFeature, "appendTimezoneOption" | "syncInput" | "updateClock" | "updateSunInfo">, schedulePostApi: Pick<ScreenSchedulePostApiFeature, "postBrightnessMode" | "postDisplayBacklightBrightness" | "postBrightnessDawnTime" | "postBrightnessDuskTime">, clockBarPostApi: Pick<ClockBarPostApiFeature, "postClockBar" | "postClockBarSeconds" | "postClockBarAmPm" | "postClockBarNowPlaying" | "postClockBarWeather" | "postClockBarTimeCentered" | "postNowPlayingAutoOpen" | "postCardContentCentered" | "postBatteryStatus" | "postSubpageTitleBar">, fields: Pick<ControlsFieldsFeature, "colorField" | "condField" | "createRangeSlider" | "fieldLabel" | "makeCollapsibleCard" | "segmentControl" | "selectField" | "textInput" | "toggleRow">, helpers: Pick<SettingsPageHelpersFeature, "appendSettingsSection" | "createScreensaverThenControls" | "createTimeInput" | "statusBadge" | "syncClockScreensaverControls">, scheduleSection: SettingsScheduleSectionFeature, systemSection: SettingsSystemSectionFeature, preview: Pick<PreviewRenderFeature, "render">, connectorState: Pick<ConnectorsPageFeature, "buildPage" | "homeAssistantConnected" | "companionConfigured" | "onStatusChange">, openAppSetup: () => void, native: NativePanelConfigController, saveDisplayThemePreference: (patch: Partial<DisplayThemePreferences>, legacySave: () => void) => Promise<void>): SettingsPageFeature {
     const { render: renderPreview } = preview;
     const { appendSettingsSection, createScreensaverThenControls, createTimeInput, statusBadge, syncClockScreensaverControls } = helpers;
     const { buildScreenScheduleSettingsCard } = scheduleSection;
@@ -58,7 +58,7 @@ export function createSettingsPageFeature(codec: Pick<ConfigCodecFeature, "bindT
     const { syncPreviewOrientation } = core;
     const { homeAssistantConnected, companionConfigured, onStatusChange } = connectorState;
     const { postBrightnessMode, postDisplayBacklightBrightness, postBrightnessDawnTime, postBrightnessDuskTime } = schedulePostApi;
-    const { postClockBar, postClockBarSeconds, postClockBarAmPm, postClockBarNowPlaying, postNowPlayingAutoOpen, postCardContentCentered, postBatteryStatus } = clockBarPostApi;
+    const { postClockBar, postClockBarSeconds, postClockBarAmPm, postClockBarNowPlaying, postClockBarWeather, postClockBarTimeCentered, postNowPlayingAutoOpen, postCardContentCentered, postBatteryStatus } = clockBarPostApi;
     const els = runtime.els;
     const { timezoneOptionsWithFallback } = environment;
     const { syncUi: syncScreenScheduleUi } = schedule;
@@ -366,6 +366,29 @@ export function createSettingsPageFeature(codec: Pick<ConfigCodecFeature, "bindT
             state.clockBarAmPmOn = this.checked;
             syncClockBarUi();
             postClockBarAmPm(state.clockBarAmPmOn);
+        });
+        // Add-ons (phase P3), both off by default: the weather from the
+        // desktop companion at the left of the home pages' bar, and the time
+        // in the middle of the bar.
+        var clockBarWeather: any = toggleRow("Show weather", "sp-set-clock-bar-weather", state.clockBarWeatherOn);
+        clockBarBody.appendChild(clockBarWeather.row);
+        els.setClockBarWeatherToggle = clockBarWeather.input;
+        clockBarWeather.input.addEventListener("change", function (this: any) {
+            state.clockBarWeatherOn = this.checked;
+            syncClockBarUi();
+            postClockBarWeather(state.clockBarWeatherOn);
+        });
+        var clockBarWeatherNote: any = document.createElement("div");
+        clockBarWeatherNote.className = "sp-setting-note";
+        clockBarWeatherNote.textContent = "The weather comes from the desktop companion on Linux. Set the place in its feeds.json file.";
+        clockBarBody.appendChild(clockBarWeatherNote);
+        var clockBarTimeCentered: any = toggleRow("Centre the time", "sp-set-clock-bar-time-centered", state.clockBarTimeCenteredOn);
+        clockBarBody.appendChild(clockBarTimeCentered.row);
+        els.setClockBarTimeCenteredToggle = clockBarTimeCentered.input;
+        clockBarTimeCentered.input.addEventListener("change", function (this: any) {
+            state.clockBarTimeCenteredOn = this.checked;
+            syncClockBarUi();
+            postClockBarTimeCentered(state.clockBarTimeCenteredOn);
         });
         // Add-on: a small green note beside the Wi-Fi icon while a song plays.
         var clockBarNowPlaying: any = toggleRow("Show a music note while a song plays", "sp-set-clock-bar-now-playing", state.clockBarNowPlayingOn);

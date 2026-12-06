@@ -139,6 +139,8 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
         postClockBarSeconds,
         postClockBarAmPm,
         postClockBarNowPlaying,
+        postClockBarWeather,
+        postClockBarTimeCentered,
         postNowPlayingAutoOpen,
         postNetworkStatusIcon,
 
@@ -292,6 +294,8 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
                 clock_bar_seconds: state.clockBarSecondsOn,
                 clock_bar_am_pm: state.clockBarAmPmOn,
                 clock_bar_now_playing: state.clockBarNowPlayingOn,
+                clock_bar_weather: state.clockBarWeatherOn,
+                clock_bar_time_centered: state.clockBarTimeCenteredOn,
                 now_playing_auto_open: state.nowPlayingAutoOpenOn,
                 network_status_icon: state.networkStatusOn,
 
@@ -576,6 +580,8 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
                     postClockBarSeconds(importedSettings.clockBarSeconds);
                     postClockBarAmPm(importedSettings.clockBarAmPm);
                     postClockBarNowPlaying(importedSettings.clockBarNowPlaying);
+                    postClockBarWeather(importedSettings.clockBarWeather);
+                    postClockBarTimeCentered(importedSettings.clockBarTimeCentered);
                     postNowPlayingAutoOpen(importedSettings.nowPlayingAutoOpen);
                     postNetworkStatusIcon(importedSettings.networkStatusIcon);
 
@@ -642,6 +648,8 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
                     state.clockBarSecondsOn = importedSettings.clockBarSeconds;
                     state.clockBarAmPmOn = importedSettings.clockBarAmPm;
                     state.clockBarNowPlayingOn = importedSettings.clockBarNowPlaying;
+                    state.clockBarWeatherOn = importedSettings.clockBarWeather;
+                    state.clockBarTimeCenteredOn = importedSettings.clockBarTimeCentered;
                     state.nowPlayingAutoOpenOn = importedSettings.nowPlayingAutoOpen;
                     state.networkStatusOn = importedSettings.networkStatusIcon;
 

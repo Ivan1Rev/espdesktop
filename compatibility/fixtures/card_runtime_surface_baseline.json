@@ -2066,7 +2066,7 @@
         },
         "preview": {
           "available": true,
-          "fingerprint": "0c1e625f975d9977"
+          "fingerprint": "8db005e0b9b00ac5"
         }
       },
       "firmware": {
@@ -2131,6 +2131,102 @@
         "preview": {
           "available": true,
           "fingerprint": "2f1612d1456814e1"
+        }
+      },
+      "firmware": {
+        "family": "WIDGET"
+      },
+      "lifecycle": {
+        "subscriptions": [
+          "none"
+        ],
+        "actions": [
+          "local",
+          "navigation"
+        ],
+        "modalOwner": "none"
+      }
+    },
+    {
+      "name": "widget: clock",
+      "sourceKind": "contract",
+      "sourceType": "widget",
+      "mode": "clock",
+      "canonicalType": "widget",
+      "web": {
+        "registration": "widget",
+        "picker": {
+          "main": true,
+          "subpage": true,
+          "infoOnly": false
+        },
+        "preview": {
+          "available": true,
+          "fingerprint": "33dcae87ab29e0c8"
+        }
+      },
+      "firmware": {
+        "family": "WIDGET"
+      },
+      "lifecycle": {
+        "subscriptions": [
+          "none"
+        ],
+        "actions": [
+          "local",
+          "navigation"
+        ],
+        "modalOwner": "none"
+      }
+    },
+    {
+      "name": "widget: clock_analog",
+      "sourceKind": "contract",
+      "sourceType": "widget",
+      "mode": "clock_analog",
+      "canonicalType": "widget",
+      "web": {
+        "registration": "widget",
+        "picker": {
+          "main": true,
+          "subpage": true,
+          "infoOnly": false
+        },
+        "preview": {
+          "available": true,
+          "fingerprint": "fea046ffc3856d92"
+        }
+      },
+      "firmware": {
+        "family": "WIDGET"
+      },
+      "lifecycle": {
+        "subscriptions": [
+          "none"
+        ],
+        "actions": [
+          "local",
+          "navigation"
+        ],
+        "modalOwner": "none"
+      }
+    },
+    {
+      "name": "widget: date",
+      "sourceKind": "contract",
+      "sourceType": "widget",
+      "mode": "date",
+      "canonicalType": "widget",
+      "web": {
+        "registration": "widget",
+        "picker": {
+          "main": true,
+          "subpage": true,
+          "infoOnly": false
+        },
+        "preview": {
+          "available": true,
+          "fingerprint": "d9bad33b499c4e00"
         }
       },
       "firmware": {

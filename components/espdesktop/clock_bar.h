@@ -315,6 +315,25 @@ inline bool clock_bar_active_on_button_grid_page(lv_obj_t *main_page_obj = nullp
   return std::find(pages.begin(), pages.end(), active) != pages.end();
 }
 
+// Fork add-on (several home pages): pages 2.. count as home for the clock bar
+// (time, reserved space). The navigation code installs the test; without it
+// only the main page is home, as in stock.
+inline bool (*&clock_bar_extra_home_screen_test())(lv_obj_t *) {
+  static bool (*test)(lv_obj_t *) = nullptr;
+  return test;
+}
+
+inline bool clock_bar_is_home_screen(lv_obj_t *main_page_obj, lv_obj_t *screen) {
+  if (screen == nullptr) return false;
+  if (main_page_obj && screen == main_page_obj) return true;
+  auto *test = clock_bar_extra_home_screen_test();
+  return test != nullptr && test(screen);
+}
+
+inline bool clock_bar_home_screen_active(lv_obj_t *main_page_obj) {
+  return clock_bar_is_home_screen(main_page_obj, lv_scr_act());
+}
+
 // Retain the old saved preference for configuration compatibility; subpages
 // always use the full screen now, irrespective of its value.
 inline bool &clock_bar_subpage_title_bar_enabled() {
@@ -332,7 +351,7 @@ inline ClockBarVisibility clock_bar_resolve_visibility(
   // keeps the normal UI visible and should preserve its complete clock bar.
   // Keep the same top padding in hidden modes so waking does not briefly
   // resize the cards.
-  const bool subpage_active = main_page_obj && lv_scr_act() != main_page_obj &&
+  const bool subpage_active = main_page_obj && !clock_bar_is_home_screen(main_page_obj, lv_scr_act()) &&
       clock_bar_active_on_button_grid_page(main_page_obj);
   result.reserve_space = enabled && !subpage_active && !schedule_inactive;
   result.visible = result.reserve_space &&

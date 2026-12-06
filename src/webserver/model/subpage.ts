@@ -41,6 +41,8 @@ export interface SubpageGridSource {
   backLabel?: string;
   backColor?: string;
   title?: string;
+  /** Fork add-on (several home pages): no Back cell; tokens map to cells 1:1. */
+  homePage?: boolean;
 }
 
 const BACK_TOKENS = new Set(["B", "Bd", "Bw", "Bb", "Bt", "Bx"]);
@@ -350,7 +352,19 @@ export function buildSubpageGrid(
   const sizes: SlotSizeMap = { ...(subpage.sizes || {}) };
   const order = subpage.order || [];
   const buttonCount = (subpage.buttons || []).length;
-  if (order.length > 0) {
+  if (subpage.homePage) {
+    for (let i = 0; i < order.length && i < maxSlots; i += 1) {
+      const token = parseBackOrderToken(order[i]).token;
+      if (!token || isBackOrderToken(token)) continue;
+      const parsedSize = sizeFromToken(token.charAt(token.length - 1));
+      const slot = parseInt(token, 10);
+      if (slot >= 1 && slot <= buttonCount && !Number.isNaN(slot)) {
+        grid[i] = slot;
+        if (parsedSize > 1) sizes[String(slot)] = parsedSize;
+      }
+    }
+    delete sizes[String(-2)];
+  } else if (order.length > 0) {
     const hasBack = order.some((item) => isBackOrderToken(parseBackOrderToken(item).token));
     if (hasBack) {
       for (let i = 0; i < order.length && i < maxSlots; i += 1) {

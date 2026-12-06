@@ -5,6 +5,8 @@
 #include "../espdesktop/companion_protocol_generated.h"
 #include "../espdesktop/now_playing_state.h"
 #include "../espdesktop/now_playing_lyrics.h"
+#include "../espdesktop/info_feed.h"
+#include "../espdesktop/info_feed_parse.h"
 #include "app_icon_store.h"
 
 #include "esphome/core/application.h"
@@ -620,13 +622,23 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
 #endif
       // Appended optional fields: the Companion only sends now_playing and
       // artwork when it sees this feature, so stock firmware is unaffected.
+      // Info feed (phase P3): one "info:<kind>" entry per kind a screen of
+      // this build registered for (espdesktop/info_state.h); the Companion
+      // collects and sends only those kinds.
+      std::string features;
+      size_t feature_count = 0;
       if (NOW_PLAYING_POPUP) {
         // now_playing_lyrics (phase P5): the Companion answers
         // spotify.lyrics.<generation> with now_playing.lyrics frames.
-        accepted += ",\"features\":[\"" + std::string(espdesktop::now_playing::POPUP_FEATURE) + "\",\"" +
-            std::string(espdesktop::now_playing::lyrics::FEATURE) +
-            "\"],\"artworkSide\":" + std::to_string(espdesktop::now_playing::ARTWORK_SIDE);
+        features += "\"" + std::string(espdesktop::now_playing::POPUP_FEATURE) + "\",\"" +
+            std::string(espdesktop::now_playing::lyrics::FEATURE) + "\"";
+        feature_count = 2;
       }
+      feature_count += espdesktop::info::append_feature_entries(features, feature_count,
+                                                                espdesktop::info::consumer_mask().load());
+      if (feature_count > 0) accepted += ",\"features\":[" + features + "]";
+      if (NOW_PLAYING_POPUP)
+        accepted += ",\"artworkSide\":" + std::to_string(espdesktop::now_playing::ARTWORK_SIDE);
       this->send_(socket_fd, accepted + "}");
       this->publish_catalogue_();
       return true;
@@ -1036,6 +1048,25 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
 
     const uint32_t generation = root["generation"] | 0;
     if (generation == 0) return false;
+
+    // Info feed (phase P3): info.weather, info.calendar, info.claude_usage,
+    // info.perf, info.trading, info.display. Converted and checked here (the
+    // decoder already checked the schema), handed to the main loop's store;
+    // a message that fails a check is dropped whole.
+    {
+      const auto result = espdesktop::info::dispatch(*decoded, [this](uint32_t info_generation, auto data) {
+        this->defer_session_([info_generation, data = std::move(data)]() {
+          espdesktop::info::store().set(*data, info_generation, millis());
+        }, "info");
+      });
+      if (result == espdesktop::info::ParseResult::OK) return true;
+      if (result == espdesktop::info::ParseResult::REJECTED) {
+        // Dropped quietly: an "invalid_message" error would not help a
+        // Companion that sends a newer layout of an optional message.
+        ESP_LOGW(TAG, "Dropped an info message that failed its checks");
+        return true;
+      }
+    }
 
     if (const auto *payload = std::get_if<companion_protocol::SystemMetrics>(&*decoded)) {
       if (!payload->available.value_or(true)) {

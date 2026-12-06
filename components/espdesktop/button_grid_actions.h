@@ -26,6 +26,13 @@ inline bool obs_action_keeps_touch(const ParsedCfg &config) {
   return config.type == "companion" && companion_obs_momentary_action(config.entity);
 }
 
+// Fork add-on (several home pages): cards that act while the finger is down.
+// They keep touch-down handling even when taps on home pages wait for release.
+inline bool grid_card_acts_while_held(const ParsedCfg &config) {
+  return config.type == "companion_cough" || config.type == "companion_obs_cough" ||
+         obs_action_keeps_touch(config);
+}
+
 inline void handle_button_press(const std::string &cfg, int slot_num,
                                 lv_obj_t *btn_obj) {
   if (screen_lock_enabled()) return;

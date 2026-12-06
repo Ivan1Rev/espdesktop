@@ -49,6 +49,8 @@
       "clockBarSeconds": false,
       "clockBarAmPm": false,
       "clockBarNowPlaying": false,
+      "clockBarWeather": false,
+      "clockBarTimeCentered": false,
       "nowPlayingAutoOpen": false,
       "networkStatusIcon": true,
       "subpageChevron": true,

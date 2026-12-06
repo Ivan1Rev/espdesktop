@@ -118,6 +118,8 @@ export function runStateContractTests(): void {
     clockBarSeconds: "switch-screen__clock_bar_seconds",
     clockBarAmPm: "switch-screen__clock_bar_am_pm",
     clockBarNowPlaying: "switch-screen__clock_bar_now_playing",
+    clockBarWeather: "switch-screen__clock_bar_weather",
+    clockBarTimeCentered: "switch-screen__clock_bar_time_centered",
     nowPlayingAutoOpen: "switch-now_playing__auto_open",
     networkStatus: "switch-screen__network_status_icon",
     batteryStatus: "switch-screen__battery_status",

@@ -434,6 +434,9 @@ struct SubpageOrder {
   int back_col_span = 1;
   bool has_back_token = false;
   bool compacted_portrait = false;
+  // Fork add-on (several home pages): set by the caller before
+  // normalize_subpage_order_spans for a page without a Back cell.
+  bool no_back = false;
 };
 
 inline void parse_subpage_order(const std::string &order_str, int num_slots, int num_btns,
@@ -502,7 +505,7 @@ inline void parse_subpage_order(const std::string &order_str, int num_slots, int
 inline void normalize_subpage_order_spans(SubpageOrder &order, int num_slots,
                                           int cols) {
   int slot_limit = bounded_grid_slots(num_slots);
-  if (order.has_back_token) {
+  if (order.has_back_token && !order.no_back) {
     normalize_grid_span_for_position(order.back_pos, slot_limit, cols,
                                      order.back_row_span,
                                      order.back_col_span);
@@ -515,7 +518,7 @@ inline void normalize_subpage_order_spans(SubpageOrder &order, int num_slots,
   for (int position = 0; position < slot_limit; position++) {
     int button_index = order.positions[position];
     if (button_index < 1 || button_index > MAX_GRID_SLOTS) continue;
-    int rendered_position = order.has_back_token ? position : position + 1;
+    int rendered_position = order.has_back_token || order.no_back ? position : position + 1;
     if (rendered_position >= slot_limit) {
       order.positions[position] = 0;
       continue;

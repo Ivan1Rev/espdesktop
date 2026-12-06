@@ -341,6 +341,8 @@ export interface BackupPanelSettingsState {
   clockBarSeconds: boolean;
   clockBarAmPm: boolean;
   clockBarNowPlaying: boolean;
+  clockBarWeather: boolean;
+  clockBarTimeCentered: boolean;
   nowPlayingAutoOpen: boolean;
   networkStatusIcon: boolean;
 
@@ -442,6 +444,8 @@ export function normalizeBackupPanelSettings(
     clockBarSeconds: objectValue(settings, "clock_bar_seconds") != null ? !!settings.clock_bar_seconds : false,
     clockBarAmPm: objectValue(settings, "clock_bar_am_pm") != null ? !!settings.clock_bar_am_pm : false,
     clockBarNowPlaying: objectValue(settings, "clock_bar_now_playing") != null ? !!settings.clock_bar_now_playing : false,
+    clockBarWeather: objectValue(settings, "clock_bar_weather") != null ? !!settings.clock_bar_weather : false,
+    clockBarTimeCentered: objectValue(settings, "clock_bar_time_centered") != null ? !!settings.clock_bar_time_centered : false,
     nowPlayingAutoOpen: objectValue(settings, "now_playing_auto_open") != null ? !!settings.now_playing_auto_open : false,
     networkStatusIcon: objectValue(settings, "network_status_icon") != null ? !!settings.network_status_icon : true,
 

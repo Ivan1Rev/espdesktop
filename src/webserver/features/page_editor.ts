@@ -3,7 +3,7 @@ import type { CardConfig } from "../contracts/types";
 import type { RuntimeSubpage } from "../state/types";
 import type { PanelConfigDocument } from "../model/panel_config";
 import type { NativePanelConfigSnapshot } from "./native_panel_config";
-import { pageDepth, pageOwnerSlot, parentPageKey } from "../model/page_keys";
+import { HOME_PAGE_FIRST_OWNER_SLOT, PAGE_OWNER_SLOTS, isHomePageOwnerCard, pageDepth, pageOwnerSlot, parentPageKey } from "../model/page_keys";
 import { panelPageDocumentDepth, type NativePageLayout } from "../model/panel_config_conversion";
 import { cloneCardConfig } from "../model/card";
 import { parseSubpageOrder } from "../model/subpage";
@@ -13,6 +13,8 @@ export interface PageEditorDocument {
   readonly subpages: Record<number, RuntimeSubpage>;
   readonly source: PanelConfigDocument;
   readonly nested: boolean;
+  /** Fork add-on (several home pages): page keys of pages 2.., in page order. */
+  readonly homePages: number[];
 }
 export interface PageEditorCodec {
   normalizeButtonConfig(button: CardConfig): CardConfig;
@@ -30,23 +32,35 @@ export function preparePageEditorDocument(document: PanelConfigDocument, slots: 
     const normalize = (card?: Readonly<CardConfig>) => codec.normalizeButtonConfig(cloneCardConfig(card));
     const bySlot = new Map(layout.rootCards.map(card => [card.slot, card.config]));
     const buttons = Array.from({ length: slots }, (_, index) => normalize(bySlot.get(index + 1)));
+    const homePages = editorHomePages(slot => bySlot.get(slot));
     for (const page of layout.pages) {
       const runtimePage: RuntimeSubpage = {
         ...parseSubpageOrder(page.order), buttons: page.cards.map(card => normalize(card.config)), grid: [], sizes: {},
+        ...(homePages.includes(page.key) ? { homePage: true } : {}),
       };
       codec.buildSubpageGrid(runtimePage);
       subpages[page.key] = runtimePage;
     }
-    return { buttons, subpages, source, nested: layout.nested };
+    return { buttons, subpages, source, nested: layout.nested, homePages };
   }
   const buttons = Array.from({ length: slots }, (_, index) => codec.parseButtonConfig(document.buttons[index + 1] ?? ""));
+  const homePages = editorHomePages(slot => document.buttons[slot] ? codec.parseButtonConfig(document.buttons[slot]!) : undefined);
   for (const [key, value] of Object.entries(document.subpages)) {
     if (!/^[1-9][0-9]*$/.test(key) || !pageDepth(Number(key))) throw new Error("Invalid page path");
     const page = codec.parseSubpageConfig(value);
+    if (homePages.includes(Number(key))) page.homePage = true;
     codec.buildSubpageGrid(page);
     subpages[Number(key)] = page;
   }
-  return { buttons, subpages, nested: panelPageDocumentDepth(document) > 1, source };
+  return { buttons, subpages, nested: panelPageDocumentDepth(document) > 1, source, homePages };
+}
+
+/** Fork add-on (several home pages): owner slots of pages 2.., in page order. */
+function editorHomePages(rootCard: (slot: number) => Readonly<CardConfig> | undefined): number[] {
+  const keys: number[] = [];
+  for (let slot = HOME_PAGE_FIRST_OWNER_SLOT; slot <= PAGE_OWNER_SLOTS; ++slot)
+    if (isHomePageOwnerCard(rootCard(slot))) keys.push(slot);
+  return keys;
 }
 
 export function editorPageOwner(key: number, buttons: readonly CardConfig[], subpages: Readonly<Record<number, RuntimeSubpage>>): CardConfig | undefined {
@@ -56,7 +70,8 @@ export function editorPageOwner(key: number, buttons: readonly CardConfig[], sub
 export function restoredEditorPage(key: number | null, document: PageEditorDocument): number | null {
   if (key === null || key <= 0) return null;
   for (let page = key; page !== 0; page = parentPageKey(page))
-    if (!cardTransferOwnsSubpage(editorPageOwner(page, document.buttons, document.subpages) ?? {type:"",entity:"",sensor:"",options:""})) return null;
+    if (!document.homePages.includes(page) &&
+        !cardTransferOwnsSubpage(editorPageOwner(page, document.buttons, document.subpages) ?? {type:"",entity:"",sensor:"",options:""})) return null;
   return key;
 }
 

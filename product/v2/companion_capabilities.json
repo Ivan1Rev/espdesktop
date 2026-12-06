@@ -1126,6 +1126,516 @@
         ]
       },
       {
+        "id": "info.weather",
+        "direction": "mac_to_panel",
+        "authorization": "session",
+        "fields": {
+          "generation": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "updated": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "location": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "C",
+              "F"
+            ],
+            "minLength": 1,
+            "maxLength": 1
+          },
+          "temp": {
+            "type": "number",
+            "minimum": -150,
+            "maximum": 150
+          },
+          "feelsLike": {
+            "type": "number",
+            "minimum": -150,
+            "maximum": 150
+          },
+          "code": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99
+          },
+          "isDay": {
+            "type": "boolean"
+          },
+          "days": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "fields": {
+                "offset": {
+                  "type": "number",
+                  "minimum": -1,
+                  "maximum": 1
+                },
+                "high": {
+                  "type": "number",
+                  "minimum": -150,
+                  "maximum": 150
+                },
+                "low": {
+                  "type": "number",
+                  "minimum": -150,
+                  "maximum": 150
+                },
+                "code": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 99
+                },
+                "rain": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "optional": true
+                }
+              }
+            }
+          },
+          "hours": {
+            "type": "array",
+            "maxItems": 6,
+            "items": {
+              "type": "object",
+              "fields": {
+                "time": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4294967295
+                },
+                "hour": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 23
+                },
+                "temp": {
+                  "type": "number",
+                  "minimum": -150,
+                  "maximum": 150
+                },
+                "code": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 99
+                },
+                "isDay": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        },
+        "states": [
+          "connected"
+        ]
+      },
+      {
+        "id": "info.calendar",
+        "direction": "mac_to_panel",
+        "authorization": "session",
+        "fields": {
+          "generation": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "updated": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "today": {
+            "type": "integer",
+            "minimum": 19700101,
+            "maximum": 99991231
+          },
+          "month": {
+            "type": "integer",
+            "minimum": 197001,
+            "maximum": 999912
+          },
+          "eventDays": {
+            "type": "array",
+            "maxItems": 31,
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 31
+            }
+          },
+          "events": {
+            "type": "array",
+            "maxItems": 6,
+            "items": {
+              "type": "object",
+              "fields": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "date": {
+                  "type": "integer",
+                  "minimum": 19700101,
+                  "maximum": 99991231
+                },
+                "start": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4294967295
+                },
+                "end": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4294967295,
+                  "optional": true
+                },
+                "allDay": {
+                  "type": "boolean"
+                },
+                "color": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 7
+                }
+              }
+            }
+          }
+        },
+        "states": [
+          "connected"
+        ]
+      },
+      {
+        "id": "info.claude_usage",
+        "direction": "mac_to_panel",
+        "authorization": "session",
+        "fields": {
+          "generation": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "updated": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "sessionPercent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "optional": true
+          },
+          "sessionResetsAt": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295,
+            "optional": true
+          },
+          "weekPercent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "optional": true
+          },
+          "weekResetsAt": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295,
+            "optional": true
+          },
+          "modelWeekLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 24,
+            "optional": true
+          },
+          "modelWeekPercent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "optional": true
+          },
+          "modelWeekResetsAt": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295,
+            "optional": true
+          }
+        },
+        "states": [
+          "connected"
+        ]
+      },
+      {
+        "id": "info.perf",
+        "direction": "mac_to_panel",
+        "authorization": "session",
+        "fields": {
+          "generation": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "cpuPercent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "optional": true
+          },
+          "cpuTemp": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 150,
+            "optional": true
+          },
+          "cpuName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "optional": true
+          },
+          "gpuPercent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "optional": true
+          },
+          "gpuTemp": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 150,
+            "optional": true
+          },
+          "gpuMemUsedMb": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1048576,
+            "optional": true
+          },
+          "gpuMemTotalMb": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1048576,
+            "optional": true
+          },
+          "gpuName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "optional": true
+          },
+          "memUsedMb": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 16777216,
+            "optional": true
+          },
+          "memTotalMb": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 16777216,
+            "optional": true
+          },
+          "netDownKBps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000,
+            "optional": true
+          },
+          "netUpKBps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000,
+            "optional": true
+          },
+          "fanRpm": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000,
+            "optional": true
+          },
+          "diskPercent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "optional": true
+          }
+        },
+        "states": [
+          "connected"
+        ]
+      },
+      {
+        "id": "info.trading",
+        "direction": "mac_to_panel",
+        "authorization": "session",
+        "fields": {
+          "generation": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "updated": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "symbols": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "fields": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 24
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 12
+                }
+              }
+            }
+          },
+          "selected": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 11
+          },
+          "timeframes": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 8
+            }
+          },
+          "timeframe": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7
+          },
+          "timeframeName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 24,
+            "optional": true
+          },
+          "name": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 48
+          },
+          "price": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 24
+          },
+          "change": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 24
+          },
+          "changePercent": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 16
+          },
+          "up": {
+            "type": "boolean"
+          },
+          "candles": {
+            "type": "array",
+            "maxItems": 40,
+            "items": {
+              "type": "object",
+              "fields": {
+                "o": {
+                  "type": "number",
+                  "minimum": -1000000000,
+                  "maximum": 1000000000
+                },
+                "h": {
+                  "type": "number",
+                  "minimum": -1000000000,
+                  "maximum": 1000000000
+                },
+                "l": {
+                  "type": "number",
+                  "minimum": -1000000000,
+                  "maximum": 1000000000
+                },
+                "c": {
+                  "type": "number",
+                  "minimum": -1000000000,
+                  "maximum": 1000000000
+                }
+              }
+            }
+          }
+        },
+        "states": [
+          "connected"
+        ]
+      },
+      {
+        "id": "info.display",
+        "direction": "mac_to_panel",
+        "authorization": "session",
+        "fields": {
+          "generation": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "brightness": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "optional": true
+          },
+          "nightLightActive": {
+            "type": "boolean",
+            "optional": true
+          },
+          "nightLightKelvin": {
+            "type": "integer",
+            "minimum": 1000,
+            "maximum": 25000,
+            "optional": true
+          },
+          "nightLightWarmth": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "optional": true
+          }
+        },
+        "states": [
+          "connected"
+        ]
+      },
+      {
         "id": "now_playing.lyrics",
         "direction": "mac_to_panel",
         "authorization": "session",

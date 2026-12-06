@@ -39,6 +39,9 @@ struct PageDefinition {
   // Legacy documents can retain a subpage behind a non-folder card. Keep its
   // data without making it a navigable target.
   bool navigable{false};
+  // Fork add-on (several home pages): an extra home page (pages 2..5), owned by
+  // a hidden root folder card above the visible grid. Its cells have no Back.
+  bool home{false};
   bool includes_runtime_card(CardId id) const {
     return navigable && id >= first_card && id - first_card < 32 &&
            (runtime_card_mask & (uint32_t{1} << (id - first_card)));

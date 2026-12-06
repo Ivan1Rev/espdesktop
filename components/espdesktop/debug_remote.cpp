@@ -18,6 +18,7 @@
 
 #include "button_grid.h"
 #include "debug_remote_logic.h"
+#include "info_feed.h"
 #include "reset_policy.h"
 #include "sheets_api.h"
 #include "src/indev/lv_indev_private.h"
@@ -38,6 +39,9 @@ constexpr const char *const PATH_SCREENSHOT = "/api/v1/debug/screenshot";
 constexpr const char *const PATH_TOUCH = "/api/v1/debug/touch";
 constexpr const char *const PATH_STATE = "/api/v1/debug/state";
 constexpr const char *const PATH_SHEET = "/api/v1/debug/sheet";
+// Phase P3: POST weather=forget|stale|live shows the weather screens without
+// data / with old data (info_feed.h debug_weather()); answered at once.
+constexpr const char *const PATH_INFO = "/api/v1/debug/info";
 
 constexpr int SCREENSHOT_CHUNK_ROWS = 16;
 constexpr int SNAPSHOT_ATTEMPTS = 8;
@@ -276,8 +280,10 @@ std::string build_state_json(Module &m) {
   const auto &screens = navigation_grid_screens();
   if (screen && std::find(screens.begin(), screens.end(), screen) != screens.end()) {
     state.subpage_slot = navigation_subpage_slot_for_screen(screen);
-    state.screen_kind = state.subpage_slot > 0 ? "subpage" : "home";
+    state.screen_kind = state.subpage_slot > 0 && !navigation_is_home_screen(screen) ? "subpage" : "home";
   }
+  state.home_page = navigation_current_home_index() + 1;
+  state.home_pages = navigation_home_page_count();
   state.width = lvgl->get_width();
   state.height = lvgl->get_height();
   state.rotation = static_cast<int>(lvgl->get_rotation());
@@ -401,7 +407,7 @@ class DebugRemoteHandler final : public esphome::web_server_idf::AsyncWebHandler
     if (method != HTTP_GET && method != HTTP_POST) return false;
     char path[esphome::web_server_idf::AsyncWebServerRequest::URL_BUF_SIZE];
     const auto url = request->url_to(path);
-    return url == PATH_SCREENSHOT || url == PATH_TOUCH || url == PATH_STATE || url == PATH_SHEET;
+    return url == PATH_SCREENSHOT || url == PATH_TOUCH || url == PATH_STATE || url == PATH_SHEET || url == PATH_INFO;
   }
 
   // A JSON body arrives here in pieces before handleRequest (one HTTP task,
@@ -458,6 +464,8 @@ class DebugRemoteHandler final : public esphome::web_server_idf::AsyncWebHandler
       } else {
         post_sheet_(request, m, body);
       }
+    } else if (url == PATH_INFO) {
+      post_info_(request);
     } else if (!get) {
       send_method_not_allowed(raw, "GET");
     } else if (url == PATH_STATE) {
@@ -551,6 +559,30 @@ class DebugRemoteHandler final : public esphome::web_server_idf::AsyncWebHandler
       return;
     }
     run_sheet_(raw, m, command);
+  }
+
+  void post_info_(esphome::web_server_idf::AsyncWebServerRequest *request) {
+    httpd_req_t *raw = *request;
+    if (request->method() != HTTP_POST) {
+      send_method_not_allowed(raw, "POST");
+      return;
+    }
+    if (!reset::same_origin(request->get_header("Origin").value_or(""), request->get_header("Host").value_or(""),
+                            request->get_header("Sec-Fetch-Site").value_or(""), "reset")) {
+      send_error(raw, "403 Forbidden", "same-origin request required");
+      return;
+    }
+    const std::string value = request->hasArg("weather") ? request->arg("weather") : std::string();
+    int what = -1;
+    if (value == "live") what = 0;
+    else if (value == "forget") what = 1;
+    else if (value == "stale") what = 2;
+    if (what < 0) {
+      send_error(raw, "400 Bad Request", "weather must be forget, stale or live");
+      return;
+    }
+    espdesktop::info::debug_weather(what);
+    send_json(raw, "202 Accepted", "{\"weather\":\"" + value + "\"}");
   }
 
   // Hands the command to the main loop and answers with the sheets

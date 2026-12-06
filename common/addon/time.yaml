@@ -392,7 +392,7 @@ time:
                   id(clock_bar_enabled).state, id(main_page)->obj,
                   display_modes.target_mode(), display_modes.target_schedule_inactive());
               const bool show_time = visibility.visible && id(clock_bar_time_enabled).state &&
-                  lv_scr_act() == id(main_page)->obj && navigation_active_subpage_slot() == 0 &&
+                  clock_bar_home_screen_active(id(main_page)->obj) &&
                   clock_bar_left_title().empty();
               if (!show_time || lv_obj_has_flag(id(display_time), LV_OBJ_FLAG_HIDDEN)) return;
               id(clock_bar_time_refresh).execute();

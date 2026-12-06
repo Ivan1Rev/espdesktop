@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "grid_navigation_service.h"
+#include "page_owner_policy.h"
 #include "grid_navigation_diagnostics.h"
 #include "espdesktop_app_core.h"
 
@@ -70,6 +71,12 @@ inline void navigation_register_subpage(int slot, int display_order,
                                         const std::string &kind,
                                         lv_obj_t *screen);
 inline void navigation_register_grid_screen_gesture(lv_obj_t *screen);
+// Fork add-on (several home pages), defined at the end of this file.
+inline lv_obj_t *navigation_current_home_screen(lv_obj_t *main_page_obj);
+inline void navigation_home_tap_begin(lv_indev_t *indev, lv_obj_t *screen, lv_obj_t *target);
+inline void navigation_home_tap_follow_up(lv_indev_t *indev, lv_event_code_t code);
+inline bool navigation_home_page_swipe(lv_indev_t *indev, lv_obj_t *screen,
+                                       lv_dir_t direction, bool on_slider);
 
 inline void navigation_release_subpage_runtime(NavigationSubpageEntry &entry);
 
@@ -135,7 +142,9 @@ inline void navigation_close_modals_for_display_takeover() {
   control_modal_force_close_active();
 }
 
-inline bool navigation_return_home(lv_obj_t *main_page_obj) {
+// Shows the first home page (the YAML main page). Used before secondary
+// screens are deleted.
+inline bool navigation_return_to_first_home_page(lv_obj_t *main_page_obj) {
   navigation_hide_modals();
   if (main_page_obj == nullptr) {
     ESP_LOGW("navigation", "Main page is not ready");
@@ -143,6 +152,21 @@ inline bool navigation_return_home(lv_obj_t *main_page_obj) {
   }
   if (lv_scr_act() != main_page_obj) {
     lv_scr_load_anim(main_page_obj, LV_SCR_LOAD_ANIM_NONE, 0, 0, false);
+  }
+  navigation_refresh_subpage_label();
+  return true;
+}
+
+// "Home" is the home page that was shown last (fork add-on: several home
+// pages). With one home page this is the main page, as in stock.
+inline bool navigation_return_home(lv_obj_t *main_page_obj) {
+  if (main_page_obj == nullptr) return navigation_return_to_first_home_page(main_page_obj);
+  lv_obj_t *home = navigation_current_home_screen(main_page_obj);
+  if (home == main_page_obj) return navigation_return_to_first_home_page(main_page_obj);
+  navigation_hide_modals();
+  if (lv_scr_act() != home) {
+    lv_scr_load_anim(home, LV_SCR_LOAD_ANIM_NONE, 0, 0, false);
+    refresh_visible_image_cards();
   }
   navigation_refresh_subpage_label();
   return true;
@@ -189,7 +213,15 @@ struct NavigationGridGesturePress {
   lv_indev_t *device = nullptr;
   lv_obj_t *screen = nullptr;
   lv_point_t start{};
+  bool on_slider = false;
 };
+
+// A drag that starts on a slider keeps moving the slider.
+inline bool navigation_object_in_slider(lv_obj_t *obj) {
+  for (; obj != nullptr; obj = lv_obj_get_parent(obj))
+    if (lv_obj_check_type(obj, &lv_slider_class)) return true;
+  return false;
+}
 
 inline NavigationGridGesturePress &navigation_grid_gesture_press(lv_indev_t *device) {
   static std::vector<NavigationGridGesturePress> presses;
@@ -203,12 +235,17 @@ inline NavigationGridGesturePress &navigation_grid_gesture_press(lv_indev_t *dev
 inline void navigation_grid_screen_gesture(lv_event_t *event) {
   if (event == nullptr) return;
   const auto code = lv_event_get_code(event);
-  if (code != LV_EVENT_PRESSED && code != LV_EVENT_RELEASED && code != LV_EVENT_GESTURE) return;
   lv_indev_t *indev = lv_indev_active();
   if (indev == nullptr) return;
+  // Fork add-on (several home pages): the rest of a deferred home-page tap.
+  if (code != LV_EVENT_PRESSED && code != LV_EVENT_GESTURE) {
+    navigation_home_tap_follow_up(indev, code);
+    if (code != LV_EVENT_RELEASED) return;
+  }
   auto &press = navigation_grid_gesture_press(indev);
   if (code == LV_EVENT_PRESSED || code == LV_EVENT_RELEASED) press.screen = nullptr;
   if (code == LV_EVENT_RELEASED) return;
+  if (code == LV_EVENT_PRESSED) navigation_home_tap_begin(indev, nullptr, nullptr);
   if (!navigation_display_mode_allows_grid_gesture() ||
       screen_lock_enabled() || control_modal_active().overlay != nullptr ||
       control_modal_nested_active().overlay != nullptr) return;
@@ -221,12 +258,16 @@ inline void navigation_grid_screen_gesture(lv_event_t *event) {
   if (code == LV_EVENT_PRESSED) {
     press.screen = screen;
     lv_indev_get_point(indev, &press.start);
+    auto *target = static_cast<lv_obj_t *>(lv_event_get_param(event));
+    press.on_slider = navigation_object_in_slider(target);
+    navigation_home_tap_begin(indev, screen, target);
     return;
   }
   if (press.screen != screen) return;
   const lv_point_t start = press.start;
   press.screen = nullptr;
   const auto direction = lv_indev_get_gesture_dir(indev);
+  if (navigation_home_page_swipe(indev, screen, direction, press.on_slider)) return;
   if (direction == LV_DIR_RIGHT) {
     const lv_coord_t screen_width = lv_obj_get_width(screen);
     const lv_coord_t swipe_start_x = start.x;
@@ -271,6 +312,10 @@ inline void navigation_register_grid_screen_gesture(lv_obj_t *screen) {
                           LV_EVENT_RELEASED, nullptr);
     lv_indev_add_event_cb(indev, navigation_grid_screen_gesture,
                           LV_EVENT_GESTURE, nullptr);
+    // Fork add-on (several home pages): a tap on a home page acts on release.
+    for (const auto follow_up : {LV_EVENT_SHORT_CLICKED, LV_EVENT_CLICKED,
+                                 LV_EVENT_LONG_PRESSED, LV_EVENT_LONG_PRESSED_REPEAT})
+      lv_indev_add_event_cb(indev, navigation_grid_screen_gesture, follow_up, nullptr);
     registered_devices.push_back(indev);
   }
 }
@@ -284,7 +329,7 @@ inline void navigation_clear_subpages(lv_obj_t *main_page_obj) {
   for (const auto &entry : navigation_subpages()) {
     if (entry.screen != nullptr && entry.screen == active) {
       // Move off the page before destroying its labels and live card contexts.
-      if (!navigation_return_home(main_page_obj)) return;
+      if (!navigation_return_to_first_home_page(main_page_obj)) return;
       break;
     }
   }
@@ -706,7 +751,7 @@ inline void navigation_retire_subpage(int slot, lv_obj_t *main_page_obj) {
   for (auto it = entries.begin(); it != entries.end(); ++it) {
     if (it->slot != slot) continue;
     if (it->screen != nullptr && it->screen == lv_scr_act()) {
-      navigation_return_home(main_page_obj);
+      navigation_return_to_first_home_page(main_page_obj);
     }
     navigation_release_subpage_screen(*it);
     entries.erase(it);
@@ -791,4 +836,281 @@ inline bool espdesktop_navigate(const std::string &target,
 
   ESP_LOGW("navigation", "No home-screen card labelled '%s'", navigation_trim(target).c_str());
   return false;
+}
+
+// ── Fork add-on: several home pages ──────────────────────────────────
+// Page 1 is the YAML main page. Pages 2..5 are native pages owned by hidden
+// root folder cards (page_owner_policy.h), built, cached and evicted exactly
+// like folder pages, but without a Back cell. With one page nothing here runs:
+// no dots, no reserved space, taps act on touch-down as in stock.
+//
+// Gestures on a home page: swipe left = next page, swipe right = previous page
+// (anywhere, no wrap-around; a drag that starts on a slider never changes
+// page). Inside a folder a right swipe from the left edge is still Back. While
+// several pages exist a tap on a home-page card acts when the finger lifts
+// (a swipe that starts on a card must not open it); cards that act while held
+// (LV_OBJ_FLAG_USER_4: cough buttons, momentary OBS actions) keep touch-down.
+
+constexpr lv_coord_t HOME_PAGE_DOTS_RESERVE = 16;   // extra bottom padding
+constexpr lv_coord_t HOME_PAGE_DOT_SIZE = 7;
+constexpr lv_coord_t HOME_PAGE_DOT_PITCH = 14;
+constexpr lv_coord_t HOME_PAGE_DOT_CENTRE_FROM_BOTTOM = 10;
+
+struct NavigationHomePages {
+  lv_obj_t *main = nullptr;          // page 1
+  std::vector<int> keys;             // page keys of pages 2.., in order
+  int current_key = 0;               // home page shown last (0 = page 1)
+  lv_coord_t base_pad_bottom = -1;   // main page padding without the dots
+  struct Dots { lv_obj_t *screen; lv_obj_t *box; };
+  std::vector<Dots> dots;
+};
+
+inline NavigationHomePages &navigation_home_pages() {
+  static NavigationHomePages pages;
+  return pages;
+}
+
+inline int navigation_home_page_count() { return 1 + int(navigation_home_pages().keys.size()); }
+inline bool navigation_multiple_home_pages() { return !navigation_home_pages().keys.empty(); }
+
+// 0-based home page index of a screen, or -1 when it is not a home page.
+inline int navigation_home_index_for_screen(lv_obj_t *screen) {
+  const auto &pages = navigation_home_pages();
+  if (screen == nullptr) return -1;
+  if (screen == pages.main) return 0;
+  for (size_t i = 0; i < pages.keys.size(); ++i) {
+    const auto *entry = navigation_find_slot(pages.keys[i]);
+    if (entry && entry->screen == screen) return int(i) + 1;
+  }
+  return -1;
+}
+
+inline bool navigation_is_home_screen(lv_obj_t *screen) {
+  return navigation_home_index_for_screen(screen) >= 0;
+}
+
+// 0-based index of the home page shown last.
+inline int navigation_current_home_index() {
+  const auto &pages = navigation_home_pages();
+  for (size_t i = 0; i < pages.keys.size(); ++i)
+    if (pages.keys[i] == pages.current_key) return int(i) + 1;
+  return 0;
+}
+
+inline lv_obj_t *navigation_home_screen(int index) {
+  auto &pages = navigation_home_pages();
+  if (index <= 0) return pages.main;
+  if (index > int(pages.keys.size())) return nullptr;
+  return navigation_ensure_subpage(pages.keys[index - 1]);
+}
+
+inline lv_obj_t *navigation_current_home_screen(lv_obj_t *main_page_obj) {
+  auto &pages = navigation_home_pages();
+  if (pages.current_key > 0 && main_page_obj == pages.main) {
+    const int index = navigation_current_home_index();
+    if (lv_obj_t *screen = index > 0 ? navigation_home_screen(index) : nullptr) return screen;
+    pages.current_key = 0;
+  }
+  return main_page_obj;
+}
+
+inline void navigation_home_screen_loaded(lv_event_t *event) {
+  auto &pages = navigation_home_pages();
+  const int index = navigation_home_index_for_screen(static_cast<lv_obj_t *>(lv_event_get_target(event)));
+  if (index >= 0) pages.current_key = index ? pages.keys[index - 1] : 0;
+}
+
+inline bool navigation_show_home_page(int index) {
+  if (index < 0 || index >= navigation_home_page_count()) return false;
+  const auto started = esphome::millis();
+  lv_obj_t *screen = navigation_home_screen(index);
+  if (screen == nullptr) return false;
+  if (screen == lv_scr_act()) return true;
+  navigation_begin_page_open(screen, started);
+  lv_scr_load_anim(screen, LV_SCR_LOAD_ANIM_NONE, 0, 0, false);
+  refresh_visible_image_cards();
+  return true;
+}
+
+// Restore the remembered page after a rebuild recreated the secondary pages.
+inline void navigation_home_restore_current(int key) {
+  auto &pages = navigation_home_pages();
+  pages.current_key = std::find(pages.keys.begin(), pages.keys.end(), key) != pages.keys.end() ? key : 0;
+}
+
+// ── Page dots and the space they reserve ──
+
+inline void navigation_home_apply_dots(lv_obj_t *screen, int index) {
+  auto &pages = navigation_home_pages();
+  if (screen == nullptr) return;
+  lv_obj_t *box = nullptr;
+  for (const auto &dots : pages.dots)
+    if (dots.screen == screen) box = dots.box;
+  const int count = navigation_home_page_count();
+  if (count < 2) {
+    if (box) lv_obj_delete(box);  // its delete callback drops the entry
+    return;
+  }
+  if (box == nullptr) {
+    box = lv_obj_create(screen);
+    lv_obj_add_flag(box, LV_OBJ_FLAG_FLOATING);
+    lv_obj_remove_flag(box, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(box, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_style_bg_opa(box, LV_OPA_TRANSP, LV_PART_MAIN);
+    lv_obj_set_style_border_width(box, 0, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(box, 0, LV_PART_MAIN);
+    lv_obj_set_style_radius(box, 0, LV_PART_MAIN);
+    lv_obj_set_style_shadow_width(box, 0, LV_PART_MAIN);
+    lv_obj_add_event_cb(box, [](lv_event_t *event) {
+      auto *deleted = static_cast<lv_obj_t *>(lv_event_get_target(event));
+      auto &all = navigation_home_pages().dots;
+      all.erase(std::remove_if(all.begin(), all.end(),
+                               [&](const auto &dots) { return dots.box == deleted; }), all.end());
+    }, LV_EVENT_DELETE, nullptr);
+    pages.dots.push_back({screen, box});
+  }
+  lv_obj_clean(box);
+  lv_obj_set_size(box, (count - 1) * HOME_PAGE_DOT_PITCH + HOME_PAGE_DOT_SIZE, HOME_PAGE_DOT_SIZE);
+  const auto active = lv_color_hex(theme_display_color(current_theme().text_primary));
+  const auto inactive = lv_color_hex(theme_display_color(current_theme().text_disabled));
+  for (int i = 0; i < count; ++i) {
+    lv_obj_t *dot = lv_obj_create(box);
+    lv_obj_remove_flag(dot, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(dot, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_size(dot, HOME_PAGE_DOT_SIZE, HOME_PAGE_DOT_SIZE);
+    lv_obj_set_pos(dot, i * HOME_PAGE_DOT_PITCH, 0);
+    lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, LV_PART_MAIN);
+    lv_obj_set_style_border_width(dot, 0, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(dot, 0, LV_PART_MAIN);
+    lv_obj_set_style_shadow_width(dot, 0, LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(dot, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_bg_color(dot, i == index ? active : inactive, LV_PART_MAIN);
+  }
+  // Centred in the reserved strip below the cards (the box is aligned to the
+  // content area, which ends pad_bottom above the screen edge).
+  const lv_coord_t pad_bottom = lv_obj_get_style_pad_bottom(screen, LV_PART_MAIN);
+  lv_obj_align(box, LV_ALIGN_BOTTOM_MID, 0,
+               pad_bottom - HOME_PAGE_DOT_CENTRE_FROM_BOTTOM + HOME_PAGE_DOT_SIZE / 2);
+}
+
+// Bottom padding of every home page: the main page's own value, plus room for
+// the dots while there are several pages (so cards do not jump between pages).
+inline lv_coord_t navigation_home_pad_bottom() {
+  const auto &pages = navigation_home_pages();
+  const lv_coord_t base = pages.base_pad_bottom < 0 ? 0 : pages.base_pad_bottom;
+  return base + (navigation_multiple_home_pages() ? HOME_PAGE_DOTS_RESERVE : 0);
+}
+
+// Called by the grid builder at the end of every board build (phase 2),
+// before the secondary pages can be shown.
+inline void navigation_home_configure(lv_obj_t *main_page_obj, std::vector<int> keys) {
+  auto &pages = navigation_home_pages();
+  if (pages.main != main_page_obj && main_page_obj != nullptr) {
+    lv_obj_add_event_cb(main_page_obj, navigation_home_screen_loaded, LV_EVENT_SCREEN_LOADED, nullptr);
+  }
+  clock_bar_extra_home_screen_test() = [](lv_obj_t *screen) {
+    return navigation_multiple_home_pages() && navigation_home_index_for_screen(screen) > 0;
+  };
+  pages.main = main_page_obj;
+  if (keys.size() > size_t(espdesktop::HOME_PAGE_MAX_PAGES - 1)) keys.resize(espdesktop::HOME_PAGE_MAX_PAGES - 1);
+  pages.keys = std::move(keys);
+  if (std::find(pages.keys.begin(), pages.keys.end(), pages.current_key) == pages.keys.end())
+    pages.current_key = 0;
+  if (main_page_obj == nullptr) return;
+  if (pages.base_pad_bottom < 0) pages.base_pad_bottom = lv_obj_get_style_pad_bottom(main_page_obj, LV_PART_MAIN);
+  const lv_coord_t pad_bottom = navigation_home_pad_bottom();
+  if (lv_obj_get_style_pad_bottom(main_page_obj, LV_PART_MAIN) != pad_bottom)
+    lv_obj_set_style_pad_bottom(main_page_obj, pad_bottom, LV_PART_MAIN);
+  // A horizontal drag must become a gesture, never a scroll of the page.
+  if (navigation_multiple_home_pages()) lv_obj_remove_flag(main_page_obj, LV_OBJ_FLAG_SCROLLABLE);
+  navigation_home_apply_dots(main_page_obj, 0);
+}
+
+// The grid builder calls this for each extra home page screen it creates.
+inline void navigation_home_register_screen(lv_obj_t *screen, int key) {
+  if (screen == nullptr) return;
+  const auto &keys = navigation_home_pages().keys;
+  const auto found = std::find(keys.begin(), keys.end(), key);
+  if (found == keys.end()) return;
+  lv_obj_set_style_pad_bottom(screen, navigation_home_pad_bottom(), LV_PART_MAIN);
+  lv_obj_add_event_cb(screen, navigation_home_screen_loaded, LV_EVENT_SCREEN_LOADED, nullptr);
+  navigation_home_apply_dots(screen, int(found - keys.begin()) + 1);
+}
+
+// ── Taps on home pages while several pages exist ──
+
+struct NavigationHomeTap {
+  lv_indev_t *indev = nullptr;
+  lv_obj_t *button = nullptr;
+  bool cancelled = false;
+};
+
+inline NavigationHomeTap &navigation_home_tap() {
+  static NavigationHomeTap tap;
+  return tap;
+}
+
+inline void navigation_home_tap_unpress(lv_obj_t *button) {
+  if (button == nullptr || !lv_obj_is_valid(button)) return;
+  lv_obj_remove_state(button, LV_STATE_PRESSED);
+  sync_bound_card_text_color(button);
+}
+
+// Runs from LVGL's timer handler after the release was processed: the card
+// receives the touch-down it would have received in stock firmware.
+inline void navigation_home_tap_replay(void *data) {
+  auto *button = static_cast<lv_obj_t *>(data);
+  auto &tap = navigation_home_tap();
+  if (tap.button == button) tap = {};
+  if (button == nullptr || !lv_obj_is_valid(button) ||
+      lv_obj_get_screen(button) != lv_scr_act() || screen_lock_enabled() ||
+      control_modal_active().overlay != nullptr) return;
+  lv_obj_send_event(button, LV_EVENT_PRESSED, nullptr);
+  if (lv_obj_is_valid(button) && lv_obj_has_state(button, LV_STATE_PRESSED))
+    navigation_home_tap_unpress(button);
+}
+
+inline void navigation_home_tap_begin(lv_indev_t *indev, lv_obj_t *screen, lv_obj_t *target) {
+  auto &tap = navigation_home_tap();
+  if (tap.indev == indev || tap.indev == nullptr) tap = {};
+  if (indev == nullptr || screen == nullptr || target == nullptr || target == screen ||
+      !navigation_multiple_home_pages() || lv_obj_get_parent(target) != screen ||
+      lv_obj_has_flag(target, LV_OBJ_FLAG_USER_4) || !navigation_is_home_screen(screen)) return;
+  tap.indev = indev;
+  tap.button = target;
+  tap.cancelled = false;
+  // The card's own handlers wait for the release; show it pressed meanwhile.
+  lv_obj_add_state(target, LV_STATE_PRESSED);
+  lv_indev_stop_processing(indev);
+}
+
+inline void navigation_home_tap_follow_up(lv_indev_t *indev, lv_event_code_t code) {
+  auto &tap = navigation_home_tap();
+  if (tap.button == nullptr || tap.indev != indev) return;
+  if (code == LV_EVENT_RELEASED) {
+    navigation_home_tap_unpress(tap.button);
+    if (!tap.cancelled) lv_async_call(navigation_home_tap_replay, tap.button);
+  }
+  lv_indev_stop_processing(indev);
+}
+
+inline bool navigation_home_page_swipe(lv_indev_t *indev, lv_obj_t *screen,
+                                       lv_dir_t direction, bool on_slider) {
+  auto &tap = navigation_home_tap();
+  if (tap.button != nullptr && tap.indev == indev) {
+    // Any swipe that started on a card is not a tap.
+    tap.cancelled = true;
+    navigation_home_tap_unpress(tap.button);
+  }
+  if (!navigation_multiple_home_pages() || on_slider) return false;
+  const int index = navigation_home_index_for_screen(screen);
+  if (index < 0) return false;
+  if (direction != LV_DIR_LEFT && direction != LV_DIR_RIGHT) return true;
+  const int target = direction == LV_DIR_LEFT ? index + 1 : index - 1;
+  if (target < 0 || target >= navigation_home_page_count()) return true;  // no wrap-around
+  lv_indev_wait_release(indev);
+  tap = {};
+  ESP_LOGD("navigation", "Home page swipe %d -> %d", index + 1, target + 1);
+  navigation_show_home_page(target);
+  return true;
 }

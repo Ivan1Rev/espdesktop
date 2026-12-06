@@ -1,7 +1,8 @@
 // The `widget` card type (fork add-on, spec D1): one card type, option
-// widget_kind picks what it shows. now_playing (mock-up 01) and tools are drawn
-// by this firmware; the other kinds are declared already and show a
-// placeholder (their icon and name) until a later phase builds them.
+// widget_kind picks what it shows. now_playing (mock-up 01), tools, timer, the
+// clocks and the date (phase P1b, mock-up 02) are drawn by this firmware; the
+// other kinds are declared already and show a placeholder (their icon and
+// name) until a later phase builds them.
 
 import { state } from "../state/app_instance";
 import {
@@ -11,7 +12,14 @@ import {
     cardContractHidden,
     cardContractPickerKey,
 } from "../generated/card_contract";
-import { sizeColSpan } from "../model/grid";
+import { sizeColSpan, sizeRowSpan } from "../model/grid";
+import {
+    analogPreviewHtml,
+    clockPreviewHtml,
+    datePreviewHtml,
+    ensureWidgetClockTicker,
+} from "./widget_clock_preview";
+import { weatherPreviewHtml } from "./widget_weather_preview";
 import {
     WIDGET_KINDS,
     setWidgetOption,
@@ -23,6 +31,8 @@ import type { CardRegistry } from "../application/card_registry";
 import type { ControlsFieldsFeature } from "../application/controls_fields";
 
 const CARD_GREEN = "#123a25";
+// Kinds that draw the whole card (no icon, no label).
+const OWN_CONTENT_KINDS = new Set(["now_playing", "clock", "clock_analog", "date", "weather"]);
 const SPOTIFY_GREEN = "#1ed760";
 
 function esc(value: string): string {
@@ -90,7 +100,7 @@ function nowPlayingPreview(wide: boolean, background: string): string {
 }
 
 export function registerWidgetCardTypes(registry: CardRegistry, fields: ControlsFieldsFeature): void {
-    const { fieldLabel } = fields;
+    const { fieldLabel, toggleRow } = fields;
     registry.register("widget", {
         label: function (this: any) { return cardContractCardLabel("widget"); },
         allowInSubpage: function (this: any) { return cardContractAllowInSubpage("widget"); },
@@ -124,6 +134,29 @@ export function registerWidgetCardTypes(registry: CardRegistry, fields: Controls
                     labelHtml: "",
                     labelEditable: false,
                 };
+            }
+            const cols = sizeColSpan(helpers && helpers.cardSize), rows = sizeRowSpan(helpers && helpers.cardSize);
+            const colours = {
+                text: (helpers && helpers.cardTextColor) || "#ffffff",
+                // The card's own colour is the button's; the preview only draws on it.
+                background: "transparent",
+            };
+            const options = b && b.options;
+            if (kind.value === "clock" || kind.value === "clock_analog" || kind.value === "date") {
+                ensureWidgetClockTicker();
+                const flags = {
+                    seconds: widgetFlag(options, "widget_seconds"),
+                    amPm: widgetFlag(options, "widget_am_pm"),
+                    date: !widgetFlag(options, "widget_no_date"),
+                };
+                const html = kind.value === "clock"
+                    ? clockPreviewHtml(cols, rows, flags, (state as any).clockFormat === "12h", colours)
+                    : kind.value === "clock_analog" ? analogPreviewHtml(cols, rows, flags, colours)
+                        : datePreviewHtml(cols, rows, colours);
+                return { iconHtml: html, labelHtml: "", labelEditable: false };
+            }
+            if (kind.value === "weather") {
+                return { iconHtml: weatherPreviewHtml(cols, rows, colours), labelHtml: "", labelEditable: false };
             }
             const label = (b && b.label) || kind.label;
             return {
@@ -173,7 +206,8 @@ export function registerWidgetCardTypes(registry: CardRegistry, fields: Controls
                 const labelField = labelInput ? labelInput.closest(".sp-field") as HTMLElement | null : null;
                 const kind = widgetKind(b.options);
                 if (labelInput) labelInput.placeholder = kind.label;
-                if (labelField) labelField.style.display = kind.value === "now_playing" ? "none" : "";
+                // The Spotify, clock and date widgets show no label.
+                if (labelField) labelField.style.display = OWN_CONTENT_KINDS.has(kind.value) ? "none" : "";
             }
 
             function render(): void {
@@ -184,6 +218,7 @@ export function registerWidgetCardTypes(registry: CardRegistry, fields: Controls
                 kindNote.textContent = kind.built ? ""
                     : "Not in this firmware yet: the card shows its icon and name and does nothing when tapped.";
                 kindNote.style.display = kind.built ? "none" : "";
+                kindNote.classList.toggle("sp-visible", !kind.built);
                 extra.textContent = "";
                 if (kind.value === "now_playing") {
                     const appField = document.createElement("div");
@@ -222,22 +257,44 @@ export function registerWidgetCardTypes(registry: CardRegistry, fields: Controls
                     extra.appendChild(appField);
                 }
                 if (kind.value === "clock" || kind.value === "clock_analog") {
+                    // Only the options that change this kind (widget_clock.cpp / widget_clock_analog.cpp).
                     const flags: Array<[string, string]> = [["widget_seconds", "Show seconds"]];
-                    if (kind.value === "clock") flags.push(["widget_am_pm", "Show AM / PM"], ["widget_no_date", "Hide the date"]);
+                    if (kind.value === "clock") flags.push(["widget_am_pm", "Show AM / PM (12-hour time)"]);
+                    flags.push(["widget_no_date", kind.value === "clock" ? "Hide the date"
+                        : "Hide the date (wide card)"]);
                     for (const [flag, label] of flags) {
-                        const row = document.createElement("label");
-                        row.className = "sp-field sp-checkbox-row";
-                        const box = document.createElement("input");
-                        box.type = "checkbox";
-                        box.checked = widgetFlag(b.options, flag);
-                        box.addEventListener("change", function () {
-                            b.options = setWidgetOption(b.options, flag, box.checked);
+                        // The editor's standard switch row (controls_fields.ts).
+                        const toggle = toggleRow(label, helpers.idPrefix + flag.replace(/_/g, "-"),
+                            widgetFlag(b.options, flag));
+                        toggle.input.addEventListener("change", function () {
+                            b.options = setWidgetOption(b.options, flag, toggle.input.checked);
                             save();
                         });
-                        row.appendChild(box);
-                        row.appendChild(document.createTextNode(" " + label));
-                        extra.appendChild(row);
+                        extra.appendChild(toggle.row);
                     }
+                }
+                if (kind.value === "weather") {
+                    const note = document.createElement("div");
+                    note.className = "sp-field-info-text sp-visible";
+                    note.textContent = "Shows the weather the desktop companion sends (Linux companion, Open-Meteo, " +
+                        "no account needed). Set the place in the companion's feeds.json (label, latitude, " +
+                        "longitude, unit C or F). Without the companion the card says \"No weather data\". A tap " +
+                        "opens the forecast: yesterday, today, tomorrow and the next hours. Make the card wide for " +
+                        "tomorrow's weather, or 2 x 2 for all three days.";
+                    extra.appendChild(note);
+                }
+                if (kind.value === "clock" || kind.value === "clock_analog" || kind.value === "date") {
+                    const note = document.createElement("div");
+                    note.className = "sp-field-info-text sp-visible";
+                    note.textContent = (kind.value === "clock"
+                        ? "The time follows the panel's timezone and its 12- or 24-hour setting (Screen, Time, " +
+                            "Clock Format); Show AM / PM always uses the 12-hour time. "
+                        : kind.value === "clock_analog" ? "The hands follow the panel's timezone; the red second " +
+                            "hand appears with Show seconds. "
+                            : "Today's date in the panel's timezone. ") +
+                        "Make the card wide or bigger by dragging its corner: the " +
+                        (kind.value === "date" ? "number" : "clock") + " grows with it.";
+                    extra.appendChild(note);
                 }
             }
 

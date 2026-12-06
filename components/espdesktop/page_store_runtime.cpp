@@ -20,15 +20,20 @@ bool PageStoreRuntime::prepared_within_limits() const {
   const auto *root = staged_.page(0);
   if (!root || root->runtime_card_count > limits_.slot_count) return false;
   size_t first_level_pages = 0;
+  size_t home_pages = 1;
   for (PageId id = 1; id < staged_.page_count(); ++id) {
     const auto *page = staged_.page(id);
     if (!page->navigable) continue;
     const auto depth = staged_.page_depth(id);
     const auto *parent = staged_.page(page->parent);
+    // Fork add-on: extra home pages hold a full grid (no Back cell) and are
+    // not counted as folders; at most HOME_PAGE_MAX_PAGES pages in all.
+    const size_t capacity = page->home ? limits_.slot_count : limits_.cards_per_subpage;
     if (depth == NO_PAGE || depth > limits_.max_navigation_depth || !parent || !parent->navigable ||
-        (depth == 1 && ++first_level_pages > limits_.max_first_level_subpages) ||
-        page->runtime_card_count > limits_.cards_per_subpage) return false;
-    if (page->card_count > limits_.cards_per_subpage) {
+        (page->home && ++home_pages > size_t(HOME_PAGE_MAX_PAGES)) ||
+        (depth == 1 && !page->home && ++first_level_pages > limits_.max_first_level_subpages) ||
+        page->runtime_card_count > capacity) return false;
+    if (page->card_count > capacity) {
       // Extra stored records are inactive preservation data only when their
       // requested layout still fits this grid, including the Back position.
       const auto order = staged_.string(page->order);
@@ -40,7 +45,7 @@ bool PageStoreRuntime::prepared_within_limits() const {
       const auto *card = staged_.card(id);
       const auto type = staged_.field(*card, CardField::TYPE);
       if (page_card_owns_subpage(type, staged_.field(*card, CardField::SENSOR), staged_.field(*card, CardField::OPTIONS)) && card->target == NO_PAGE) return false;
-      for (size_t support = 0; support < limits_.card_type_count; ++support)
+      for (size_t support = 0; !page->home && support < limits_.card_type_count; ++support)
         if (type == limits_.card_types[support].type && !limits_.card_types[support].allow_in_subpage) return false;
     }
   }

@@ -1,5 +1,7 @@
 #include "espdesktop_app.h"
 #include "widget_card.h"
+#include "info_feed.h"
+#include "clock_bar_weather.h"
 #include "device_reset.h"
 #include "esphome/components/artwork_image/transfer_observer.h"
 
@@ -874,6 +876,11 @@ void EspDesktopApp::loop() {
   if (scene_ready) network_status_sync_mac_update_notice();
   // Spotify pop-up: its own dirty flag, never the full card refresh.
   espdesktop::now_playing::popup_loop(scene_ready);
+  // Info feed (fork add-on): forgets data that must not outlive the session.
+  espdesktop::info::loop(esphome::millis());
+  // Clock-bar weather slot: follows new weather data (only while its
+  // setting is on).
+  if (scene_ready) espdesktop::clock_bar_weather::poll();
 #endif
   // Full-screen sheets add-on, after the pop-up so a sheet that takes over the
   // modal slot is seen by it on the next pass. An empty inline function in

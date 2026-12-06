@@ -29,15 +29,28 @@ is supported by the upstream project; please do not report problems with this fo
     when it is not running).
   - *Timer*: the time left shows on the card; a tap opens the timer.
   - *Games & tools*: opens the tools launcher.
+  - *Clock*: a large digital clock, with optional seconds, AM / PM and date; it picks the biggest size
+    that fits the card.
+  - *Analog clock*: a clock face with hands (optional second hand); wide cards show the day and date
+    beside it.
+  - *Date*: weekday, day number and month.
+  - *Weather*: current conditions, today's high / low and, on bigger cards, a few hours or days ahead; a
+    tap opens the forecast. It shows "No weather data" until the Linux companion sends some, and dims
+    old data.
+- **Weather forecast pop-up:** now, feels-like, the next hours and the next days, with a refresh button.
+- **Several home pages:** up to five home pages; swipe left / right between them, with page dots at the
+  bottom. In the web editor: a "Pages 1 2 3 +" row to add, reorder and delete pages, and "Move to Page"
+  on a card's menu.
 - **App card pop-up:** an app card can also open the Spotify player when tapped ("Pop-up on the panel");
   when Spotify is already running the tap only opens the player.
-- **Clock bar options:** seconds, AM / PM, and a small green note while a song plays.
+- **Clock bar options:** seconds, AM / PM, a centred time, the weather (icon, temperature and place),
+  and a small green note while a song plays.
 - **Card content centring** option for icon + label cards.
 - **Auto-open player** on a new song (panel setting, off by default).
 
-All new settings default to off or to the stock behaviour. Planned but **not built yet**: games, weather,
-date / calendar, performance and settings widgets, Claude usage and TradingView pop-ups (some of these
-names already appear in the card contract).
+All new settings default to off or to the stock behaviour. Planned but **not built yet**: games, the
+calendar pop-up (clock and date cards are not tappable until it exists), performance and settings widgets,
+Claude usage and TradingView pop-ups (some of these names already appear in the card contract).
 
 No screenshots yet: pictures of a panel in daily use would show someone's own music and apps.
 
@@ -54,29 +67,29 @@ upstream configurations and do not get the V2 additions.
 - `guition-esp32-s3-4848s040.factory.bin`: a new panel or a full reinstall over USB. This erases the saved
   Wi-Fi and the companion pairing; the panel then opens its setup hotspot again.
 
-  ```sh
+  ~~~sh
   esptool --chip esp32s3 --port <serial-port> --baud 460800 write-flash 0x0 guition-esp32-s3-4848s040.factory.bin
-  ```
+  ~~~
 
 - `guition-esp32-s3-4848s040.ota.bin`: a panel that already runs EspDesktop, over Wi-Fi (keeps Wi-Fi,
   pairing and layout). First export a layout backup in the web editor and turn Firmware, Auto updates off.
 
-  ```sh
+  ~~~sh
   esphome upload --file guition-esp32-s3-4848s040.ota.bin --device <panel-ip> --ota-port 3232
-  ```
+  ~~~
 
   Never send the factory image over Wi-Fi.
 
 **From source.** Use the pinned ESPHome version in `.github/esphome.env` (2026.11.1):
 
-```sh
+~~~sh
 npm ci
 python3 scripts/build.py www
-cd builds && esphome -s firmware_version v1.6.2-v2.1 \
+cd builds && esphome -s firmware_version v1.6.2-v2.2 \
   -s espdesktop_component_url file://$(cd .. && pwd) \
   -s mdi_font_file $(cd .. && pwd)/common/assets/fonts/espdesktop-icons-1.ttf \
   compile guition-esp32-s3-4848s040.factory.yaml
-```
+~~~
 
 The images are written to `builds/.esphome/build/espdesktop-4848s040/build/`. More detail (checks,
 recovery): [SPOTIFY-POPUP.md](SPOTIFY-POPUP.md).
@@ -102,16 +115,19 @@ on the [`v2-linux-companion`](https://github.com/Ivan1Rev/espdesktop/tree/v2-lin
 2. Install [Spicetify](https://spicetify.app/) and the companion's extension
    (`linux/spicetify/README.md`):
 
-   ```sh
+   ~~~sh
    python3 linux/tools/install_spicetify_extension.py
    spicetify config extensions espdesktop-nowplaying.js
    spicetify apply      # with Spotify closed
-   ```
+   ~~~
 
 3. Add a Spotify widget card (or set "Pop-up on the panel" on a Spotify app card) in the panel's web editor.
 
-The companion also contains "info feeds" (weather, PC performance, display brightness / night light) for
-widgets that are not built on the panel yet. The weather feed's place is set in the companion's config,
+**Weather on the panel** also comes from the Linux companion (its "info feeds", using
+[Open-Meteo](https://open-meteo.com): free, no account). It starts on its own once the panel asks for
+weather (a weather card, or "Show weather" in the clock bar settings). The companion also has PC
+performance and display (brightness / night light) feeds for widgets that are not built on the panel yet.
+The weather feed's place is set in the companion's config,
 `~/.config/espdesktop-companion/feeds.json` (`weather.label`, `latitude`, `longitude`); the default is
 London.
 

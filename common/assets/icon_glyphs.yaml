@@ -40,6 +40,20 @@
 - "\U000F1720"  # mdi-broadcast (OBS stream status)
 - "\U000F1721"  # mdi-broadcast-off (OBS stream status)
 - "\U000F0666"  # mdi-stop-circle (OBS recording status)
+- "\U000F0599"  # mdi-weather-sunny (Weather widget, sheet and clock bar)
+- "\U000F0594"  # mdi-weather-night (Weather widget, sheet and clock bar)
+- "\U000F0595"  # mdi-weather-partly-cloudy (Weather widget, sheet and clock bar)
+- "\U000F0F31"  # mdi-weather-night-partly-cloudy (Weather widget, sheet and clock bar)
+- "\U000F0590"  # mdi-weather-cloudy (Weather widget, sheet and clock bar)
+- "\U000F0591"  # mdi-weather-fog (Weather widget, sheet and clock bar)
+- "\U000F0597"  # mdi-weather-rainy (Weather widget, sheet and clock bar)
+- "\U000F0596"  # mdi-weather-pouring (Weather widget, sheet and clock bar)
+- "\U000F0F33"  # mdi-weather-partly-rainy (Weather widget, sheet and clock bar)
+- "\U000F0598"  # mdi-weather-snowy (Weather widget, sheet and clock bar)
+- "\U000F0F36"  # mdi-weather-snowy-heavy (Weather widget, sheet and clock bar)
+- "\U000F067F"  # mdi-weather-snowy-rainy (Weather widget, sheet and clock bar)
+- "\U000F067E"  # mdi-weather-lightning-rainy (Weather widget, sheet and clock bar)
+- "\U000F0164"  # mdi-cloud-off-outline (Weather widget, sheet and clock bar)
 - "\U000F0633"  # mdi-apple-keyboard-command
 - "\U000F0004"  # mdi-account
 - "\U000F0614"  # mdi-application-outline

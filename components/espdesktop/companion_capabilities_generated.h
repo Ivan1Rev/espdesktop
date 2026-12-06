@@ -59,6 +59,12 @@ inline constexpr CompanionProtocolMessagePolicy COMPANION_PROTOCOL_MESSAGES[] = 
   {"focus.targets", "panel_to_mac", "session"},
   {"session.lock", "mac_to_panel", "paired"},
   {"pair.reset", "mac_to_panel", "session"},
+  {"info.weather", "mac_to_panel", "session"},
+  {"info.calendar", "mac_to_panel", "session"},
+  {"info.claude_usage", "mac_to_panel", "session"},
+  {"info.perf", "mac_to_panel", "session"},
+  {"info.trading", "mac_to_panel", "session"},
+  {"info.display", "mac_to_panel", "session"},
   {"now_playing.lyrics", "mac_to_panel", "session"},
 };
 

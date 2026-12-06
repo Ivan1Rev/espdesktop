@@ -386,8 +386,69 @@ void dormant_and_owned_source() {
     assert(std::memcmp(store.source_document(),saved.data(),saved.size())==0);
   }
 }
+
+// Fork add-on (several home pages): a hidden root folder above the visible
+// grid with the "home_page" flag owns an extra home page. Its page holds a full
+// grid (no Back), is not counted as a folder, and its own folders stay at depth 2.
+void extra_home_pages() {
+  const auto &limits = test_device_ui_profile("guition-esp32-s3-4848s040");
+  auto records = authored_nested(limits);
+  // records[3] is the root folder (slot 2) owning page 63000 with one child
+  // that itself owns a nested folder page.
+  records[3].second = 30;
+  records[3].field_mask |= 1 << 8; records[3].fields[8] = 79;
+  for (auto &record : records)
+    if (record.kind == K::STRING && record.id == 72) record.text = "1w";
+  Row option; option.kind = K::STRING; option.id = 79; option.text = "home_page";
+  records.push_back(option);
+  // Fill the home page with a full grid: more cards than a folder may show.
+  for (uint16_t slot = 2; slot <= limits.slot_count; ++slot) {
+    auto card = records[4]; card.id = 61500 + slot; card.second = slot; card.fields[6] = 75;
+    records.push_back(card);
+  }
+  std::string order = "1w,";
+  for (size_t slot = 2; slot + 1 <= size_t(limits.slot_count); ++slot) order += "," + std::to_string(slot);
+  for (auto &record : records)
+    if (record.kind == K::STRING && record.id == 72) record.text = order;
+  const auto document = wire(records);
+  Arena arena(16384), scratch; PageStore store;
+  assert(stage(document, limits, arena, scratch, store) == PageStoreStatus::OK);
+  const auto *home = store.page(1);
+  assert(home->home && home->navigable && home->parent == 0);
+  // Every stored card fits the full grid, so all are runtime cards (stock rule).
+  assert(home->card_count == size_t(limits.slot_count) && home->runtime_card_count == size_t(limits.slot_count));
+  assert(store.runtime_card(home->first_card));
+  assert(!store.page(0)->includes_runtime_card(29)); // the owner stays hidden
+  assert(store.page(2)->navigable && !store.page(2)->home && store.page_depth(2) == 2);
+  Allocator allocator;
+  {
+    PageStoreRuntime runtime(limits, allocator, 128 * 1024);
+    assert(runtime.prepare_write(2, document.data(), document.size()));
+    runtime.discard_prepared();
+    // A home page is not a folder: no folder budget is used.
+    auto tight = limits; tight.max_first_level_subpages = 0;
+    PageStoreRuntime strict(tight, allocator, 128 * 1024);
+    assert(strict.prepare_write(2, document.data(), document.size()));
+    strict.discard_prepared();
+  }
+  // Without the flag the same card is a dormant folder outside the grid.
+  auto plain = records;
+  plain[3].field_mask &= ~(1 << 8); plain[3].fields[8] = 0;
+  const auto dormant_document = wire(plain);
+  Arena other(16384); PageStore dormant;
+  assert(stage(dormant_document, limits, other, scratch, dormant) == PageStoreStatus::OK);
+  assert(!dormant.page(1)->home && !dormant.page(1)->navigable && !dormant.page(2)->navigable);
+  // The flag on a visible root folder does not make a home page.
+  auto visible = records; visible[3].second = 2;
+  const auto visible_document = wire(visible);
+  Arena third(16384); PageStore shown;
+  assert(stage(visible_document, limits, third, scratch, shown) == PageStoreStatus::OK);
+  assert(!shown.page(1)->home && shown.page(1)->navigable);
+  ++cases;
+}
 } // namespace
 int main() {
+  extra_home_pages();
   nested_depth_two(); nested_write_admission(); legacy_child_folders_need_explicit_targets();
   retained_off_grid_subpage_cards();
   corpus(); replacement_and_failures(); hostile_and_bounds(); dormant_and_owned_source();

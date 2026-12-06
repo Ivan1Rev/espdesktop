@@ -6,6 +6,8 @@
     "screen_clock_bar_seconds": { "default": "0", "type": "switch" },
     "screen_clock_bar_am_pm": { "default": "0", "type": "switch" },
     "screen_clock_bar_now_playing": { "default": "0", "type": "switch" },
+    "screen_clock_bar_weather": { "default": "0", "type": "switch" },
+    "screen_clock_bar_time_centered": { "default": "0", "type": "switch" },
     "screen_network_status_icon": { "default": "1", "type": "switch" },
     "screen_battery_status": { "default": "0", "type": "switch" },
     "screen_subpage_title_bar": { "default": "1", "type": "switch" },

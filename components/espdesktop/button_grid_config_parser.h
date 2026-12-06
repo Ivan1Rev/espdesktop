@@ -760,6 +760,12 @@ inline std::string subpage_card_options_normalized(const std::string &options,
        large_numbers_explicitly_disabled(options))) {
     append_large_numbers_option(out, options);
   }
+  // Fork add-on (several home pages): a hidden root folder that holds an extra
+  // home page. Kept last, as in the contract's canonical order.
+  if (cfg_option_token_present(options, "home_page")) {
+    if (!out.empty()) out += ",";
+    out += "home_page";
+  }
   return out;
 }
 

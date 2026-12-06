@@ -123,6 +123,24 @@ export const ENTITY_CATALOG = {
         "clock_bar_now_playing_enabled"
       ]
     },
+    "screen_clock_bar_weather": {
+      "domain": "switch",
+      "name": "Screen: Clock Bar Weather",
+      "objectIds": [
+        "screen__clock_bar_weather",
+        "screen_clock_bar_weather",
+        "clock_bar_weather_enabled"
+      ]
+    },
+    "screen_clock_bar_time_centered": {
+      "domain": "switch",
+      "name": "Screen: Clock Bar Time Centered",
+      "objectIds": [
+        "screen__clock_bar_time_centered",
+        "screen_clock_bar_time_centered",
+        "clock_bar_time_centered_enabled"
+      ]
+    },
     "screen_battery_status": {
       "domain": "switch",
       "name": "Screen: Battery Status Icon",
@@ -685,6 +703,8 @@ export const ENTITY_CATALOG = {
       "screen_clock_bar_seconds",
       "screen_clock_bar_am_pm",
       "screen_clock_bar_now_playing",
+      "screen_clock_bar_weather",
+      "screen_clock_bar_time_centered",
       "companion_auto_open_app_subpages",
       "companion_return_home_on_app_switch",
       "screen_subpage_title_bar",

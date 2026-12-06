@@ -592,6 +592,7 @@ static void test_json_output() {
         R"("heap":{"internal_free":1,"internal_largest":2,"internal_min_free":3,)"
         R"("psram_free":4,"psram_largest":5,"psram_min_free":6},)"
         R"("screen":{"kind":"subpage","subpage_slot":4,"width":480,"height":480,"rotation":180},)"
+        R"("home_page":1,"home_pages":1,)"
         R"("modal":{"kind":"now_playing","open":true,"nested_menu":false},"now_playing_open":true,)"
         R"("display":{"mode":"active","target":"clock","source":"idle_timer","lvgl_paused":false,)"
         R"("inactive_ms":1234},)"
@@ -600,8 +601,11 @@ static void test_json_output() {
 
   StateSnapshot home;
   home.screen_kind = "home";
+  home.home_page = 2;
+  home.home_pages = 3;
   const std::string json = render_state_json(home);
   CHECK(json.find("\"screen\":{\"kind\":\"home\",\"subpage_slot\":null,") != std::string::npos);
+  CHECK(json.find("},\"home_page\":2,\"home_pages\":3,\"modal\":") != std::string::npos);
   CHECK(json.find("\"ext\":{}}") != std::string::npos);
 }
 

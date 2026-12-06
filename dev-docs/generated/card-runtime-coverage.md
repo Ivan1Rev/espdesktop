@@ -5,7 +5,7 @@ It records the pre-migration baseline; it does not move executable behaviour int
 
 - Contract types: 42
 - Runtime-only types: 8
-- Baseline cases: 92
+- Baseline cases: 95
 
 | Contract type | Classification | Runtime driver | Capabilities | Canonical saved type | Web registration | Firmware family | Cases |
 |---|---|---|---|---|---|---|---:|
@@ -37,7 +37,7 @@ It records the pre-migration baseline; it does not move executable behaviour int
 | push | canonical | push | actions, subpage | push | push | PUSH | 1 |
 | companion | canonical | companion | actions, subpage | companion | companion | COMPANION | 1 |
 | companion_app_volume | canonical | numeric | subscriptions, actions, numericControl, runtimeAllocation, subpage | companion_app_volume | companion_app_volume | SLIDER | 1 |
-| widget | canonical | widget | actions, subpage | widget | widget | WIDGET | 3 |
+| widget | canonical | widget | actions, subpage | widget | widget | WIDGET | 6 |
 | companion_mac_lock | canonical | companion | actions, subpage | companion_mac_lock | companion_mac_lock | COMPANION | 1 |
 | companion_output_volume | canonical | numeric | subscriptions, actions, numericControl, runtimeAllocation, subpage | companion_output_volume | companion_output_volume | SLIDER | 1 |
 | companion_input_device | canonical | numeric | subscriptions, actions, numericControl, runtimeAllocation, subpage | companion_input_device | companion_input_device | SLIDER | 1 |

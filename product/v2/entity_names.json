@@ -22,6 +22,8 @@
     { "key": "screen_clock_bar_seconds", "domain": "switch", "name": "Screen: Clock Bar Seconds", "objectIds": ["screen__clock_bar_seconds", "screen_clock_bar_seconds", "clock_bar_seconds_enabled"], "groups": ["settings"] },
     { "key": "screen_clock_bar_am_pm", "domain": "switch", "name": "Screen: Clock Bar AM PM", "objectIds": ["screen__clock_bar_am_pm", "screen_clock_bar_am_pm", "clock_bar_am_pm_enabled"], "groups": ["settings"] },
     { "key": "screen_clock_bar_now_playing", "domain": "switch", "name": "Screen: Clock Bar Now Playing", "objectIds": ["screen__clock_bar_now_playing", "screen_clock_bar_now_playing", "clock_bar_now_playing_enabled"], "groups": ["settings"] },
+    { "key": "screen_clock_bar_weather", "domain": "switch", "name": "Screen: Clock Bar Weather", "objectIds": ["screen__clock_bar_weather", "screen_clock_bar_weather", "clock_bar_weather_enabled"], "groups": ["settings"] },
+    { "key": "screen_clock_bar_time_centered", "domain": "switch", "name": "Screen: Clock Bar Time Centered", "objectIds": ["screen__clock_bar_time_centered", "screen_clock_bar_time_centered", "clock_bar_time_centered_enabled"], "groups": ["settings"] },
     { "key": "screen_battery_status", "domain": "switch", "name": "Screen: Battery Status Icon", "objectIds": ["screen__battery_status", "screen_battery_status", "battery_status_enabled"], "groups": ["settings_battery"] },
     { "key": "battery_percent", "domain": "sensor", "name": "Battery", "groups": ["settings_battery"] },
     { "key": "companion_auto_open_app_subpages", "domain": "switch", "name": "Companion: Auto Open App Subpages", "objectIds": ["companion__auto_open_app_subpages", "companion_auto_open_app_subpages", "companion_auto_open_app_subpages_enabled"], "groups": ["settings"] },

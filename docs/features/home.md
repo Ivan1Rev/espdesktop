@@ -51,6 +51,12 @@ Right-click a card to open its menu.
 
 Select **+** in an empty spot. See [Adding a card](/features/adding-a-card) for choosing a card type and setting its name, icon, and colours.
 
+## Use several home pages
+
+You can add up to four more home pages and swipe between them on the panel. Select **+** in the **Pages** row above
+the preview to add one; right-click a card and choose **Move to Page** to move it. See
+[Several home pages](/features/home-pages).
+
 ## Create a custom subpage
 
 See the [Subpages guide](/features/subpages) to create a subpage and group related cards.

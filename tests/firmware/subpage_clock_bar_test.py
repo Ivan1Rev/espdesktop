@@ -100,8 +100,7 @@ int main() {
 # The shared rendering lambda only shows the time on the home screen.
 display = (root / "common/config/display.yaml").read_text()
 time_guard = display.split("bool show_time =", 1)[1].split(";", 1)[0]
-assert "lv_scr_act() == id(main_page)->obj" in time_guard
-assert "navigation_active_subpage_slot() == 0" in time_guard
+assert "clock_bar_home_screen_active(id(main_page)->obj)" in time_guard
 assert "clock_bar_subpage_title_bar_enabled() = id(subpage_title_bar_enabled).state;" in display
 preference = display.split("    id: subpage_title_bar_enabled\n", 1)[1].split("\n  - platform:", 1)[0]
 assert "restore_mode: DISABLED" in preference

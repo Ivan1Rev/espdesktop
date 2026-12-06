@@ -147,6 +147,13 @@ target_link_libraries(companion_protocol_test PRIVATE ArduinoJson)
 add_test(NAME companion_protocol_test COMMAND companion_protocol_test
   ${CMAKE_CURRENT_SOURCE_DIR}/../../compatibility/fixtures/companion_protocol_v4.json)
 
+add_executable(info_state_test info_state_test.cpp)
+target_compile_features(info_state_test PRIVATE cxx_std_17)
+target_compile_options(info_state_test PRIVATE -Wall -Wextra -Werror)
+target_include_directories(info_state_test PRIVATE ../../components/espdesktop)
+target_link_libraries(info_state_test PRIVATE ArduinoJson)
+add_test(NAME info_state_test COMMAND info_state_test)
+
 add_executable(now_playing_popup_test now_playing_popup_test.cpp)
 target_compile_features(now_playing_popup_test PRIVATE cxx_std_17)
 target_compile_options(now_playing_popup_test PRIVATE -Wall -Wextra -Werror)

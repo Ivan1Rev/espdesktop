@@ -19,10 +19,24 @@ stubs = r'''
 #include <string>
 using lv_coord_t = int;
 constexpr int LV_EVENT_GESTURE=1, LV_DIR_TOP=1, LV_DIR_RIGHT=2, LV_DIR_LEFT=3, LV_EVENT_PRESSED=4, LV_EVENT_RELEASED=5, LV_INDEV_TYPE_POINTER=1;
-struct lv_obj_t { int height=480, width=480; bool valid=true; } grid, other, overlay, back_button;
+constexpr int LV_EVENT_SHORT_CLICKED=6, LV_EVENT_CLICKED=7, LV_EVENT_LONG_PRESSED=8, LV_EVENT_LONG_PRESSED_REPEAT=9;
+using lv_event_code_t = int;
+using lv_dir_t = int;
+struct lv_obj_t { int height=480, width=480; bool valid=true; lv_obj_t *parent=nullptr; bool slider=false; } grid, other, overlay, back_button, slider_card, slider;
+struct lv_obj_class_t {} lv_slider_class;
 struct lv_point_t { int x=0,y=0; };
 struct lv_indev_t { int direction=LV_DIR_TOP; lv_point_t point{0,420}, vector{0,-50}; } device;
-struct lv_event_t { int code=LV_EVENT_GESTURE; } event;
+struct lv_event_t { int code=LV_EVENT_GESTURE; lv_obj_t *target=nullptr; } event;
+lv_obj_t *lv_obj_get_parent(lv_obj_t *o) { return o->parent; }
+bool lv_obj_check_type(lv_obj_t *o, const lv_obj_class_t *) { return o->slider; }
+void *lv_event_get_param(lv_event_t *e) { return e->target; }
+// Fork add-on (several home pages): record what the shared handler asks for.
+int tap_begins=0, tap_follow_ups=0, home_swipes=0; bool last_on_slider=false, home_swipe_result=false;
+void navigation_home_tap_begin(lv_indev_t *, lv_obj_t *screen, lv_obj_t *) { if (screen) ++tap_begins; }
+void navigation_home_tap_follow_up(lv_indev_t *, lv_event_code_t) { ++tap_follow_ups; }
+bool navigation_home_page_swipe(lv_indev_t *, lv_obj_t *, lv_dir_t, bool on_slider) {
+  ++home_swipes; last_on_slider=on_slider; return home_swipe_result;
+}
 struct Modal { lv_obj_t *overlay=nullptr; } modal, nested;
 bool allowed=true, locked=false, has_pointer=true;
 lv_obj_t *active=&grid;
@@ -81,9 +95,9 @@ int main() {
   navigation_register_grid_screen_gesture(nullptr);
   assert(callbacks==0);
   navigation_register_grid_screen_gesture(&grid);
-  assert(distance==24 && velocity==1 && callbacks==3);
+  assert(distance==24 && velocity==1 && callbacks==7);
   navigation_register_grid_screen_gesture(&grid);
-  assert(callbacks==3 && screens.size()==1);
+  assert(callbacks==7 && screens.size()==1);
   assert(navigation_active_subpage_label().empty());
   selected_slot=1; entry.kind="subpage"; has_parent=true; parent.label="Rooms";
   assert(navigation_active_subpage_label()=="Rooms");
@@ -140,6 +154,24 @@ int main() {
   assert(returned==4);
   begin(240,440); gesture(240,410,LV_DIR_TOP);
   assert(returned==4 && waited==4);
+  // Fork add-on (several home pages): a press reports whether it started on a
+  // slider, a home-page swipe wins over Back, and the rest of a tap is handed on.
+  grid.width=480; slider_card.parent=&grid; slider.parent=&slider_card; slider.slider=true;
+  const int begins=tap_begins;
+  event.target=&slider; begin(240,240); event.target=nullptr;
+  assert(tap_begins==begins+1);
+  gesture(260,240,LV_DIR_RIGHT);
+  assert(last_on_slider);
+  event.target=&slider_card; begin(240,240); event.target=nullptr;
+  gesture(260,240,LV_DIR_LEFT);
+  assert(!last_on_slider);
+  home_swipe_result=true;
+  begin(40,240); gesture(70,240,LV_DIR_RIGHT);
+  assert(returned==4 && waited==4);
+  home_swipe_result=false;
+  const int follow_ups=tap_follow_ups;
+  for (int code : {LV_EVENT_SHORT_CLICKED, LV_EVENT_CLICKED, LV_EVENT_LONG_PRESSED, LV_EVENT_RELEASED}) send(code);
+  assert(tap_follow_ups==follow_ups+4);
 }
 '''
 with tempfile.TemporaryDirectory() as tmp:

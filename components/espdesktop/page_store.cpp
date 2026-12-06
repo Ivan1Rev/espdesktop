@@ -180,7 +180,7 @@ class PageStoreBuilder {
     static_assert(MAX_GRID_SLOTS <= 32, "Page membership must cover the renderer's card IDs");
     page.runtime_card_mask = 0;
     if (page.navigable) {
-      const size_t capacity = root ? limits.slot_count : limits.cards_per_subpage;
+      const size_t capacity = root || page.home ? limits.slot_count : limits.cards_per_subpage;
       if (root || page.card_count <= capacity) {
         // Keep the established state ownership for ordinary saved pages.
         const size_t count = std::min<size_t>(page.card_count, capacity);
@@ -193,7 +193,7 @@ class PageStoreBuilder {
         parse_subpage_order(std::string(store_.string(page.order)), limits.slot_count, page.card_count, order);
         for (size_t position = 0; position < limits.slot_count; ++position) {
           const int slot = order.positions[position];
-          const size_t cell = order.has_back_token ? position : position + 1;
+          const size_t cell = order.has_back_token || page.home ? position : position + 1;
           if (cell < limits.slot_count && slot > 0 && slot <= 32)
             page.runtime_card_mask |= uint32_t{1} << (slot - 1);
         }
@@ -360,7 +360,12 @@ class PageStoreBuilder {
           (wire_page.third || target.card_count || !folder || !navigable)))return PageStoreStatus::INVALID_DOCUMENT;
       target.parent=parent->reserved;target.owner=position->reserved;
       const auto &parent_page=pages[target.parent];
-      target.navigable=navigable && parent_page.includes_runtime_card(target.owner);
+      // Fork add-on: an extra home page's owner is a hidden root card above the
+      // visible grid, so it is never a runtime card of the root page.
+      const auto owner_fields=saved_fields(reader,owner);
+      target.home=navigable && target.parent==0 && owner.second>limits.slot_count && owner.second<=32 &&
+          page_card_is_home_page_owner(owner_fields[6], owner_fields[8]);
+      target.navigable=navigable && (target.home || parent_page.includes_runtime_card(target.owner));
       set_runtime_cards(target,limits);
       if(target.navigable)cards[target.owner].target=index;
     }

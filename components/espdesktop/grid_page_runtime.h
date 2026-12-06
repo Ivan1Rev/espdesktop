@@ -174,7 +174,7 @@ private:
         if (end == std::string_view::npos) break;
         at = end + 1;
       }
-      size_t cell = back ? 0 : 1;
+      size_t cell = back || page->home ? 0 : 1;
       for (size_t at = 0; at < order.size() && cell < limits_.slot_count; ++cell) {
         const auto end = order.find(',', at);
         auto token = order.substr(at, end == std::string_view::npos ? end : end - at);
@@ -200,8 +200,14 @@ private:
       next.id = id;
       const auto *owner = store.card(page->owner);
       next.owner_slot = owner->slot;
+      next.home = page->home ? 1 : 0;
       staged_->pages.push_back(std::move(next));
     }
+    // Fork add-on: number the extra home pages 2.. by owner slot.
+    int home_number = 2;
+    for (int slot = 1; slot <= 32; ++slot)
+      for (auto &next : staged_->pages)
+        if (next.home && next.parent == 0 && next.owner_slot == slot) next.home = home_number++;
     auto setting = [&](std::string_view name, std::string_view value) {
       if (name == "button_on_color") {
         staged_->accent = value;

@@ -250,6 +250,90 @@
       "codepoint": "F0666",
       "mdi": "stop-circle",
       "comment": "OBS recording status"
+    },
+    {
+      "name": "Forecast Sunny",
+      "codepoint": "F0599",
+      "mdi": "weather-sunny",
+      "comment": "Weather widget, sheet and clock bar"
+    },
+    {
+      "name": "Forecast Clear Night",
+      "codepoint": "F0594",
+      "mdi": "weather-night",
+      "comment": "Weather widget, sheet and clock bar"
+    },
+    {
+      "name": "Forecast Partly Cloudy",
+      "codepoint": "F0595",
+      "mdi": "weather-partly-cloudy",
+      "comment": "Weather widget, sheet and clock bar"
+    },
+    {
+      "name": "Forecast Partly Cloudy Night",
+      "codepoint": "F0F31",
+      "mdi": "weather-night-partly-cloudy",
+      "comment": "Weather widget, sheet and clock bar"
+    },
+    {
+      "name": "Forecast Cloudy",
+      "codepoint": "F0590",
+      "mdi": "weather-cloudy",
+      "comment": "Weather widget, sheet and clock bar"
+    },
+    {
+      "name": "Forecast Fog",
+      "codepoint": "F0591",
+      "mdi": "weather-fog",
+      "comment": "Weather widget, sheet and clock bar"
+    },
+    {
+      "name": "Forecast Rain",
+      "codepoint": "F0597",
+      "mdi": "weather-rainy",
+      "comment": "Weather widget, sheet and clock bar"
+    },
+    {
+      "name": "Forecast Heavy Rain",
+      "codepoint": "F0596",
+      "mdi": "weather-pouring",
+      "comment": "Weather widget, sheet and clock bar"
+    },
+    {
+      "name": "Forecast Showers",
+      "codepoint": "F0F33",
+      "mdi": "weather-partly-rainy",
+      "comment": "Weather widget, sheet and clock bar"
+    },
+    {
+      "name": "Forecast Snow",
+      "codepoint": "F0598",
+      "mdi": "weather-snowy",
+      "comment": "Weather widget, sheet and clock bar"
+    },
+    {
+      "name": "Forecast Heavy Snow",
+      "codepoint": "F0F36",
+      "mdi": "weather-snowy-heavy",
+      "comment": "Weather widget, sheet and clock bar"
+    },
+    {
+      "name": "Forecast Sleet",
+      "codepoint": "F067F",
+      "mdi": "weather-snowy-rainy",
+      "comment": "Weather widget, sheet and clock bar"
+    },
+    {
+      "name": "Forecast Thunderstorm",
+      "codepoint": "F067E",
+      "mdi": "weather-lightning-rainy",
+      "comment": "Weather widget, sheet and clock bar"
+    },
+    {
+      "name": "Forecast No Data",
+      "codepoint": "F0164",
+      "mdi": "cloud-off-outline",
+      "comment": "Weather widget, sheet and clock bar"
     }
   ],
   "icons": [

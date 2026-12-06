@@ -638,6 +638,8 @@ struct StateSnapshot {
   std::string screen_kind{"other"};  // home, subpage, other
   int subpage_slot{0};               // 1-based slot while a subpage is shown
   int width{0}, height{0}, rotation{0};
+  int home_page{1};   // 1-based home page shown last (fork add-on: several home pages)
+  int home_pages{1};  // number of home pages
   std::string modal_kind{"none"};
   bool modal_visible{false};
   bool nested_menu{false};
@@ -671,7 +673,9 @@ inline std::string render_state_json(const StateSnapshot &state) {
   out += ",\"width\":" + std::to_string(state.width);
   out += ",\"height\":" + std::to_string(state.height);
   out += ",\"rotation\":" + std::to_string(state.rotation);
-  out += "},\"modal\":{\"kind\":";
+  out += "},\"home_page\":" + std::to_string(state.home_page);
+  out += ",\"home_pages\":" + std::to_string(state.home_pages);
+  out += ",\"modal\":{\"kind\":";
   append_json_string(out, state.modal_kind);
   out += ",\"open\":";
   out += flag(state.modal_visible);

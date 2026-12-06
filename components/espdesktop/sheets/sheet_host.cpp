@@ -16,6 +16,7 @@
 #include "sheet_ui.h"
 #include "timer_sheet.h"
 #include "tools_sheet.h"
+#include "weather_sheet.h"
 
 #include "esphome/components/espdesktop/button_grid.h"
 #include "esphome/components/espdesktop/debug_remote.h"
@@ -386,6 +387,8 @@ void register_builtin_sheets() {
   register_tools_sheet();
   register_calculator_sheet();
   register_timer_sheet();
+  // Phase P3: opened by the weather widget, not in the tools launcher.
+  register_weather_sheet();
   // Not in the tools launcher: it opens from a card, a widget or a new song.
   now_playing::register_now_playing_sheets();
 }

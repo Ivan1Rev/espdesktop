@@ -93,6 +93,8 @@ export interface RuntimeSubpage {
   backLabel?: string;
   backColor?: string;
   title?: string;
+  /** Fork add-on (several home pages): an extra home page, without a Back cell. */
+  homePage?: boolean;
 }
 
 export interface AppClipboard {
@@ -134,6 +136,8 @@ export interface AppState {
   clockBarSecondsOn: boolean;
   clockBarAmPmOn: boolean;
   clockBarNowPlayingOn: boolean;
+  clockBarWeatherOn: boolean;
+  clockBarTimeCenteredOn: boolean;
   nowPlayingAutoOpenOn: boolean;
   networkStatusOn: boolean;
   batteryStatusOn: boolean;
@@ -270,6 +274,8 @@ export interface AppState {
   subpageRaw: Record<string, Record<string, string>>;
   subpageSavePending: Record<string, string>;
   editingSubpage: number | null;
+  /** Fork add-on (several home pages): page keys of pages 2.., in page order. */
+  homePageKeys: number[];
   subpageSelectedSlots: number[];
   subpageLastClicked: number;
   clipboard: AppClipboard | null;

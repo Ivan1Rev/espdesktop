@@ -78,6 +78,8 @@ struct Fonts {
   const lv_font_t *number_large{nullptr};   // Roboto Light 110, only "0123456789.-°/%:"
   const lv_font_t *icon{nullptr};           // 44 px, every icon of product/v2/icons.json
   const lv_font_t *icon_small{nullptr};     // 24 px, only the glyphs listed in common/device/sheets.yaml
+  const lv_font_t *huge{nullptr};           // Roboto Light 70 (phase P3: the weather sheet's temperature)
+  const lv_font_t *icon_status{nullptr};    // 24 px status icons: Wi-Fi, battery, every weather glyph
 };
 
 struct Bindings {

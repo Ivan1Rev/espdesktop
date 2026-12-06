@@ -8,6 +8,8 @@ export const PANEL_SCALAR_SETTINGS = {
   screen_clock_bar_seconds: { defaultValue: "0", choices: ["0", "1"] },
   screen_clock_bar_am_pm: { defaultValue: "0", choices: ["0", "1"] },
   screen_clock_bar_now_playing: { defaultValue: "0", choices: ["0", "1"] },
+  screen_clock_bar_weather: { defaultValue: "0", choices: ["0", "1"] },
+  screen_clock_bar_time_centered: { defaultValue: "0", choices: ["0", "1"] },
   screen_network_status_icon: { defaultValue: "1", choices: ["0", "1"] },
   screen_battery_status: { defaultValue: "0", choices: ["0", "1"] },
   screen_subpage_title_bar: { defaultValue: "1", choices: ["0", "1"] },

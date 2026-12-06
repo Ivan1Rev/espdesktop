@@ -1397,6 +1397,18 @@ inline void grid_phase2(
     return;
   }
 
+  // Fork add-on (several home pages): pages 2.. are native pages owned by
+  // hidden root folder cards. Configure them before any page is rendered.
+  navigation_home_configure(main_page_obj, espdesktop::grid_native_page_store()
+      ? espdesktop::grid_native_home_page_keys() : std::vector<int>{});
+  for (int i = 0; i < NS; i++) {
+    if (!slots[i].btn) continue;
+    if (grid_card_acts_while_held(grid_layout_card_config(i + 1, slots[i].config->state)))
+      lv_obj_add_flag(slots[i].btn, LV_OBJ_FLAG_USER_4);
+    else
+      lv_obj_remove_flag(slots[i].btn, LV_OBJ_FLAG_USER_4);
+  }
+
   // --- Subpage creation ---
   static lv_coord_t sp_col_dsc[MAX_GRID_SLOTS + 1];
   for (int i = 0; i < COLS; i++) sp_col_dsc[i] = LV_GRID_FR(1);
@@ -1421,7 +1433,9 @@ inline void grid_phase2(
   const lv_font_t *sp_btn_fnt = lv_obj_get_style_text_font(ref_btn, LV_PART_MAIN);
 
   lv_coord_t mp_pad_top = lv_obj_get_style_pad_top(main_page_obj, LV_PART_MAIN);
-  lv_coord_t mp_pad_bottom = lv_obj_get_style_pad_bottom(main_page_obj, LV_PART_MAIN);
+  // Folders keep the main page's own bottom padding (without the dots).
+  lv_coord_t mp_pad_bottom = navigation_home_pages().base_pad_bottom >= 0
+      ? navigation_home_pages().base_pad_bottom : lv_obj_get_style_pad_bottom(main_page_obj, LV_PART_MAIN);
   lv_coord_t mp_pad_left = lv_obj_get_style_pad_left(main_page_obj, LV_PART_MAIN);
   lv_coord_t mp_pad_right = lv_obj_get_style_pad_right(main_page_obj, LV_PART_MAIN);
   lv_coord_t mp_pad_row = lv_obj_get_style_pad_row(main_page_obj, LV_PART_MAIN);
@@ -1441,7 +1455,8 @@ inline void grid_phase2(
   auto render_subpage = [=](int navigation_slot, int parent, BtnSlot owner_slot,
                             const ParsedCfg &p, lv_obj_t *parent_screen,
                             const std::string &sp_order_str, std::vector<SubpageBtn> &sp_btns,
-                            std::vector<NestedPageTask> *nested_pages) -> lv_obj_t * {
+                            std::vector<NestedPageTask> *nested_pages,
+                            bool home_page = false) -> lv_obj_t * {
     const bool is_nested_page = parent != 0;
     const int parent_index = is_nested_page ? parent - 1 : navigation_slot - 1;
     const auto parent_context = card_runtime_context(p);
@@ -1451,6 +1466,7 @@ inline void grid_phase2(
 
     SubpageOrder sp_ord;
     parse_subpage_order(sp_order_str, NS, sp_btns.size(), sp_ord, cfg.configured_slots);
+    sp_ord.no_back = home_page;
     normalize_subpage_order_spans(sp_ord, NS, COLS);
     if (p.entity == "com.apple.finder") {
       const int capacity = bounded_grid_slots(cfg.configured_slots > 0 ? cfg.configured_slots : NS);
@@ -1497,7 +1513,7 @@ inline void grid_phase2(
     lv_obj_set_layout(sub_scr, LV_LAYOUT_GRID);
     lv_obj_set_grid_dsc_array(sub_scr, sp_col_dsc, sp_row_dsc);
     lv_obj_set_style_pad_top(sub_scr, mp_pad_top, LV_PART_MAIN);
-    lv_obj_set_style_pad_bottom(sub_scr, mp_pad_bottom, LV_PART_MAIN);
+    lv_obj_set_style_pad_bottom(sub_scr, home_page ? navigation_home_pad_bottom() : mp_pad_bottom, LV_PART_MAIN);
     lv_obj_set_style_pad_left(sub_scr, mp_pad_left, LV_PART_MAIN);
     lv_obj_set_style_pad_right(sub_scr, mp_pad_right, LV_PART_MAIN);
     lv_obj_set_style_pad_row(sub_scr, mp_pad_row, LV_PART_MAIN);
@@ -1505,46 +1521,49 @@ inline void grid_phase2(
     lv_obj_clear_flag(sub_scr, LV_OBJ_FLAG_SCROLLABLE);
     clock_bar_clear_responsive_grid_cards(sub_scr);
 
-    lv_obj_t *back_btn = create_grid_card_button(
-      sub_scr, sp_radius, sp_pad, sp_btn_fnt, sp_txt_color, cfg.continuous_card_corners);
-    set_grid_card_cell(
-      back_btn, sub_scr,
-      sp_ord.back_pos % COLS, sp_ord.back_pos / COLS,
-      sp_ord.back_col_span, sp_ord.back_row_span,
-      COLS, ROWS);
-    BtnSlot back_slot = create_dynamic_card_slot(
-      back_btn, sp_icon_fnt, display_sensor_font(display), sp_btn_fnt, sp_txt_color,
-      cfg.subpage_chevron_font);
-    display_apply_main_width(back_slot.icon_lbl, display);
-    display_apply_slot_text_width(back_slot, display);
-    const bool app_back = companion_app_shortcuts_enabled(p);
-    lv_label_set_display_text(back_slot.icon_lbl, app_back
-      ? find_icon(companion_shortcut_page_back_icon(p.icon)) : "\U000F0141");
-    lv_label_set_display_text(back_slot.text_lbl, sp_back_label.c_str());
-    apply_card_label_line_clamp(back_slot.text_lbl, cfg, sp_ord.back_row_span);
-    configure_button_label_wrap(back_slot.text_lbl);
-    const bool back_neutral_background = apply_subpage_back_colors(back_btn, sp_order_str, display);
-    if (app_back) {
-      espdesktop::card_icons::attach(back_btn, back_slot.icon_lbl, back_slot.text_lbl,
-          "large", display_main_width_percent(display), cfg.width_compensation_vertical);
-#ifdef USE_COMPANION
-      companion_set_card_icon_image(back_slot, p.entity);
-      esphome::companion::request_app_icon(p.entity);
-#endif
-    }
-    // "Centre card content". The zoomed app icon glyph is centred by
-    // card_icons itself, so it is not handed to the shared helper as well.
-    espdesktop::card_content::apply(back_btn, back_slot.text_lbl,
-        app_back ? nullptr : back_slot.icon_lbl, back_slot.sensor_container);
+    // An extra home page has no Back cell.
+    if (!home_page) {
+      lv_obj_t *back_btn = create_grid_card_button(
+        sub_scr, sp_radius, sp_pad, sp_btn_fnt, sp_txt_color, cfg.continuous_card_corners);
+      set_grid_card_cell(
+        back_btn, sub_scr,
+        sp_ord.back_pos % COLS, sp_ord.back_pos / COLS,
+        sp_ord.back_col_span, sp_ord.back_row_span,
+        COLS, ROWS);
+      BtnSlot back_slot = create_dynamic_card_slot(
+        back_btn, sp_icon_fnt, display_sensor_font(display), sp_btn_fnt, sp_txt_color,
+        cfg.subpage_chevron_font);
+      display_apply_main_width(back_slot.icon_lbl, display);
+      display_apply_slot_text_width(back_slot, display);
+      const bool app_back = companion_app_shortcuts_enabled(p);
+      lv_label_set_display_text(back_slot.icon_lbl, app_back
+        ? find_icon(companion_shortcut_page_back_icon(p.icon)) : "\U000F0141");
+      lv_label_set_display_text(back_slot.text_lbl, sp_back_label.c_str());
+      apply_card_label_line_clamp(back_slot.text_lbl, cfg, sp_ord.back_row_span);
+      configure_button_label_wrap(back_slot.text_lbl);
+      const bool back_neutral_background = apply_subpage_back_colors(back_btn, sp_order_str, display);
+      if (app_back) {
+        espdesktop::card_icons::attach(back_btn, back_slot.icon_lbl, back_slot.text_lbl,
+            "large", display_main_width_percent(display), cfg.width_compensation_vertical);
+  #ifdef USE_COMPANION
+        companion_set_card_icon_image(back_slot, p.entity);
+        esphome::companion::request_app_icon(p.entity);
+  #endif
+      }
+      // "Centre card content". The zoomed app icon glyph is centred by
+      // card_icons itself, so it is not handed to the shared helper as well.
+      espdesktop::card_content::apply(back_btn, back_slot.text_lbl,
+          app_back ? nullptr : back_slot.icon_lbl, back_slot.sensor_container);
 
-    lv_obj_add_event_cb(back_btn, [](lv_event_t *e) {
-      const auto started = esphome::millis();
-      ESP_LOGD("ui_latency", "Back press start at=%u", unsigned(started));
-      navigation_consume_touch_press(static_cast<lv_obj_t *>(lv_event_get_target(e)));
-      lv_scr_load_anim((lv_obj_t *)lv_event_get_user_data(e), LV_SCR_LOAD_ANIM_NONE, 0, 0, false);
-      navigation_present_page_before_image_refresh(started);
-    }, LV_EVENT_PRESSED, parent_screen);
-    navigation_register_subpage_back_button(navigation_slot, back_slot, back_neutral_background);
+      lv_obj_add_event_cb(back_btn, [](lv_event_t *e) {
+        const auto started = esphome::millis();
+        ESP_LOGD("ui_latency", "Back press start at=%u", unsigned(started));
+        navigation_consume_touch_press(static_cast<lv_obj_t *>(lv_event_get_target(e)));
+        lv_scr_load_anim((lv_obj_t *)lv_event_get_user_data(e), LV_SCR_LOAD_ANIM_NONE, 0, 0, false);
+        navigation_present_page_before_image_refresh(started);
+      }, LV_EVENT_PRESSED, parent_screen);
+      navigation_register_subpage_back_button(navigation_slot, back_slot, back_neutral_background);
+    }
 
     auto add_parent_indicator = [&](const std::string &entity_id,
                                     bool (*is_active_state)(esphome::StringRef) = is_entity_on_ref) {
@@ -1563,7 +1582,7 @@ inline void grid_phase2(
           sb_cfg, espdesktop::cards::Surface::SUBPAGE);
       const CardPalette card_palette = card_palette_for_config(page_palette, sb_cfg, display);
       int col, row;
-      if (sp_ord.has_back_token) { col = gp % COLS; row = gp / COLS; }
+      if (sp_ord.has_back_token || home_page) { col = gp % COLS; row = gp / COLS; }
       else { int op = gp + 1; col = op % COLS; row = op / COLS; }
       int rs = sp_ord.row_span[bn - 1] > 0 ? sp_ord.row_span[bn - 1] : 1;
 
@@ -1574,6 +1593,7 @@ inline void grid_phase2(
       BtnSlot sub_slot = create_dynamic_card_slot(
         sb_btn, sp_icon_fnt, display_sensor_font(display), sp_btn_fnt, sp_txt_color,
         cfg.subpage_chevron_font);
+      if (home_page && grid_card_acts_while_held(sb_cfg)) lv_obj_add_flag(sb_btn, LV_OBJ_FLAG_USER_4);
       navigation_register_subpage_card(
           navigation_slot, bn, sub_slot, sb,
           context.family != espdesktop::cards::Family::IMAGE,
@@ -1658,6 +1678,7 @@ inline void grid_phase2(
       ESP_LOGE("card_runtime", "Card has no subpage data driver: type=%s",
                sb_cfg.type.c_str());
     }
+    if (home_page) navigation_home_register_screen(sub_scr, navigation_slot);
     return sub_scr;
   };
 
@@ -1679,11 +1700,13 @@ inline void grid_phase2(
     navigation_subpage_builder() = [=](int key) -> lv_obj_t * {
       const auto *page = espdesktop::grid_native_page(key);
       const auto *entry = navigation_find_slot(key);
-      if (!page || !entry || !entry->owner_button) return nullptr;
+      if (!page || !entry || (!entry->owner_button && !page->home)) return nullptr;
       const auto config = grid_layout_card_config(key, {});
       std::string order;
       std::vector<SubpageBtn> cards;
       if (!grid_read_native_subpage(key, order, cards)) return nullptr;
+      if (page->home)
+        return render_subpage(key, 0, BtnSlot{}, config, main_page_obj, order, cards, nullptr, true);
       if (!page->parent) {
         BtnSlot owner{};
         owner.btn = entry->owner_button;
@@ -1710,6 +1733,14 @@ inline void grid_phase2(
     for (int index = 0; index < NS; ++index) {
       const auto config = grid_layout_card_config(index + 1, slots[index].config->state);
       render_eager(index + 1, 0, slots[index], config, main_page_obj, &nested_pages);
+    }
+    // Fork add-on: extra home pages (native layouts only).
+    for (const int key : navigation_home_pages().keys) {
+      std::string order;
+      std::vector<SubpageBtn> cards;
+      if (grid_read_native_subpage(key, order, cards))
+        render_subpage(key, 0, BtnSlot{}, grid_layout_card_config(key, {}), main_page_obj,
+                       order, cards, &nested_pages, true);
     }
     for (const auto &task : nested_pages)
       render_eager(task.key, task.parent, task.owner, task.config, task.parent_screen, nullptr);
@@ -1744,6 +1775,7 @@ inline bool grid_rebuild_all(
     return false;
   }
   const int active_subpage_slot = navigation_active_subpage_slot();
+  const int home_key = navigation_home_pages().current_key;
   const bool grid_screen_active = grid_navigation_rebuild_should_return_home(
       lv_scr_act() == main_page_obj, active_subpage_slot);
   if (grid_screen_active && !navigation_return_home(main_page_obj)) return false;
@@ -1757,6 +1789,7 @@ inline bool grid_rebuild_all(
     ESP_LOGI("navigation", "Secondary page %d was removed during rebuild",
              active_subpage_slot);
   }
+  navigation_home_restore_current(home_key);
   return true;
 }
 

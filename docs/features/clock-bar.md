@@ -14,6 +14,8 @@ You will find these controls in **Screen > Appearance > Clock Bar** on the panel
 
 - **Show Clock Bar** - turns the whole top bar on or off.
 - **Show Night Mode Icon** - shows a moon beside the connectivity icon while the night schedule is active. Off by default.
+- **Show weather** - shows the weather icon, the temperature and the place at the left of the bar on the home pages. The weather comes from the Linux companion (see [Weather widget](/card-types/widgets#weather-widget)); without it nothing is shown. Off by default.
+- **Centre the time** - puts the time in the middle of the bar on the home pages instead of at the left. Off by default.
 - **Clock** - select the clock item in the screen preview and choose **Hide** or **Show**.
 - **Connectivity** - select the connectivity item in the screen preview and choose **Hide** or **Show**.
 

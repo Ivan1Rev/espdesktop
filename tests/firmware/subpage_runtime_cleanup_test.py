@@ -28,7 +28,7 @@ void navigation_register_grid_screen_gesture(lv_obj_t *screen) {
 lv_obj_t home;
 lv_obj_t *active_screen = &home;
 lv_obj_t *lv_scr_act() { return active_screen; }
-bool navigation_return_home(lv_obj_t *screen) {
+bool navigation_return_to_first_home_page(lv_obj_t *screen) {
   if (!screen) return false;
   active_screen = screen;
   return true;

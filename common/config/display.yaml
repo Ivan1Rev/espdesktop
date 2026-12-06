@@ -51,6 +51,17 @@ esphome:
             app.bind_panel_scalar(Setting::SCREEN_CLOCK_BAR_NOW_PLAYING, [](std::string_view value) {
               id(clock_bar_now_playing_enabled).publish_state(value == "1");
             });
+            app.bind_panel_scalar(Setting::SCREEN_CLOCK_BAR_WEATHER, [](std::string_view value) {
+              id(clock_bar_weather_enabled).publish_state(value == "1");
+            });
+            app.bind_panel_scalar(Setting::SCREEN_CLOCK_BAR_TIME_CENTERED, [](std::string_view value) {
+              id(clock_bar_time_centered_enabled).publish_state(value == "1");
+            });
+            // Clock-bar weather slot (clock_bar_weather.h): new data lays
+            // the bar out again only while the setting is on.
+            espdesktop::clock_bar_weather::bind(
+                []() { id(clock_bar_apply).execute(); },
+                []() -> bool { return id(clock_bar_weather_enabled).state; });
             app.bind_panel_scalar(Setting::NOW_PLAYING_AUTO_OPEN, [](std::string_view value) {
               id(now_playing_auto_open_enabled).publish_state(value == "1");
             });
@@ -136,8 +147,7 @@ esphome:
                   !(clock_bar_should_show(id(clock_bar_enabled).state, id(main_page)->obj,
                       id(espdesktop_app).display().current_mode(),
                       id(espdesktop_app).display().target_schedule_inactive()) &&
-                    id(clock_bar_time_enabled).state && lv_scr_act() == id(main_page)->obj &&
-                    navigation_active_subpage_slot() == 0 && clock_bar_left_title().empty()));
+                    id(clock_bar_time_enabled).state && clock_bar_home_screen_active(id(main_page)->obj) && clock_bar_left_title().empty()));
               // Seconds add-on: the seconds tick skips a hidden time label, so
               // refresh it once when it comes back (for example after a title).
               static bool time_label_was_hidden = true;
@@ -191,6 +201,7 @@ script:
           clock_bar_set_widget_hidden(id(night_mode_status_icon), true);
           ${battery_status_hide_code}
           network_status_hide_modal();
+          espdesktop::clock_bar_weather::hide();
 
   - id: clock_bar_apply
     mode: restart
@@ -208,7 +219,7 @@ script:
           bool reserve_clock_bar_space = visibility.reserve_space;
           const bool visible = visibility.visible;
           bool show_time = visibility.visible && id(clock_bar_time_enabled).state &&
-              lv_scr_act() == id(main_page)->obj && navigation_active_subpage_slot() == 0 &&
+              clock_bar_home_screen_active(id(main_page)->obj) &&
               clock_bar_left_title().empty();
           const bool show_network = visibility.visible && id(network_status_enabled).state;
           bool show_night_mode = visibility.visible && id(clock_bar_night_mode_enabled).state &&
@@ -249,6 +260,7 @@ script:
             clock_bar_set_widget_hidden(id(night_mode_status_icon), true);
             ${battery_status_hide_code}
             network_status_hide_modal();
+            espdesktop::clock_bar_weather::hide();
             return;
           }
 
@@ -281,6 +293,25 @@ script:
                   lv_obj_get_style_text_font(id(display_time), LV_PART_MAIN),
                   id(clock_bar_seconds_enabled).state,
                   id(clock_bar_am_pm_enabled).state));
+          // Add-ons (phase P3): the weather at the left of the home pages'
+          // bar, and the time in the middle. Both off: the stock layout above.
+          {
+            const int clock_bar_left_x = clock_bar_screen_width >= 700 ? 8 : 6;
+            const bool weather_slot = id(clock_bar_weather_enabled).state &&
+                clock_bar_home_screen_active(id(main_page)->obj) &&
+                clock_bar_left_title().empty();
+            const int weather_width = espdesktop::clock_bar_weather::apply(
+                weather_slot, clock_bar_left_x, clock_bar_label_y, clock_bar_reserved_height,
+                lv_obj_get_style_text_font(id(network_status_icon_label), LV_PART_MAIN),
+                id(display_time));
+            if (show_time && id(clock_bar_time_centered_enabled).state) {
+              lv_obj_set_style_text_align(id(display_time), LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
+              lv_obj_align(id(display_time), LV_ALIGN_TOP_MID, 0, clock_bar_label_y);
+            } else if (show_time && weather_width > 0) {
+              lv_obj_align(id(display_time), LV_ALIGN_TOP_LEFT,
+                           clock_bar_left_x + weather_width + ${clock_bar_item_gap} / 2, clock_bar_label_y);
+            }
+          }
           lv_obj_set_style_text_font(
               id(temperatures),
               companion_app_subpage && clock_bar_modal_label().empty()
@@ -475,6 +506,48 @@ switch:
     on_turn_off:
       - script.execute: clock_bar_apply
 
+  # Add-on (phase P3): the weather from the desktop companion's info feed at
+  # the left of the home pages' clock bar (components/espdesktop/clock_bar_weather.h).
+  - platform: template
+    name: "${entity_screen_clock_bar_weather}"
+    internal: true
+    id: clock_bar_weather_enabled
+    optimistic: false
+    restore_mode: DISABLED
+    entity_category: config
+    icon: "mdi:weather-partly-cloudy"
+    web_server:
+      sorting_group_id: sg_display
+    turn_on_action:
+      - lambda: 'id(espdesktop_app).edit_panel_scalar(espdesktop::panel_settings::ScalarSetting::SCREEN_CLOCK_BAR_WEATHER, "1");'
+    turn_off_action:
+      - lambda: 'id(espdesktop_app).edit_panel_scalar(espdesktop::panel_settings::ScalarSetting::SCREEN_CLOCK_BAR_WEATHER, "0");'
+    on_turn_on:
+      - script.execute: clock_bar_apply
+    on_turn_off:
+      - script.execute: clock_bar_apply
+
+  # Add-on (phase P3): the home pages' clock-bar time in the middle of the bar
+  # instead of at the left.
+  - platform: template
+    name: "${entity_screen_clock_bar_time_centered}"
+    internal: true
+    id: clock_bar_time_centered_enabled
+    optimistic: false
+    restore_mode: DISABLED
+    entity_category: config
+    icon: "mdi:format-align-center"
+    web_server:
+      sorting_group_id: sg_display
+    turn_on_action:
+      - lambda: 'id(espdesktop_app).edit_panel_scalar(espdesktop::panel_settings::ScalarSetting::SCREEN_CLOCK_BAR_TIME_CENTERED, "1");'
+    turn_off_action:
+      - lambda: 'id(espdesktop_app).edit_panel_scalar(espdesktop::panel_settings::ScalarSetting::SCREEN_CLOCK_BAR_TIME_CENTERED, "0");'
+    on_turn_on:
+      - script.execute: clock_bar_apply
+    on_turn_off:
+      - script.execute: clock_bar_apply
+
   # Add-on: the Spotify pop-up also opens by itself on every new song (how it
   # behaved at first). Off, it opens only when something asks for it. Read by
   # the Spotify package; without it this switch only stores the setting.
@@ -657,7 +730,7 @@ select:
               - script.execute: screensaver_companion_reconcile
         - if:
             condition:
-              lambda: 'return id(espdesktop_app).display().current_mode_is(espdesktop::DisplayMode::ACTIVE) && lv_scr_act() == id(main_page)->obj;'
+              lambda: 'return id(espdesktop_app).display().current_mode_is(espdesktop::DisplayMode::ACTIVE) && clock_bar_home_screen_active(id(main_page)->obj);'
             then:
               - script.execute: screensaver_idle_check
 
@@ -689,7 +762,7 @@ text:
             else:
               - if:
                   condition:
-                    lambda: 'return id(espdesktop_app).display().current_mode_is(espdesktop::DisplayMode::ACTIVE) && lv_scr_act() == id(main_page)->obj;'
+                    lambda: 'return id(espdesktop_app).display().current_mode_is(espdesktop::DisplayMode::ACTIVE) && clock_bar_home_screen_active(id(main_page)->obj);'
                   then:
                     - script.execute: screensaver_idle_check
 
@@ -843,6 +916,6 @@ number:
       then:
         - if:
             condition:
-              lambda: 'return id(espdesktop_app).display().current_mode_is(espdesktop::DisplayMode::ACTIVE) && lv_scr_act() == id(main_page)->obj;'
+              lambda: 'return id(espdesktop_app).display().current_mode_is(espdesktop::DisplayMode::ACTIVE) && clock_bar_home_screen_active(id(main_page)->obj);'
             then:
               - script.execute: screensaver_idle_check

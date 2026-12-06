@@ -90,6 +90,8 @@ Page *main_page = &home, *button_setup_page = &setup, *ha_setup_page = &ha,
      *ha_actions_page = &actions, *screen_off_page = &off;
 int *active_page = nullptr;
 int *lv_scr_act() { return active_page; }
+// Fork add-on (several home pages): stands in for the clock_bar.h test.
+bool clock_bar_home_screen_active(int *main) { return lv_scr_act() == main; }
 struct Text { std::string state; std::string current_option() { return state; } };
 Text button_order{"1"}, screen_schedule_trigger{"time"}, screensaver_mode{"timer"};
 enum class GridBoardOperation { REBUILD };

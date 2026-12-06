@@ -33,6 +33,8 @@ substitutions:
   entity_screen_clock_bar_seconds: "Screen: Clock Bar Seconds"
   entity_screen_clock_bar_am_pm: "Screen: Clock Bar AM PM"
   entity_screen_clock_bar_now_playing: "Screen: Clock Bar Now Playing"
+  entity_screen_clock_bar_weather: "Screen: Clock Bar Weather"
+  entity_screen_clock_bar_time_centered: "Screen: Clock Bar Time Centered"
   entity_screen_battery_status: "Screen: Battery Status Icon"
   entity_battery_percent: "Battery"
   entity_companion_auto_open_app_subpages: "Companion: Auto Open App Subpages"

@@ -73,6 +73,7 @@ import { createPreviewGridPlacementFeature } from "./application/preview_grid_pl
 import { createPreviewContextMenuFeature, type PreviewContextMenuFeature } from "./application/preview_context_menu";
 import { createPreviewClipboardFeature } from "./application/preview_clipboard";
 import { createNativePageTransfersFeature, validatePageTransferCards } from "./application/native_page_transfers";
+import { createHomePagesFeature, type HomePagesFeature } from "./application/home_pages";
 import { pageDepth } from "./model/page_keys";
 import { panelPageDocumentDepth } from "./model/panel_config_conversion";
 import { createPreviewInteractionsFeature, type PreviewInteractionsFeature } from "./application/preview_interactions";
@@ -311,6 +312,7 @@ function composeApplicationContext(liveGeneratedActions: () => readonly Companio
   let preview: PreviewRenderFeature;
   let contextMenu: PreviewContextMenuFeature;
   let interactions: PreviewInteractionsFeature;
+  let homePages: HomePagesFeature | undefined;
   let fields: ControlsFieldsFeature;
   let settingsHelpers: SettingsPageHelpersFeature;
   let settingsPage: SettingsPageFeature;
@@ -628,6 +630,7 @@ function composeApplicationContext(liveGeneratedActions: () => readonly Companio
     selection,
     homeAssistantSupported: () => nativePanelConfig.homeAssistantSupportEnabled(),
     liveGeneratedActions,
+    renderHomePages: () => homePages?.render(),
   });
   const nativeTransfers = createNativePageTransfersFeature({
     native: nativePanelConfig, editor: () => nativePages, layout, api: requestApi, grid, shell,
@@ -643,6 +646,11 @@ function composeApplicationContext(liveGeneratedActions: () => readonly Companio
       if (!moving && !imageConfigurationOptions.canAddImageCards(images))
         throw new Error(imageConfigurationOptions.imageSlotCapacityMessage());
     },
+  });
+  // Fork add-on (several home pages).
+  homePages = createHomePagesFeature({
+    document: dom.document, window: dom.window, runtime, transfers: nativeTransfers, codec: configurationCodec,
+    shell, displayDemo, renderPreview: () => preview.render(), renderButtonSettings: () => buttonSettings.render(),
   });
   const clipboard = createPreviewClipboardFeature({
     homeAssistantSupported: () => nativePanelConfig.homeAssistantSupportEnabled(),
@@ -689,6 +697,7 @@ function composeApplicationContext(liveGeneratedActions: () => readonly Companio
     duplicateSubpageButton: (slot) => interactions.duplicateSubpageButton(slot),
     deleteSlot: (slot) => interactions.deleteSlot(slot),
     deleteButtons: (slots) => interactions.deleteButtons(slots),
+    homePages,
   });
   interactions = createPreviewInteractionsFeature({
     homeAssistantSupported: () => nativePanelConfig.homeAssistantSupportEnabled(),

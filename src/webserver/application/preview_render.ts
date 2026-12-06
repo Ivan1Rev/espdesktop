@@ -60,6 +60,8 @@ export interface PreviewRenderDependencies {
     readonly selection: Pick<ButtonSettingsSelectionFeature, "renderSelectionBar" | "updatePreviewHint">;
     readonly homeAssistantSupported: () => boolean;
     readonly liveGeneratedActions: () => readonly CompanionAction[];
+    /** Fork add-on (several home pages): page selector and page dots. */
+    readonly renderHomePages?: () => void;
 }
 export interface PreviewRenderFeature {
     render(): void;
@@ -460,6 +462,7 @@ export function createPreviewRenderFeature(dependencies: PreviewRenderDependenci
         appIconResizeObserver?.disconnect();
         const previewColors = PREVIEW_THEME_COLORS[previewEffectiveTheme(state)];
         dependencies.updateClockBarItemUi();
+        dependencies.renderHomePages?.();
         var main: any = els.previewMain;
         if (dependencies.displayDemo) {
             main.setAttribute("role", "group");

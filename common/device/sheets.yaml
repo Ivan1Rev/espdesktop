@@ -13,7 +13,8 @@
 #     24 px glyph adds it to the list at the bottom of this file.
 #   - boot wiring: compiled modules cannot use id(), so the fonts, the
 #     screensaver wake script, the night test and the clock-bar refresh are
-#     bound here.
+#     bound here (and the fonts and clock format of the clock / date widget
+#     cards).
 # The component is found through the extra external_components source in
 # those two build YAMLs (path components/espdesktop).
 # =============================================================================
@@ -38,6 +39,9 @@ esphome:
             bindings.fonts.number_large = id(font_number_value_large)->get_lv_font();
             bindings.fonts.icon = id(font_icon_main)->get_lv_font();
             bindings.fonts.icon_small = id(font_icon_sheet)->get_lv_font();
+            // Weather sheet (phase P3): existing roles only.
+            bindings.fonts.huge = id(font_cover_art_title)->get_lv_font();
+            bindings.fonts.icon_status = id(font_icon_status)->get_lv_font();
             bindings.wake = []() { id(screensaver_wake).execute(); };
             // Same night test as screensaver_idle_check / screensaver_wake:
             // an alert (the timer) never wakes the panel during the night
@@ -61,6 +65,21 @@ esphome:
             // Debug state only: proves that the bar is left alone under a sheet.
             bindings.clock_bar_text = []() -> const char * { return lv_label_get_text(id(display_time)); };
             espdesktop::sheets::bind(bindings);
+            // Clock and date widget cards (phase P1b): font roles and the
+            // panel's 12 / 24-hour setting (a global of common/addon/time.yaml).
+            espdesktop::widgets::ClockBindings clock;
+            clock.digits_huge = id(font_number_value_large)->get_lv_font();
+            clock.huge = id(font_cover_art_title)->get_lv_font();
+            clock.display = id(font_media_control_title)->get_lv_font();
+            clock.display_small = id(font_cover_art_artist)->get_lv_font();
+            clock.title = id(font_text_title)->get_lv_font();
+            clock.body = id(font_text_body)->get_lv_font();
+            clock.small = id(font_text_small)->get_lv_font();
+            clock.use_12h = []() -> bool { return id(clock_format_12h); };
+            espdesktop::widgets::bind_clock(clock);
+            // Weather widget (phase P3): the 24 px status font has every
+            // weather glyph (common/assets/network_status_glyphs.yaml).
+            espdesktop::widgets::bind_small_icon_font(id(font_icon_status)->get_lv_font());
 
 font:
   - file: '${mdi_font_file}'

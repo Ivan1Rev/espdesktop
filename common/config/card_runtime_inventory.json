@@ -264,7 +264,10 @@
       "modes": [
         { "name": "now_playing", "config": { "options": "widget_kind=now_playing" } },
         { "name": "tools", "config": { "options": "widget_kind=tools" } },
-        { "name": "timer", "config": { "options": "widget_kind=timer" } }
+        { "name": "timer", "config": { "options": "widget_kind=timer" } },
+        { "name": "clock", "config": { "options": "widget_kind=clock,widget_seconds,widget_am_pm" } },
+        { "name": "clock_analog", "config": { "options": "widget_kind=clock_analog,widget_seconds" } },
+        { "name": "date", "config": { "options": "widget_kind=date" } }
       ]
     },
     "companion_mac_lock": {

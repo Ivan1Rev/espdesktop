@@ -42,6 +42,14 @@ inline void widget_card_setup_visual(BtnSlot &slot, const ParsedCfg &config) {
     if (slot.icon_lbl) lv_obj_add_flag(slot.icon_lbl, LV_OBJ_FLAG_HIDDEN);
     if (slot.text_lbl) lv_obj_add_flag(slot.text_lbl, LV_OBJ_FLAG_HIDDEN);
     widgets::build(slot.btn, info.kind, config.options);
+    // Clocks and the date open the calendar sheet; without one (before phase
+    // P7) the card takes no taps, so it does not flash for nothing.
+    if (widgets::opens_calendar(info.kind) && !espdesktop::sheets::is_registered("calendar"))
+      lv_obj_clear_flag(slot.btn, LV_OBJ_FLAG_CLICKABLE);
+    // The weather widget opens the weather sheet (phase P3); a build without
+    // it shows the weather and takes no taps.
+    if (widgets::opens_weather(info.kind) && !espdesktop::sheets::is_registered("weather"))
+      lv_obj_clear_flag(slot.btn, LV_OBJ_FLAG_CLICKABLE);
     return;
   }
   if (slot.icon_lbl) lv_label_set_display_text(slot.icon_lbl, find_icon(info.icon_name));
@@ -389,7 +397,8 @@ inline bool companion_card_tap_only_opens_sheet(const std::string &tap_sheet) {
 // A tap on a widget card. now_playing: the player sheet, and the app named by
 // widget_app on the computer with the Spotify card's rule (owner's note 10):
 // only when Spotify is not running already. tools: the tools sheet. timer:
-// the timer sheet. A kind that is not built does nothing. Returns false when the tap did nothing.
+// the timer sheet. clock, clock_analog, date: the calendar sheet if there is
+// one. weather: the weather sheet. A kind that is not built does nothing. Returns false when the tap did nothing.
 inline bool widget_card_tap(const ParsedCfg &config, const std::string &request_id) {
   const widgets::KindInfo &info = widget_card_kind(config);
   switch (info.kind) {
@@ -406,6 +415,13 @@ inline bool widget_card_tap(const ParsedCfg &config, const std::string &request_
       return espdesktop::sheets::open_by_name("tools");
     case widgets::Kind::TIMER:
       return espdesktop::sheets::open_by_name("timer");
+    case widgets::Kind::WEATHER:
+      return espdesktop::sheets::open_by_name("weather");
+    case widgets::Kind::CLOCK:
+    case widgets::Kind::CLOCK_ANALOG:
+    case widgets::Kind::DATE:
+      // Looked up by name: does nothing while no calendar sheet is registered.
+      return espdesktop::sheets::open_by_name("calendar");
     default:
       return false;
   }

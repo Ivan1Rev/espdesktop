@@ -37,6 +37,7 @@ import type { GridFeature } from "./grid";
 import type { ButtonSettingsSelectionFeature } from "./button_settings_selection";
 import type { PreviewRenderFeature } from "./preview_render";
 import type { PreviewClipboardFeature } from "./preview_clipboard";
+import type { HomePagesFeature } from "./home_pages";
 export interface PreviewContextMenuDependencies {
     readonly document: Document;
     readonly window: Window;
@@ -62,6 +63,8 @@ export interface PreviewContextMenuDependencies {
     readonly duplicateSubpageButton: (slot: number) => void;
     readonly deleteSlot: (slot: number) => void;
     readonly deleteButtons: (slots: number[]) => void;
+    /** Fork add-on (several home pages): "Move to Page" for cards. */
+    readonly homePages?: Pick<HomePagesFeature, "editable" | "count" | "currentIndex" | "homeView" | "moveCards">;
 }
 export interface PreviewContextMenuFeature {
     hide(): void;
@@ -328,9 +331,28 @@ export function createPreviewContextMenuFeature(dependencies: PreviewContextMenu
                 appleShortcuts ? "Apple Shortcut List" : "Keyboard Shortcut List", dependencies.openAppShortcutSettings);
         }
     }
+    // Fork add-on (several home pages): move cards to another home page.
+    function addMoveToPageMenuItem(slots: number[]) {
+        const pages = dependencies.homePages;
+        if (!pages || !pages.editable() || !pages.homeView() || pages.count() < 2) return;
+        const current = pages.currentIndex();
+        const sourcePage = state.editingSubpage;
+        const submenu = document.createElement("div");
+        submenu.className = "sp-ctx-submenu";
+        for (let index = 0; index < pages.count(); ++index) {
+            if (index === current) continue;
+            addCtxItem("arrow-right", "Page " + (index + 1), () => {
+                // The editor may have changed page (for example after a reconnect) since the menu opened.
+                if (state.editingSubpage !== sourcePage || isConfigLocked()) return;
+                void pages.moveCards(slots, index);
+            }, false, submenu);
+        }
+        addCtxSubmenu("swap-horizontal", "Move to Page", submenu);
+    }
     function addBulkCardMenuItems(this: any, slots?: any) {
         addAppShortcutMenuItem();
         addColourMenuItem(slots);
+        addMoveToPageMenuItem(slots);
         addCtxItem("clipboard-outline", "Copy " + slots.length + " Cards", function (this: any) { copyButtons(slots); });
         addCtxItem("code-json", "Copy " + slots.length + " Cards as Code", function (this: any) { showCopyCardCode(slots); });
         addCtxItem("content-cut", "Cut " + slots.length + " Cards", function (this: any) { cutButtons(slots); });
@@ -373,6 +395,7 @@ export function createPreviewContextMenuFeature(dependencies: PreviewContextMenu
         addCtxItem("pencil", "Edit Card", function (this: any) { openCardSettings(slot); });
         addAppShortcutMenuItem();
         addColourMenuItem([slot]);
+        addMoveToPageMenuItem([slot]);
         var ctxTypeDef: any = dependencies.cards.definitions[(b && b.type) || ""];
         if (ctxTypeDef && ctxTypeDef.contextMenuItems &&
             (!c.isSub || buttonTypeRegistryValue(ctxTypeDef, "allowInSubpage", false))) {

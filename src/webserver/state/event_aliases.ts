@@ -10,6 +10,8 @@ export const SSE_ALIAS_GROUPS = {
   clockBarSeconds: ["switch-screen__clock_bar_seconds", "switch-screen_clock_bar_seconds", "switch-clock_bar_seconds_enabled"],
   clockBarAmPm: ["switch-screen__clock_bar_am_pm", "switch-screen_clock_bar_am_pm", "switch-clock_bar_am_pm_enabled"],
   clockBarNowPlaying: ["switch-screen__clock_bar_now_playing", "switch-screen_clock_bar_now_playing", "switch-clock_bar_now_playing_enabled"],
+  clockBarWeather: ["switch-screen__clock_bar_weather", "switch-screen_clock_bar_weather", "switch-clock_bar_weather_enabled"],
+  clockBarTimeCentered: ["switch-screen__clock_bar_time_centered", "switch-screen_clock_bar_time_centered", "switch-clock_bar_time_centered_enabled"],
   nowPlayingAutoOpen: ["switch-now_playing__auto_open", "switch-now_playing_auto_open", "switch-now_playing_auto_open_enabled"],
   networkStatus: ["switch-screen__network_status_icon", "switch-screen_network_status_icon", "switch-network_status_enabled"],
   batteryStatus: ["switch-screen__battery_status", "switch-screen_battery_status", "switch-battery_status_enabled"],
@@ -56,6 +58,8 @@ export function applySseHandlerAliases(handlers: SseHandlers): void {
   addSseAliases(handlers, SSE_ALIAS_GROUPS.clockBarSeconds, "switch-screen__clock_bar_seconds");
   addSseAliases(handlers, SSE_ALIAS_GROUPS.clockBarAmPm, "switch-screen__clock_bar_am_pm");
   addSseAliases(handlers, SSE_ALIAS_GROUPS.clockBarNowPlaying, "switch-screen__clock_bar_now_playing");
+  addSseAliases(handlers, SSE_ALIAS_GROUPS.clockBarWeather, "switch-screen__clock_bar_weather");
+  addSseAliases(handlers, SSE_ALIAS_GROUPS.clockBarTimeCentered, "switch-screen__clock_bar_time_centered");
   addSseAliases(handlers, SSE_ALIAS_GROUPS.nowPlayingAutoOpen, "switch-now_playing__auto_open");
   addSseAliases(handlers, SSE_ALIAS_GROUPS.networkStatus, "switch-screen__network_status_icon");
   addSseAliases(handlers, SSE_ALIAS_GROUPS.batteryStatus, "switch-screen__battery_status");

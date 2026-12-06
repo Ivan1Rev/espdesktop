@@ -17,6 +17,7 @@
   "Configure the touchscreen": [
     "features/first-run.md",
     "features/home.md",
+    "features/home-pages.md",
     "features/subpages.md",
     "features/adding-a-card.md",
     "mac-controls/apps.md",

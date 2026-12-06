@@ -46,6 +46,7 @@ export function createNativePageEditorFeature(options: {
       options.closeSettings();
       state.buttons = prepared.buttons;
       state.subpages = prepared.subpages;
+      state.homePageKeys = prepared.homePages;
       state.nativePanelDocument = prepared.source;
       els.syncAppSubpageMode?.();
       state.nativePageSnapshotLoaded = true;

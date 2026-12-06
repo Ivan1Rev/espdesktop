@@ -159,6 +159,27 @@ export class NativeLayoutDraft {
     this.syncPageOwner(card, config, geometry);
   }
 
+  // ── Fork add-on: several home pages ──
+  // Pages 2.. are pages owned by hidden root folder cards (see page_keys.ts).
+  // Their page number follows the owner slot, so reordering swaps slots; the
+  // owned page and its folders follow the owner card's identity.
+
+  /** Swap the slots of two root cards, keeping every page they own. */
+  swapRootSlots(first: number, second: number): void {
+    const cards = this.cards(0);
+    const a = cards.find(card => card.second === first), b = cards.find(card => card.second === second);
+    this.editScope.push(JSON.stringify([first, second, a ? [a.id, this.config(a)] : null, b ? [b.id, this.config(b)] : null]));
+    if (a) a.second = second;
+    if (b) b.second = first;
+  }
+
+  /** Delete a root card and every page it owns (pages 2.. and their folders). */
+  removeRootCard(slot: number): void {
+    const card = this.cards(0).find(record => record.second === slot);
+    this.editScope.push(JSON.stringify(card ? [card.id, this.config(card), this.pageState(this.ownedPage(card))] : null));
+    if (card) this.removeCard(card);
+  }
+
   writeSetting(key: string, value: string): void {
     const settings = this.records(K.Setting);
     const existing = [...settings.keys()].find(id => this.text(id) === key);

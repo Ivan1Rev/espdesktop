@@ -900,6 +900,8 @@ export function createConfigCodecFeature(
             subpage = { order: [], buttons: [], grid: [], sizes: {}, backLabel: "Back" };
             state.subpages[homeSlot] = subpage;
         }
+        // Fork add-on (several home pages): pages 2.. have no Back cell.
+        if (state.homePageKeys.includes(Number(homeSlot))) subpage.homePage = true;
         else if (!subpage.backLabel) {
             subpage.backLabel = backLabelFromOrder(subpage.order);
         }

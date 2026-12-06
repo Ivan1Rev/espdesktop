@@ -68,7 +68,8 @@ export function createClockBarFeature(
         applyClockBarControllerState(clockBarControllerInstance.setNightModeEnabled(clockBarControllerState(), enabled));
     }
     function clockBarVisibleInPreview(this: any) {
-        return state.editingSubpage == null && clockBarUiState().previewVisible;
+        return (state.editingSubpage == null || state.homePageKeys.includes(state.editingSubpage)) &&
+            clockBarUiState().previewVisible;
     }
 
     function setClockBarItemVisible(this: any, item?: any, visible?: any) {
@@ -111,6 +112,10 @@ export function createClockBarFeature(
             els.setClockBarAmPmToggle.checked = !!state.clockBarAmPmOn;
         if (els.setClockBarNowPlayingToggle)
             els.setClockBarNowPlayingToggle.checked = !!state.clockBarNowPlayingOn;
+        if (els.setClockBarWeatherToggle)
+            els.setClockBarWeatherToggle.checked = !!state.clockBarWeatherOn;
+        if (els.setClockBarTimeCenteredToggle)
+            els.setClockBarTimeCenteredToggle.checked = !!state.clockBarTimeCenteredOn;
         if (els.setNowPlayingAutoOpenToggle)
             els.setNowPlayingAutoOpenToggle.checked = !!state.nowPlayingAutoOpenOn;
         if (els.setNetworkStatusToggle) {

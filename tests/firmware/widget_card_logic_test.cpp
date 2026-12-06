@@ -2,6 +2,7 @@
 // table, the option normalisation shared with the web editor, the progress
 // line maths and the rounded cover picture of the now-playing widget.
 
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <iostream>
@@ -37,7 +38,14 @@ static void test_kind_table() {
   CHECK(kind_info("tools").kind == Kind::TOOLS && kind_info("tools").built);
   CHECK(kind_info("now_playing").built);
   CHECK(kind_info("timer").kind == Kind::TIMER && kind_info("timer").built);
-  CHECK(!kind_info("clock").built && !kind_info("settings").built);
+  CHECK(!kind_info("settings").built && !kind_info("performance").built);
+  // Phase P3: the weather widget, which opens the weather sheet (not the calendar).
+  CHECK(kind_info("weather").kind == Kind::WEATHER && kind_info("weather").built);
+  CHECK(opens_weather(Kind::WEATHER) && !opens_weather(Kind::DATE) && !opens_calendar(Kind::WEATHER));
+  // Phase P1b.
+  CHECK(kind_info("clock").built && kind_info("clock_analog").built && kind_info("date").built);
+  CHECK(opens_calendar(Kind::CLOCK) && opens_calendar(Kind::CLOCK_ANALOG) && opens_calendar(Kind::DATE));
+  CHECK(!opens_calendar(Kind::TOOLS) && !opens_calendar(Kind::TIMER) && !opens_calendar(Kind::NOW_PLAYING));
   // Unknown or missing: the default.
   CHECK(kind_info("").kind == Kind::NOW_PLAYING);
   CHECK(kind_info("radio").kind == Kind::NOW_PLAYING);
@@ -94,6 +102,78 @@ static void test_timer_text() {
   CHECK(normalize_options("widget_kind=timer,widget_seconds") == "widget_kind=timer,widget_seconds");
 }
 
+static void test_clock_text() {
+  auto parts = clock_parts(14, 34, 7, false, false);
+  CHECK(std::string(parts.main) == "14:34" && std::string(parts.seconds) == ":07" && std::string(parts.suffix).empty());
+  parts = clock_parts(14, 34, 7, true, true);
+  CHECK(std::string(parts.main) == "2:34" && std::string(parts.suffix) == "PM");
+  parts = clock_parts(0, 5, 59, true, true);
+  CHECK(std::string(parts.main) == "12:05" && std::string(parts.suffix) == "AM" && std::string(parts.seconds) == ":59");
+  parts = clock_parts(12, 0, 0, true, true);
+  CHECK(std::string(parts.main) == "12:00" && std::string(parts.suffix) == "PM");
+  parts = clock_parts(11, 59, 0, true, false);  // 12-hour panel, no suffix wanted
+  CHECK(std::string(parts.main) == "11:59" && std::string(parts.suffix).empty());
+  parts = clock_parts(9, 5, 0, false, true);  // suffix only exists in 12-hour time
+  CHECK(std::string(parts.main) == "09:05" && std::string(parts.suffix).empty());
+  CHECK(clock_uses_12h(false, true) && clock_uses_12h(true, false) && !clock_uses_12h(false, false));
+  // 2 December 2026 is a Wednesday (tm_wday 3, tm_mon 11).
+  CHECK(long_date(3, 2, 11) == "Wednesday 2 December");
+  CHECK(short_date(3, 2, 11) == "Wed 2 Dec");
+  CHECK(std::string(weekday_caps(3)) == "WED");
+  CHECK(month_year(11, 2026) == "December 2026");
+  CHECK(std::string(weekday_name(0)) == "Sunday" && std::string(weekday_name(6)) == "Saturday");
+  CHECK(std::string(month_name(0)) == "January" && std::string(month_short(8)) == "Sep");
+}
+
+static void test_clock_layout() {
+  // Roughly the panel's fonts: 60 px (digits 43 high), 40 px, 34 px.
+  ClockTier tiers[3];
+  tiers[0] = {true, 150, 43, 46, 25, 36, 80, 17, 13};
+  tiers[1] = {true, 100, 29, 31, 16, 28, 80, 17, 9};
+  tiers[2] = {true, 85, 25, 26, 13, 24, 80, 17, 8};
+  // Wide card (282 x 116 inside its padding), seconds + AM/PM + date: the
+  // 60 px time on one line (mock-up 02).
+  ClockChoice c = choose_clock_layout(tiers, 3, 282, 116, 46, true, true, true);
+  CHECK(c.tier == 0 && c.arrangement == ClockArrangement::INLINE);
+  // One column (126 x 116): the 60 px time is too wide; 40 px, the seconds
+  // and AM/PM under it.
+  c = choose_clock_layout(tiers, 3, 126, 116, 46, true, true, true);
+  CHECK(c.tier == 1 && c.arrangement == ClockArrangement::STACKED);
+  // One column, no seconds or suffix: 40 px on one line.
+  c = choose_clock_layout(tiers, 3, 126, 116, 46, false, false, true);
+  CHECK(c.tier == 1 && c.arrangement == ClockArrangement::INLINE);
+  // The height cap keeps a big font out of a short card.
+  c = choose_clock_layout(tiers, 3, 282, 116, 30, false, false, true);
+  CHECK(c.tier == 1);
+  // Unavailable tiers are skipped; nothing fits: -1.
+  tiers[0].available = false;
+  c = choose_clock_layout(tiers, 3, 282, 116, 46, false, false, false);
+  CHECK(c.tier == 1);
+  c = choose_clock_layout(tiers, 3, 40, 20, 46, true, true, true);
+  CHECK(c.tier == -1);
+  CHECK(clock_block_height(tiers[1], ClockArrangement::STACKED, true, false, true) == 29 + 9 + 16 + 9 + 17);
+  CHECK(clock_block_height(tiers[1], ClockArrangement::INLINE, true, true, false) == 29);
+}
+
+static void test_hands() {
+  CHECK(hour_hand_angle(3, 0) == 900 && hour_hand_angle(15, 30) == 1050 && hour_hand_angle(0, 0) == 0);
+  CHECK(minute_hand_angle(15) == 900 && second_hand_angle(45) == 2700);
+  // 12 o'clock points up, 3 o'clock right.
+  HandGeometry g = hand_geometry(50, 50, 0, 40, 0, 4);
+  CHECK(g.x2 == 50 && g.y2 == 10 && g.x1 == 50 && g.y1 == 50);
+  CHECK(g.left == 46 && g.right == 54 && g.top == 6 && g.bottom == 54);
+  g = hand_geometry(50, 50, 900, 40, 10, 2);
+  CHECK(g.x2 == 90 && g.y2 == 50 && g.x1 == 40 && g.y1 == 50);
+  // The box always holds both ends with the caps.
+  for (int32_t angle = 0; angle < 3600; angle += 60) {
+    g = hand_geometry(60, 60, angle, 45, 8, 3);
+    CHECK(g.left <= std::min(g.x1, g.x2) - 1 && g.right >= std::max(g.x1, g.x2) + 1);
+    CHECK(g.top <= std::min(g.y1, g.y2) - 1 && g.bottom >= std::max(g.y1, g.y2) + 1);
+    // A second hand's box is small: never more than the hand's length square.
+    CHECK(g.right - g.left <= 45 + 8 + 6 && g.bottom - g.top <= 45 + 8 + 6);
+  }
+}
+
 static void test_rounded_cover() {
   // A uniform red 120 x 120 thumbnail (RGB565 little endian 0xF800).
   std::vector<uint8_t> thumb(120 * 120 * 2);
@@ -133,6 +213,9 @@ int main() {
   test_options();
   test_now_playing_helpers();
   test_timer_text();
+  test_clock_text();
+  test_clock_layout();
+  test_hands();
   test_rounded_cover();
   if (failures != 0) {
     std::cerr << failures << " check(s) failed\n";

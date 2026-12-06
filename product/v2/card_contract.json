@@ -4032,6 +4032,14 @@
           "label": "Large State Numbers",
           "kind": "flag",
           "omitDefault": true
+        },
+        {
+          "name": "home_page",
+          "label": "Extra home page",
+          "kind": "flag",
+          "omitDefault": true,
+          "hidden": true,
+          "docsHidden": true
         }
       ],
       "normalization": {
@@ -4082,7 +4090,8 @@
           "obs_audio_order",
           "obs_scene_order",
           "generated_card_exclusions",
-          "large_numbers"
+          "large_numbers",
+          "home_page"
         ],
         "optionHook": "normalize_subpage_options"
       },

@@ -3482,6 +3482,14 @@ export const CARD_CONTRACT_CARDS: Readonly<Record<string, CardTypeSpec>> = {
         "label": "Large State Numbers",
         "kind": "flag",
         "omitDefault": true
+      },
+      {
+        "name": "home_page",
+        "label": "Extra home page",
+        "kind": "flag",
+        "omitDefault": true,
+        "hidden": true,
+        "docsHidden": true
       }
     ],
     "normalization": {
@@ -3532,7 +3540,8 @@ export const CARD_CONTRACT_CARDS: Readonly<Record<string, CardTypeSpec>> = {
         "obs_audio_order",
         "obs_scene_order",
         "generated_card_exclusions",
-        "large_numbers"
+        "large_numbers",
+        "home_page"
       ],
       "optionHook": "normalize_subpage_options"
     },
@@ -4513,6 +4522,7 @@ export const CARD_CONTRACT_OPTION_NAMES: Readonly<Record<string, string>> = {
   "garage_mode": "garage_mode",
   "gate_mode": "gate_mode",
   "generated_card_exclusions": "generated_card_exclusions",
+  "home_page": "home_page",
   "icon_display": "icon_display",
   "image_icon": "image_icon",
   "image_label": "image_label",

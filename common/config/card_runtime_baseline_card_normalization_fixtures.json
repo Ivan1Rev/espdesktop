@@ -1020,6 +1020,51 @@
     }
   },
   {
+    "name": "widget: clock",
+    "input": "~,,Auto,Auto,,,widget,,widget_kind%3Dclock%2Cwidget_seconds%2Cwidget_am_pm",
+    "expected": {
+      "entity": "",
+      "label": "",
+      "icon": "Auto",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "widget",
+      "precision": "",
+      "options": "widget_kind=clock,widget_seconds,widget_am_pm"
+    }
+  },
+  {
+    "name": "widget: clock_analog",
+    "input": "~,,Auto,Auto,,,widget,,widget_kind%3Dclock_analog%2Cwidget_seconds",
+    "expected": {
+      "entity": "",
+      "label": "",
+      "icon": "Auto",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "widget",
+      "precision": "",
+      "options": "widget_kind=clock_analog,widget_seconds"
+    }
+  },
+  {
+    "name": "widget: date",
+    "input": "~,,Auto,Auto,,,widget,,widget_kind%3Ddate",
+    "expected": {
+      "entity": "",
+      "label": "",
+      "icon": "Auto",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "widget",
+      "precision": "",
+      "options": "widget_kind=date"
+    }
+  },
+  {
     "name": "companion_mac_lock: lock",
     "input": "~shortcut.command%2Bcontrol%2Bq,Lock%20Machine,Lock,Auto,,,companion_mac_lock,,",
     "expected": {

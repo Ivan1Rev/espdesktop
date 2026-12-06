@@ -11,7 +11,7 @@ import { PANEL_CONFIG_MAX_SLOT_COUNT, PanelConfigError, type PanelConfigDocument
 import type { NativeLayoutDraft, NativePageEdit } from "./native_layout_draft";
 import { encodePanelPageDocument, type NativePageLayout } from "./panel_config_conversion";
 import { capturePanelPageSubtree, type PanelPageSubtree } from "./page_subtree";
-import { childPageKey, pageDepth, pageOwnerSlot, parentPageKey } from "./page_keys";
+import { childPageKey, isHomePageKey, pageDepth, pageOwnerSlot, parentPageKey } from "./page_keys";
 
 export interface PageTransferLayout { readonly slots: number; readonly columns: number }
 export interface PageTransferCard<Tree = PanelPageSubtree> {
@@ -73,10 +73,15 @@ function readLegacySubpage(raw: string): NativePageEdit {
     cards: parseRawSubpageConfig(raw, typeFromCode).buttons };
 }
 
+// Fork add-on (several home pages): pages 2.. are folder pages without a Back cell.
+function homePage<Tree>(source: TransferReader<Tree>, page: number): boolean {
+  return pageDepth(page) === 1 && isHomePageKey(page, source.readPage(0).cards);
+}
 function pageGrid<Tree>(source: TransferReader<Tree>, page: number, layout: PageTransferLayout) {
   const parsed = source.readPage(page);
   const placed = !page ? parseGridOrder(parsed.order, 32, layout.columns, {}, layout.slots)
-    : buildSubpageGrid({ ...parseSubpageOrder(parsed.order), buttons: [...parsed.cards] }, layout.slots, layout.columns);
+    : buildSubpageGrid({ ...parseSubpageOrder(parsed.order), buttons: [...parsed.cards], homePage: homePage(source, page) },
+        layout.slots, layout.columns);
   return { ...parsed, grid: placed.grid, sizes: placed.sizes };
 }
 
@@ -185,7 +190,7 @@ function updatedOrder<Tree>(editor: TransferReader<Tree>, page: number, grid: re
   // Inactive records belong to the saved document, independently of this grid.
   const tokens = previous.order.split(",");
   const hasBack = tokens.some(token => isBackOrderToken(parseBackOrderToken(token).token));
-  const tail = tokens.slice(layout.slots - (hasBack ? 0 : 1));
+  const tail = tokens.slice(layout.slots - (hasBack || homePage(editor, page) ? 0 : 1));
   if (tail.length) { while (next.length < layout.slots) next.push(""); next.push(...tail); }
   return next.join(",");
 }

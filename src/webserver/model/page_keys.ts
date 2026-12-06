@@ -1,3 +1,5 @@
+import type { CardConfig } from "../contracts/types";
+import { configOptionEnabled } from "./config_primitives";
 /** Editor page paths are independent of native wire identities. */
 export const PAGE_OWNER_SLOTS = 32;
 export const MAX_PAGE_DEPTH = 2;
@@ -19,4 +21,38 @@ export function parentPageKey(key: number): number {
 export function pageOwnerSlot(key: number): number {
   if (key === 0) throw new Error("Home has no owner card");
   return pageDepth(key) === 1 ? key : (key - PAGE_OWNER_SLOTS - 1) % PAGE_OWNER_SLOTS + 1;
+}
+
+// ── Fork add-on: several home pages ─────────────────────────────────────────
+// Page 1 is the root page. Pages 2..5 are ordinary folder pages owned by
+// hidden root cards (type "subpage" with the flag option "home_page") in the
+// root slots above every device's visible grid (29..32). They have no Back
+// cell, so their order uses the root page's format. Pages are numbered by
+// owner slot; the editor keeps them contiguous from slot 29.
+
+export const HOME_PAGE_OPTION = "home_page";
+export const MAX_HOME_PAGES = 5;
+export const HOME_PAGE_FIRST_OWNER_SLOT = PAGE_OWNER_SLOTS - (MAX_HOME_PAGES - 2);
+
+export function isHomePageOwnerSlot(slot: number): boolean {
+  return Number.isInteger(slot) && slot >= HOME_PAGE_FIRST_OWNER_SLOT && slot <= PAGE_OWNER_SLOTS;
+}
+export function isHomePageOwnerCard(card: Partial<CardConfig> | null | undefined): boolean {
+  return !!card && card.type === "subpage" && configOptionEnabled(card.options, HOME_PAGE_OPTION);
+}
+/** Page keys of the extra home pages (pages 2..), in page order. */
+export function homePageKeys(rootCards: readonly (Partial<CardConfig> | null | undefined)[] | null | undefined): number[] {
+  const keys: number[] = [];
+  for (let slot = HOME_PAGE_FIRST_OWNER_SLOT; slot <= PAGE_OWNER_SLOTS; ++slot)
+    if (isHomePageOwnerCard(rootCards?.[slot - 1])) keys.push(slot);
+  return keys;
+}
+export function isHomePageKey(key: number | null | undefined,
+    rootCards: readonly (Partial<CardConfig> | null | undefined)[] | null | undefined): boolean {
+  return !!key && isHomePageOwnerSlot(key) && isHomePageOwnerCard(rootCards?.[key - 1]);
+}
+/** The owner card written for a new extra home page. */
+export function homePageOwnerCard(): CardConfig {
+  return { entity: "", label: "", icon: "Auto", icon_on: "Auto", sensor: "", unit: "",
+    type: "subpage", precision: "", options: HOME_PAGE_OPTION };
 }

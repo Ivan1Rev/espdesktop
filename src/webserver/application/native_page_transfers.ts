@@ -29,6 +29,10 @@ export interface NativePageTransfersFeature {
   saveGenerated(edits: ReadonlyMap<number, CardConfig>, order: string): Promise<boolean>;
   saveGeneratedDraft(edit: SettingsDraft, order: string): Promise<boolean>;
   hideGenerated(id: string): Promise<boolean>;
+  /** Fork add-on (several home pages): one native transaction on the page graph. */
+  editPages(plan: (draft: NativeLayoutDraft) => void): Promise<boolean>;
+  /** Fork add-on (several home pages): move cards from the open page to another page. */
+  moveToPage(slots: readonly number[], target: number): Promise<boolean>;
 }
 /** Validate normalized temporary views, preserving the raw transfer payload. */
 export function validatePageTransferCards(
@@ -220,5 +224,21 @@ export function createNativePageTransfersFeature(options: {
     const targetPage = page();
     return run(() => save(draft => draft.saveGeneratedCards(targetPage, new Map(), undefined, [id]), true));
   }
-  return { available, capture, copy, paste, duplicate, delete: remove, rename, place, saveGenerated, saveGeneratedDraft, hideGenerated };
+  async function editPages(plan: (draft: NativeLayoutDraft) => void): Promise<boolean> {
+    return run(() => save(plan));
+  }
+  async function moveToPage(slots: readonly number[], target: number): Promise<boolean> {
+    const sourcePage = page();
+    if (target === sourcePage) return false;
+    return run(async layout => {
+      const captured = await readCards(sourcePage, slots, layout);
+      options.validate(captured.entries, target, true);
+      await save(draft => {
+        deleteNativePageCards(draft, captured.origin, layout);
+        pasteNativePageCards(draft, target, 0, captured.entries, layout, undefined, true);
+      });
+    });
+  }
+  return { available, capture, copy, paste, duplicate, delete: remove, rename, place, saveGenerated, saveGeneratedDraft, hideGenerated,
+    editPages, moveToPage };
 }

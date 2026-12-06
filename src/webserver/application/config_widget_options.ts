@@ -14,10 +14,10 @@ export interface WidgetKind {
 export const WIDGET_KINDS: readonly WidgetKind[] = [
     { value: "now_playing", label: "Spotify", icon: "spotify", built: true },
     { value: "tools", label: "Games & tools", icon: "gamepad-variant", built: true },
-    { value: "clock", label: "Clock", icon: "clock", built: false },
-    { value: "clock_analog", label: "Analog clock", icon: "progress-clock", built: false },
-    { value: "weather", label: "Weather", icon: "white-balance-sunny", built: false },
-    { value: "date", label: "Date", icon: "calendar", built: false },
+    { value: "clock", label: "Clock", icon: "clock-outline", built: true },
+    { value: "clock_analog", label: "Analog clock", icon: "progress-clock", built: true },
+    { value: "weather", label: "Weather", icon: "weather-sunny", built: true },
+    { value: "date", label: "Date", icon: "calendar", built: true },
     { value: "performance", label: "Performance", icon: "gauge", built: false },
     { value: "settings", label: "Settings", icon: "cog", built: false },
     { value: "timer", label: "Timer", icon: "timer-outline", built: true },
@@ -41,6 +41,14 @@ export const WIDGET_PICKER_TILES: readonly WidgetPickerTile[] = [
         description: "Shows the time left; tap opens the timer on the panel." },
     { kind: "tools", key: "widget_tools", label: "Games & tools", icon: "gamepad-variant",
         description: "Tap opens the launcher on the panel (calculator and timer so far)." },
+    { kind: "clock", key: "widget_clock", label: "Clock", icon: "clock-outline",
+        description: "The time, with seconds, AM / PM and the date if you want them." },
+    { kind: "clock_analog", key: "widget_clock_analog", label: "Analog clock", icon: "progress-clock",
+        description: "A clock face with hands; a red second hand if you want it." },
+    { kind: "date", key: "widget_date", label: "Date", icon: "calendar",
+        description: "Today as a calendar leaf: weekday, day and month." },
+    { kind: "weather", key: "widget_weather", label: "Weather", icon: "weather-sunny",
+        description: "Weather from the desktop companion; tap opens the forecast on the panel." },
 ];
 
 export const WIDGET_DEFAULT_KIND = "now_playing";

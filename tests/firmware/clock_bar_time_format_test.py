@@ -200,6 +200,8 @@ lv_obj_t *active_screen = &home_screen;
 lv_obj_t *lv_scr_act() { return active_screen; }
 int subpage_slot = 0;
 int navigation_active_subpage_slot() { return subpage_slot; }
+// Fork add-on (several home pages): stands in for the clock_bar.h test.
+bool clock_bar_home_screen_active(lv_obj_t *main) { return lv_scr_act() == main && subpage_slot == 0; }
 std::string left_title;
 const std::string &clock_bar_left_title() { return left_title; }
 bool sheet_covers_bar = false;

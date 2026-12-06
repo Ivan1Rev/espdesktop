@@ -639,6 +639,8 @@ const panelSettings = model.normalizeBackupPanelSettings({
   clock_bar_seconds: true,
   clock_bar_am_pm: true,
   clock_bar_now_playing: true,
+  clock_bar_weather: true,
+  clock_bar_time_centered: true,
   now_playing_auto_open: true,
   card_content_centered: true,
   network_status_icon: false,
@@ -693,6 +695,8 @@ assert.strictEqual(panelSettings.clockBarNightMode, true, "panel clock bar night
 assert.strictEqual(panelSettings.clockBarSeconds, true, "panel clock bar seconds imports");
 assert.strictEqual(panelSettings.clockBarAmPm, true, "panel clock bar AM / PM imports");
 assert.strictEqual(panelSettings.clockBarNowPlaying, true, "panel clock bar now-playing icon imports");
+assert.strictEqual(panelSettings.clockBarWeather, true, "panel clock bar weather imports");
+assert.strictEqual(panelSettings.clockBarTimeCentered, true, "panel clock bar centred time imports");
 assert.strictEqual(panelSettings.nowPlayingAutoOpen, true, "panel Spotify pop-up auto-open imports");
 assert.strictEqual(panelSettings.cardContentCentered, true, "panel centre card content imports");
 assert.strictEqual(panelSettings.networkStatusIcon, false, "panel clock bar network status imports");
@@ -791,6 +795,8 @@ assert.strictEqual(legacyPanelSettings.clockBarNightMode, false, "legacy panel s
 assert.strictEqual(legacyPanelSettings.clockBarSeconds, false, "legacy panel settings default clock bar seconds off");
 assert.strictEqual(legacyPanelSettings.clockBarAmPm, false, "legacy panel settings default clock bar AM / PM off");
 assert.strictEqual(legacyPanelSettings.clockBarNowPlaying, false, "legacy panel settings default clock bar now-playing icon off");
+assert.strictEqual(legacyPanelSettings.clockBarWeather, false, "legacy panel settings default clock bar weather off");
+assert.strictEqual(legacyPanelSettings.clockBarTimeCentered, false, "legacy panel settings default clock bar time not centred");
 assert.strictEqual(legacyPanelSettings.nowPlayingAutoOpen, false, "legacy panel settings default Spotify pop-up auto-open off");
 assert.strictEqual(legacyPanelSettings.cardContentCentered, false, "legacy panel settings default centre card content off");
 assert.strictEqual(legacyPanelSettings.autoUpdate, false, "legacy panel settings keep current firmware auto-update setting");

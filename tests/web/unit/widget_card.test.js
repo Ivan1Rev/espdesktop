@@ -17,7 +17,7 @@ test("the web options follow the contract's kinds, in order", () => {
   const api = loadTypeScriptModule("src/webserver/application/config_widget_options.ts");
   assert.deepEqual(api.WIDGET_KINDS.map((kind) => kind.value), values);
   assert.deepEqual(api.WIDGET_KINDS.filter((kind) => kind.built).map((kind) => kind.value),
-    ["now_playing", "tools", "timer"]);
+    ["now_playing", "tools", "clock", "clock_analog", "weather", "date", "timer"]);
 });
 
 test("normalisation matches the shared fixtures", () => {
@@ -38,7 +38,8 @@ test("normalisation matches the shared fixtures", () => {
 test("Choose Card offers one tile per built kind and nothing for the others", () => {
   const api = loadTypeScriptModule("src/webserver/application/config_widget_options.ts");
   assert.deepEqual(api.WIDGET_PICKER_TILES.map((tile) => [tile.kind, tile.label]),
-    [["now_playing", "Spotify"], ["timer", "Timer"], ["tools", "Games & tools"]]);
+    [["now_playing", "Spotify"], ["timer", "Timer"], ["tools", "Games & tools"], ["clock", "Clock"],
+      ["clock_analog", "Analog clock"], ["date", "Date"], ["weather", "Weather"]]);
   const built = new Set(api.WIDGET_KINDS.filter((kind) => kind.built).map((kind) => kind.value));
   for (const tile of api.WIDGET_PICKER_TILES) assert.ok(built.has(tile.kind), tile.kind);
   assert.equal(api.WIDGET_PICKER_TILES[0].description, "Album cover and song; tap opens the player on the panel.");
@@ -54,4 +55,72 @@ test("cards with a panel pop-up get a preview picture", () => {
     options: "app_shortcuts,card_off_color=313131,app_sheet=now_playing" }), "now_playing");
   assert.equal(api.sheetPreviewKindForCard({ type: "companion", sensor: "", options: "app_shortcuts" }), null);
   assert.equal(api.sheetPreviewKindForCard(null), null);
+});
+
+// Phase P1b: the clock, analog clock and date previews follow the firmware
+// (widget_card_logic.h clock_parts / choose_clock_layout, widget_clock*.cpp).
+test("clock previews: texts like the panel", () => {
+  const api = loadTypeScriptModule("src/webserver/cards/widget_clock_preview.ts");
+  const at = new Date(2026, 11, 2, 14, 34, 7);  // Wednesday 2 December 2026
+  assert.deepEqual({ ...api.clockText(at, false, false) }, { main: "14:34", seconds: ":07", suffix: "" });
+  assert.deepEqual({ ...api.clockText(at, true, true) }, { main: "2:34", seconds: ":07", suffix: "PM" });
+  assert.equal(api.clockText(new Date(2026, 0, 1, 0, 5, 0), true, true).main, "12:05");
+  assert.equal(api.dateText(at, "long"), "Wednesday 2 December");
+  assert.equal(api.dateText(at, "short"), "Wed 2 Dec");
+  assert.equal(api.dateText(at, "caps"), "WED");
+  assert.equal(api.dateText(at, "month_year"), "December 2026");
+});
+
+test("clock previews: wide puts the seconds after the time, one column under it", () => {
+  const api = loadTypeScriptModule("src/webserver/cards/widget_clock_preview.ts");
+  const wide = api.clockPreviewLayout(2, 1, true, true, true);
+  assert.equal(wide.tier.main, 60);
+  assert.equal(wide.stacked, false);
+  assert.equal(wide.longDate, true);
+  const narrow = api.clockPreviewLayout(1, 1, true, true, true);
+  assert.equal(narrow.tier.main, 40);
+  assert.equal(narrow.stacked, true);
+  assert.equal(narrow.longDate, false);
+  const big = api.clockPreviewLayout(2, 2, false, false, true);
+  assert.ok(big.tier.main >= 70);
+  const at = new Date(2026, 11, 2, 14, 34, 7);
+  const html = api.clockPreviewHtml(2, 1, { seconds: true, amPm: true, date: true }, false,
+    { text: "#ffffff", background: "transparent" }, at);
+  assert.match(html, /data-part="main"[^>]*>2:34</);
+  assert.match(html, /data-part="seconds"[^>]*>:07</);
+  assert.match(html, /data-part="suffix"[^>]*>PM</);
+  assert.match(html, /Wednesday 2 December/);
+  const analog = api.analogPreviewHtml(1, 1, { seconds: true, date: true },
+    { text: "#ffffff", background: "transparent" }, at);
+  assert.match(analog, /data-hand="second"/);
+  assert.doesNotMatch(analog, /WED/);  // the date only shows on a wide card
+  assert.match(api.analogPreviewHtml(2, 1, { seconds: false, date: true },
+    { text: "#ffffff", background: "transparent" }, at), /WED/);
+  const date = api.datePreviewHtml(1, 1, { text: "#ffffff", background: "transparent" }, at);
+  assert.match(date, />WED</);
+  assert.match(date, /data-part="day"[^>]*>2</);
+  assert.match(date, />December</);
+});
+
+// Phase P3: the weather widget preview follows widget_weather.cpp's three
+// arrangements and says it is a sample.
+test("weather preview: small, wide with tomorrow, 2 x 2 with three days", () => {
+  const api = loadTypeScriptModule("src/webserver/cards/widget_weather_preview.ts");
+  assert.equal(api.weatherPreviewLayout(1, 1), "compact");
+  assert.equal(api.weatherPreviewLayout(2, 1), "wide");
+  assert.equal(api.weatherPreviewLayout(2, 2), "large");
+  assert.equal(api.weatherPreviewLayout(1, 2), "compact");
+  const colours = { text: "#ffffff", background: "transparent" };
+  const small = api.weatherPreviewHtml(1, 1, colours);
+  assert.match(small, /mdi-weather-sunny/);
+  assert.match(small, />Sunny</);
+  assert.doesNotMatch(small, /Tomorrow/);
+  const wide = api.weatherPreviewHtml(2, 1, colours);
+  assert.match(wide, /Sunny \u00b7 26\u00b0 \/ 18\u00b0/);
+  assert.match(wide, />Tomorrow</);
+  assert.match(wide, /Sample weather/);
+  const large = api.weatherPreviewHtml(2, 2, colours);
+  assert.match(large, />Yesterday</);
+  assert.match(large, />Today</);
+  assert.match(large, />Tomorrow</);
 });

@@ -61,6 +61,7 @@ const guideParents = {
   'features/first-run.md': { name: '4848S040 setup guide', path: 'screens/4848s040.md' },
   'features/adding-a-card.md': { name: 'Screen grid', path: 'features/home.md' },
   'features/subpages.md': { name: 'Customise the layout', path: 'features/home.md' },
+  'features/home-pages.md': { name: 'Customise the layout', path: 'features/home.md' },
   'mac-controls/apps.md': { name: 'Customise the layout', path: 'features/home.md' },
   'card-types/sound.md': { name: 'Customise the layout', path: 'features/home.md' },
   'card-types/widgets.md': { name: 'Customise the layout', path: 'features/home.md' },
@@ -77,6 +78,7 @@ const guideMetadata = new Map<string, { title: string; description: string }>()
 const customiseLinks = [
   { text: 'First setup', link: '/features/first-run' },
   { text: 'Screen grid', link: '/features/home' },
+  { text: 'Home pages', link: '/features/home-pages' },
   { text: 'Subpages', link: '/features/subpages' },
   { text: 'Adding a card', link: '/features/adding-a-card' },
 ]

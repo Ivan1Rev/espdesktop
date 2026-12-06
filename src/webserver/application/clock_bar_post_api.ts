@@ -12,6 +12,8 @@ export interface ClockBarPostApiFeature {
     postClockBarSeconds(on?: any): void;
     postClockBarAmPm(on?: any): void;
     postClockBarNowPlaying(on?: any): void;
+    postClockBarWeather(on?: any): void;
+    postClockBarTimeCentered(on?: any): void;
     postNowPlayingAutoOpen(on?: any): void;
     postNetworkStatusIcon(on?: any): void;
     postBatteryStatus(on?: any): void;
@@ -66,6 +68,14 @@ export function createClockBarPostApiFeature(
     function postClockBarNowPlaying(this: any, on?: any) {
         postSwitchWithObjectIds(entityName("screen_clock_bar_now_playing"), entityObjectIds("screen_clock_bar_now_playing"), on, CLOCK_BAR_NOW_PLAYING_UNAVAILABLE);
     }
+    var CLOCK_BAR_WEATHER_UNAVAILABLE: any = "Clock bar weather setting is not available on this firmware. Update the device firmware, then reload this page.";
+    function postClockBarWeather(this: any, on?: any) {
+        postSwitchWithObjectIds(entityName("screen_clock_bar_weather"), entityObjectIds("screen_clock_bar_weather"), on, CLOCK_BAR_WEATHER_UNAVAILABLE);
+    }
+    var CLOCK_BAR_TIME_CENTERED_UNAVAILABLE: any = "Centre the time setting is not available on this firmware. Update the device firmware, then reload this page.";
+    function postClockBarTimeCentered(this: any, on?: any) {
+        postSwitchWithObjectIds(entityName("screen_clock_bar_time_centered"), entityObjectIds("screen_clock_bar_time_centered"), on, CLOCK_BAR_TIME_CENTERED_UNAVAILABLE);
+    }
     var NOW_PLAYING_AUTO_OPEN_UNAVAILABLE: any = "Spotify pop-up setting is not available on this firmware. Update the device firmware, then reload this page.";
     function postNowPlayingAutoOpen(this: any, on?: any) {
         postSwitchWithObjectIds(entityName("now_playing_auto_open"), entityObjectIds("now_playing_auto_open"), on, NOW_PLAYING_AUTO_OPEN_UNAVAILABLE);
@@ -108,6 +118,8 @@ export function createClockBarPostApiFeature(
         postClockBarSeconds,
         postClockBarAmPm,
         postClockBarNowPlaying,
+        postClockBarWeather,
+        postClockBarTimeCentered,
         postNowPlayingAutoOpen,
         postNetworkStatusIcon,
         postBatteryStatus,

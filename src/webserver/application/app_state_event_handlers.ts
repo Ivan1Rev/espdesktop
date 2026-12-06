@@ -157,6 +157,14 @@ export function createAppStateEventHandlersFeature(
                 state.clockBarNowPlayingOn = d.value === true || val === "ON";
                 syncClockBarUi();
             },
+            "switch-screen__clock_bar_weather": function (this: any, val?: any, d?: any) {
+                state.clockBarWeatherOn = d.value === true || val === "ON";
+                syncClockBarUi();
+            },
+            "switch-screen__clock_bar_time_centered": function (this: any, val?: any, d?: any) {
+                state.clockBarTimeCenteredOn = d.value === true || val === "ON";
+                syncClockBarUi();
+            },
             "switch-now_playing__auto_open": function (this: any, val?: any, d?: any) {
                 state.nowPlayingAutoOpenOn = d.value === true || val === "ON";
                 syncClockBarUi();

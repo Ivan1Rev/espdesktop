@@ -118,5 +118,35 @@
       "precision": "",
       "options": "widget_kind=now_playing,card_off_color=313131"
     }
+  },
+  {
+    "name": "widget keeps the analog clock kind and its seconds",
+    "input": "~,,Auto,Auto,,,widget,,widget_seconds%2Cwidget_kind%3Dclock_analog",
+    "expected": {
+      "entity": "",
+      "label": "",
+      "icon": "Auto",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "widget",
+      "precision": "",
+      "options": "widget_kind=clock_analog,widget_seconds"
+    }
+  },
+  {
+    "name": "widget date kind keeps a clock flag it does not use",
+    "input": "~,,Auto,Auto,,,widget,,widget_kind%3Ddate%2Cwidget_am_pm",
+    "expected": {
+      "entity": "",
+      "label": "",
+      "icon": "Auto",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "widget",
+      "precision": "",
+      "options": "widget_kind=date,widget_am_pm"
+    }
   }
 ]

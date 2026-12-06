@@ -5,8 +5,10 @@ import { APPLE_SHORTCUTS_HIDDEN_OPTION, APPLE_SHORTCUTS_SUBPAGE_KIND } from "../
 import {
     configOptionEnabled,
     configOptionValue,
+    setConfigOption,
     setConfigOptionValue,
 } from "../model/config_primitives";
+import { HOME_PAGE_OPTION } from "../model/page_keys";
 import {
     SENSOR_LARGE_NUMBERS_OPTION,
     SUBPAGE_CONNECTOR_OPTION,
@@ -106,7 +108,10 @@ import { OBS_SUBPAGES, obsSubpageKind, obsSubpagePreferences } from "../model/ob
             (configOptionEnabled(options, SENSOR_LARGE_NUMBERS_OPTION) || largeNumbersExplicitlyDisabled(options))) {
             out = copyLargeNumbersOption(out, options);
         }
-        return preserveCardColorOptions(options, liveKind ? preserveGeneratedCardExclusions(options, out) : out);
+        out = liveKind ? preserveGeneratedCardExclusions(options, out) : out;
+        // Fork add-on (several home pages): the hidden folder that holds an extra home page.
+        if (configOptionEnabled(options, HOME_PAGE_OPTION)) out = setConfigOption(out, HOME_PAGE_OPTION, true);
+        return preserveCardColorOptions(options, out);
     }
 export {
     normalizeSubpageKind,

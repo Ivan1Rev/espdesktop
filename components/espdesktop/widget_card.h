@@ -46,4 +46,25 @@ void loop(bool ui_ready);
 // common/device/now_playing_popup.yaml). Without it the small text font is used.
 void bind_status_font(const lv_font_t *font);
 
+// Fork build: what the clock and date widgets need from the YAML side (bound
+// from common/device/sheets.yaml; compiled modules cannot use id()). Existing
+// font roles only (devices/.../device/fonts.yaml); a null font is skipped.
+// Without the binding the clocks use the card fonts and the 24-hour time.
+struct ClockBindings {
+  const lv_font_t *digits_huge{nullptr};  // Roboto Light 110, digits and colon only
+  const lv_font_t *huge{nullptr};         // Roboto Light 70
+  const lv_font_t *display{nullptr};      // Roboto Light 60
+  const lv_font_t *display_small{nullptr};  // Roboto Light 40
+  const lv_font_t *title{nullptr};        // Roboto Light 34
+  const lv_font_t *body{nullptr};         // Roboto 22
+  const lv_font_t *small{nullptr};        // Roboto 18
+  bool (*use_12h)(){nullptr};             // the panel's clock format is "12h"
+};
+void bind_clock(const ClockBindings &bindings);
+
+// Fork build: the 24 px status icon font (it has every weather glyph of
+// weather_logic.h), bound from common/device/sheets.yaml. Without it the
+// weather widget draws its small icons with the card icon font.
+void bind_small_icon_font(const lv_font_t *font);
+
 }  // namespace espdesktop::widgets

@@ -12,15 +12,16 @@ export interface WidgetKind {
 
 // The order of the contract's widget_kind values (product/v2/cards/widget.json).
 export const WIDGET_KINDS: readonly WidgetKind[] = [
-    { value: "now_playing", label: "Spotify", icon: "spotify", built: true },
+    { value: "now_playing", label: "Music", icon: "music", built: true },
     { value: "tools", label: "Games & tools", icon: "gamepad-variant", built: true },
     { value: "clock", label: "Clock", icon: "clock-outline", built: true },
     { value: "clock_analog", label: "Analog clock", icon: "progress-clock", built: true },
     { value: "weather", label: "Weather", icon: "weather-sunny", built: true },
     { value: "date", label: "Date", icon: "calendar", built: true },
-    { value: "performance", label: "Performance", icon: "gauge", built: false },
-    { value: "settings", label: "Settings", icon: "cog", built: false },
+    { value: "performance", label: "Performance", icon: "gauge", built: true },
+    { value: "settings", label: "Settings", icon: "cog-outline", built: true },
     { value: "timer", label: "Timer", icon: "timer-outline", built: true },
+    { value: "layouts", label: "Layouts", icon: "view-grid", built: true },
 ];
 
 // The "Choose Card" dialog shows every built kind as a card type of its own,
@@ -35,24 +36,31 @@ export interface WidgetPickerTile {
 }
 
 export const WIDGET_PICKER_TILES: readonly WidgetPickerTile[] = [
-    { kind: "now_playing", key: "widget_now_playing", label: "Spotify", icon: "spotify",
-        description: "Album cover and song; tap opens the player on the panel." },
+    { kind: "now_playing", key: "widget_now_playing", label: "Music", icon: "music",
+        description: "Song, artist and cover from Spotify, SoundCloud, YouTube Music, Apple Music and other " +
+            "players; tap opens the player." },
     { kind: "timer", key: "widget_timer", label: "Timer", icon: "timer-outline",
         description: "Shows the time left; tap opens the timer on the panel." },
     { kind: "tools", key: "widget_tools", label: "Games & tools", icon: "gamepad-variant",
-        description: "Tap opens the launcher on the panel (calculator and timer so far)." },
+        description: "Tap opens the launcher on the panel: four games (Merge, Snake, Tic-tac-toe, Pairs), their best scores, calculator, timer and calendar." },
     { kind: "clock", key: "widget_clock", label: "Clock", icon: "clock-outline",
         description: "The time, with seconds, AM / PM and the date if you want them." },
     { kind: "clock_analog", key: "widget_clock_analog", label: "Analog clock", icon: "progress-clock",
         description: "A clock face with hands; a red second hand if you want it." },
     { kind: "date", key: "widget_date", label: "Date", icon: "calendar",
-        description: "Today as a calendar leaf: weekday, day and month." },
+        description: "Today as a calendar leaf with your next event; tap opens the calendar on the panel." },
     { kind: "weather", key: "widget_weather", label: "Weather", icon: "weather-sunny",
-        description: "Weather from the desktop companion; tap opens the forecast on the panel." },
+        description: "Today's temperature from the desktop companion; tap opens the forecast on the panel." },
+    { kind: "performance", key: "widget_performance", label: "Performance", icon: "gauge",
+        description: "CPU, GPU and memory load with graphs; tap opens \"This PC\" on the panel." },
+    { kind: "settings", key: "widget_settings", label: "Settings", icon: "cog-outline",
+        description: "Tap opens the panel's settings: brightness, warm light and the top bar." },
+    { kind: "layouts", key: "widget_layouts", label: "Layouts", icon: "view-grid",
+        description: "Tap opens your saved layouts on the panel: switch between them or save the one on screen." },
 ];
 
 export const WIDGET_DEFAULT_KIND = "now_playing";
-export const WIDGET_FLAGS = ["widget_seconds", "widget_am_pm", "widget_no_date"] as const;
+export const WIDGET_FLAGS = ["widget_seconds", "widget_am_pm", "widget_no_date", "widget_cover", "widget_details"] as const;
 
 function tokens(options: string | null | undefined): string[] {
     return String(options || "").split(",").filter(Boolean);

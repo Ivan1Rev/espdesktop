@@ -25,6 +25,7 @@ enum class Background : uint8_t {
   SKY,    // weather
   GREEN,  // layouts
   NIGHT,  // neutral dark: the Spotify sheet while there is no cover to show
+  APP,    // the default app pop-up (phase P6): tinted from the app's icon, see app_gradient()
 };
 
 struct Gradient {
@@ -32,7 +33,14 @@ struct Gradient {
   uint32_t bottom;  // 0xRRGGBB at the last row
 };
 
-constexpr Gradient gradient(Background background) {
+// Colours of Background::APP: set by the default app sheet before it opens
+// (main loop). Starts as the violet of mock-up 16.
+inline Gradient &app_gradient() {
+  static Gradient colours{0x4B2F9E, 0x0F0F16};
+  return colours;
+}
+
+inline Gradient gradient(Background background) {
   switch (background) {
     case Background::COOL:
       return {0x16204A, 0x0F0F18};
@@ -46,6 +54,8 @@ constexpr Gradient gradient(Background background) {
       return {0x1C4A36, 0x0F1218};
     case Background::NIGHT:
       return {0x262A38, 0x0C0C12};
+    case Background::APP:
+      return app_gradient();
   }
   return {0x16204A, 0x0F0F18};
 }

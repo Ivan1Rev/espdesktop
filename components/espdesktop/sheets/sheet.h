@@ -117,6 +117,11 @@ bool is_shown(SheetId id);   // its widgets are on screen now
 // what it has to count).
 void tick_soon();
 
+// A game board of the shown sheet takes swipes in every direction: a swipe
+// that starts on `obj` (or inside it) is not the left-edge back gesture. Call
+// from build(); forgotten when the sheet's widgets go away.
+void claim_swipes(lv_obj_t *obj);
+
 // For a widget that handles its own presses instead of bind_tap() (a slider).
 // True when a press that begins now counts: the sheet in front has been on
 // screen for 400 ms and is not about to be replaced.

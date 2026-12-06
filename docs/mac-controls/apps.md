@@ -7,6 +7,9 @@ description: Launch approved apps and set up keyboard shortcut pages from your E
 
 Tap an Applications card to launch an approved app or bring it to the front on your computer.
 
+A card can also open a pop-up on the touchscreen at the same time: an app pop-up with its shortcuts, the Spotify
+player, Claude usage or a TradingView chart. See [App pop-ups](/mac-controls/app-pop-ups).
+
 By default, one press on an app card opens both the app and its subpage. Use **Screen → Appearance → App Subpages** to open subpages when an app gains focus or after pressing its card again. [App subpage options](/features/subpages#app-page-behavior).
 
 ## Launch an app

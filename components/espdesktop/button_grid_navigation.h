@@ -12,6 +12,7 @@
 #include "page_owner_policy.h"
 #include "grid_navigation_diagnostics.h"
 #include "espdesktop_app_core.h"
+#include "sheets_api.h"
 
 // Implemented by button_grid_image.h; navigation calls this when a subpage
 // becomes active after the S3 camera screensaver released image buffers.
@@ -76,7 +77,14 @@ inline lv_obj_t *navigation_current_home_screen(lv_obj_t *main_page_obj);
 inline void navigation_home_tap_begin(lv_indev_t *indev, lv_obj_t *screen, lv_obj_t *target);
 inline void navigation_home_tap_follow_up(lv_indev_t *indev, lv_event_code_t code);
 inline bool navigation_home_page_swipe(lv_indev_t *indev, lv_obj_t *screen,
-                                       lv_dir_t direction, bool on_slider);
+                                       lv_dir_t direction, bool on_slider, bool released = false);
+inline bool navigation_multiple_home_pages();
+inline bool navigation_is_home_screen(lv_obj_t *screen);
+inline lv_dir_t navigation_home_release_swipe(lv_coord_t dx, lv_coord_t dy);
+// Fork add-on (phase P8): a downward swipe from the clock bar opens the
+// settings sheet (panel setting screen_pull_down_settings).
+inline bool navigation_pull_down_settings(lv_indev_t *indev, lv_obj_t *screen,
+                                          const lv_point_t &start);
 
 inline void navigation_release_subpage_runtime(NavigationSubpageEntry &entry);
 
@@ -237,6 +245,26 @@ inline void navigation_grid_screen_gesture(lv_event_t *event) {
   const auto code = lv_event_get_code(event);
   lv_indev_t *indev = lv_indev_active();
   if (indev == nullptr) return;
+  // Fork add-on (phase N15): a drag LVGL did not take as a gesture still
+  // turns the page when the finger lifts far enough to the side. Decided
+  // before the deferred tap's release, which it cancels.
+  if (code == LV_EVENT_RELEASED) {
+    auto &press = navigation_grid_gesture_press(indev);
+    lv_obj_t *screen = lv_scr_act();
+    if (press.screen != nullptr && press.screen == screen && !press.on_slider &&
+        navigation_multiple_home_pages() && navigation_is_home_screen(screen) &&
+        navigation_display_mode_allows_grid_gesture() && !screen_lock_enabled() &&
+        control_modal_active().overlay == nullptr && control_modal_nested_active().overlay == nullptr) {
+      lv_point_t end{};
+      lv_indev_get_point(indev, &end);
+      const lv_dir_t direction = navigation_home_release_swipe(end.x - press.start.x, end.y - press.start.y);
+      if (direction != LV_DIR_NONE) {
+        press.screen = nullptr;
+        ESP_LOGD("navigation", "Home page swipe on release (%d px)", int(end.x - press.start.x));
+        navigation_home_page_swipe(indev, screen, direction, false, true);
+      }
+    }
+  }
   // Fork add-on (several home pages): the rest of a deferred home-page tap.
   if (code != LV_EVENT_PRESSED && code != LV_EVENT_GESTURE) {
     navigation_home_tap_follow_up(indev, code);
@@ -267,7 +295,9 @@ inline void navigation_grid_screen_gesture(lv_event_t *event) {
   const lv_point_t start = press.start;
   press.screen = nullptr;
   const auto direction = lv_indev_get_gesture_dir(indev);
-  if (navigation_home_page_swipe(indev, screen, direction, press.on_slider)) return;
+  const bool page_swipe = navigation_home_page_swipe(indev, screen, direction, press.on_slider);
+  if (direction == LV_DIR_BOTTOM && navigation_pull_down_settings(indev, screen, start)) return;
+  if (page_swipe) return;
   if (direction == LV_DIR_RIGHT) {
     const lv_coord_t screen_width = lv_obj_get_width(screen);
     const lv_coord_t swipe_start_x = start.x;
@@ -851,10 +881,20 @@ inline bool espdesktop_navigate(const std::string &target,
 // (a swipe that starts on a card must not open it); cards that act while held
 // (LV_OBJ_FLAG_USER_4: cough buttons, momentary OBS actions) keep touch-down.
 
-constexpr lv_coord_t HOME_PAGE_DOTS_RESERVE = 16;   // extra bottom padding
-constexpr lv_coord_t HOME_PAGE_DOT_SIZE = 7;
-constexpr lv_coord_t HOME_PAGE_DOT_PITCH = 14;
-constexpr lv_coord_t HOME_PAGE_DOT_CENTRE_FROM_BOTTOM = 10;
+// Phase N15 (owner's note 18): the dots are a real control. A pill at the
+// bottom of every home page holds one dot per page; each dot has a 44 x 44
+// touch area and a tap shows that page. The strip below the cards is 44 px
+// tall (it was 16), so the touch areas never cover a card.
+constexpr lv_coord_t HOME_PAGE_STRIP = 44;          // bottom strip (base padding included)
+constexpr lv_coord_t HOME_PAGE_DOTS_MIN_RESERVE = 16;
+constexpr lv_coord_t HOME_PAGE_DOT_SIZE = 8;
+constexpr lv_coord_t HOME_PAGE_DOT_ACTIVE_WIDTH = 20;
+constexpr lv_coord_t HOME_PAGE_DOT_PITCH = 44;      // = the touch area's width
+constexpr lv_coord_t HOME_PAGE_PILL_HEIGHT = 26;
+// A drag that LVGL did not take as a gesture (a slow finger that pauses, a
+// flick that drifts) still changes the page when the finger lifts this far
+// sideways and mostly sideways (navigation_home_release_swipe).
+constexpr lv_coord_t HOME_PAGE_RELEASE_SWIPE_PX = 40;
 
 struct NavigationHomePages {
   lv_obj_t *main = nullptr;          // page 1
@@ -940,6 +980,22 @@ inline void navigation_home_restore_current(int key) {
 
 // ── Page dots and the space they reserve ──
 
+inline void navigation_home_dot_tapped(lv_event_t *event) {
+  auto *hit = static_cast<lv_obj_t *>(lv_event_get_current_target(event));
+  const int index = int(reinterpret_cast<intptr_t>(lv_obj_get_user_data(hit)));
+  if (screen_lock_enabled() || control_modal_active().overlay != nullptr) return;
+  ESP_LOGD("navigation", "Home page dot %d tapped", index + 1);
+  navigation_show_home_page(index);
+}
+
+inline lv_obj_t *navigation_home_plain(lv_obj_t *parent) {
+  lv_obj_t *obj = lv_obj_create(parent);
+  lv_obj_remove_style_all(obj);
+  lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_remove_flag(obj, LV_OBJ_FLAG_SCROLLABLE);
+  return obj;
+}
+
 inline void navigation_home_apply_dots(lv_obj_t *screen, int index) {
   auto &pages = navigation_home_pages();
   if (screen == nullptr) return;
@@ -952,15 +1008,8 @@ inline void navigation_home_apply_dots(lv_obj_t *screen, int index) {
     return;
   }
   if (box == nullptr) {
-    box = lv_obj_create(screen);
+    box = navigation_home_plain(screen);
     lv_obj_add_flag(box, LV_OBJ_FLAG_FLOATING);
-    lv_obj_remove_flag(box, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_remove_flag(box, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_bg_opa(box, LV_OPA_TRANSP, LV_PART_MAIN);
-    lv_obj_set_style_border_width(box, 0, LV_PART_MAIN);
-    lv_obj_set_style_pad_all(box, 0, LV_PART_MAIN);
-    lv_obj_set_style_radius(box, 0, LV_PART_MAIN);
-    lv_obj_set_style_shadow_width(box, 0, LV_PART_MAIN);
     lv_obj_add_event_cb(box, [](lv_event_t *event) {
       auto *deleted = static_cast<lv_obj_t *>(lv_event_get_target(event));
       auto &all = navigation_home_pages().dots;
@@ -970,27 +1019,39 @@ inline void navigation_home_apply_dots(lv_obj_t *screen, int index) {
     pages.dots.push_back({screen, box});
   }
   lv_obj_clean(box);
-  lv_obj_set_size(box, (count - 1) * HOME_PAGE_DOT_PITCH + HOME_PAGE_DOT_SIZE, HOME_PAGE_DOT_SIZE);
+  const lv_coord_t width = count * HOME_PAGE_DOT_PITCH;
+  lv_obj_set_size(box, width, HOME_PAGE_STRIP);
   const auto active = lv_color_hex(theme_display_color(current_theme().text_primary));
   const auto inactive = lv_color_hex(theme_display_color(current_theme().text_disabled));
+  // The pill: a faint rounded band behind the dots (static, drawn once).
+  lv_obj_t *pill = navigation_home_plain(box);
+  lv_obj_set_size(pill, width - 8, HOME_PAGE_PILL_HEIGHT);
+  lv_obj_set_pos(pill, 4, (HOME_PAGE_STRIP - HOME_PAGE_PILL_HEIGHT) / 2);
+  lv_obj_set_style_radius(pill, LV_RADIUS_CIRCLE, LV_PART_MAIN);
+  lv_obj_set_style_bg_color(pill, active, LV_PART_MAIN);
+  lv_obj_set_style_bg_opa(pill, LV_OPA_10, LV_PART_MAIN);
   for (int i = 0; i < count; ++i) {
-    lv_obj_t *dot = lv_obj_create(box);
-    lv_obj_remove_flag(dot, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_remove_flag(dot, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_size(dot, HOME_PAGE_DOT_SIZE, HOME_PAGE_DOT_SIZE);
-    lv_obj_set_pos(dot, i * HOME_PAGE_DOT_PITCH, 0);
+    const lv_coord_t centre_x = i * HOME_PAGE_DOT_PITCH + HOME_PAGE_DOT_PITCH / 2;
+    const lv_coord_t dot_w = i == index ? HOME_PAGE_DOT_ACTIVE_WIDTH : HOME_PAGE_DOT_SIZE;
+    lv_obj_t *dot = navigation_home_plain(box);
+    lv_obj_set_size(dot, dot_w, HOME_PAGE_DOT_SIZE);
+    lv_obj_set_pos(dot, centre_x - dot_w / 2, (HOME_PAGE_STRIP - HOME_PAGE_DOT_SIZE) / 2);
     lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, LV_PART_MAIN);
-    lv_obj_set_style_border_width(dot, 0, LV_PART_MAIN);
-    lv_obj_set_style_pad_all(dot, 0, LV_PART_MAIN);
-    lv_obj_set_style_shadow_width(dot, 0, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(dot, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_bg_color(dot, i == index ? active : inactive, LV_PART_MAIN);
+    // The touch area: invisible, 44 x 44, on top. Swipes on it still bubble
+    // to the screen (gesture bubble stays on).
+    lv_obj_t *hit = navigation_home_plain(box);
+    lv_obj_add_flag(hit, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_size(hit, HOME_PAGE_DOT_PITCH, HOME_PAGE_STRIP);
+    lv_obj_set_pos(hit, i * HOME_PAGE_DOT_PITCH, 0);
+    lv_obj_set_user_data(hit, reinterpret_cast<void *>(intptr_t(i)));
+    if (i != index) lv_obj_add_event_cb(hit, navigation_home_dot_tapped, LV_EVENT_CLICKED, nullptr);
   }
-  // Centred in the reserved strip below the cards (the box is aligned to the
-  // content area, which ends pad_bottom above the screen edge).
+  // The strip below the cards: the box's bottom on the screen's bottom edge
+  // (it is aligned to the content area, which ends pad_bottom above it).
   const lv_coord_t pad_bottom = lv_obj_get_style_pad_bottom(screen, LV_PART_MAIN);
-  lv_obj_align(box, LV_ALIGN_BOTTOM_MID, 0,
-               pad_bottom - HOME_PAGE_DOT_CENTRE_FROM_BOTTOM + HOME_PAGE_DOT_SIZE / 2);
+  lv_obj_align(box, LV_ALIGN_BOTTOM_MID, 0, pad_bottom);
 }
 
 // Bottom padding of every home page: the main page's own value, plus room for
@@ -998,7 +1059,8 @@ inline void navigation_home_apply_dots(lv_obj_t *screen, int index) {
 inline lv_coord_t navigation_home_pad_bottom() {
   const auto &pages = navigation_home_pages();
   const lv_coord_t base = pages.base_pad_bottom < 0 ? 0 : pages.base_pad_bottom;
-  return base + (navigation_multiple_home_pages() ? HOME_PAGE_DOTS_RESERVE : 0);
+  return base + (navigation_multiple_home_pages()
+      ? std::max<lv_coord_t>(HOME_PAGE_DOTS_MIN_RESERVE, HOME_PAGE_STRIP - base) : 0);
 }
 
 // Called by the grid builder at the end of every board build (phase 2),
@@ -1094,8 +1156,16 @@ inline void navigation_home_tap_follow_up(lv_indev_t *indev, lv_event_code_t cod
   lv_indev_stop_processing(indev);
 }
 
+// A release far enough to the side, and mostly sideways, counts as a swipe
+// (phase N15): LVGL's own gesture needs an unbroken run of moving samples.
+inline lv_dir_t navigation_home_release_swipe(lv_coord_t dx, lv_coord_t dy) {
+  const lv_coord_t ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
+  if (ax < HOME_PAGE_RELEASE_SWIPE_PX || ax < 2 * ay) return LV_DIR_NONE;
+  return dx < 0 ? LV_DIR_LEFT : LV_DIR_RIGHT;
+}
+
 inline bool navigation_home_page_swipe(lv_indev_t *indev, lv_obj_t *screen,
-                                       lv_dir_t direction, bool on_slider) {
+                                       lv_dir_t direction, bool on_slider, bool released) {
   auto &tap = navigation_home_tap();
   if (tap.button != nullptr && tap.indev == indev) {
     // Any swipe that started on a card is not a tap.
@@ -1108,9 +1178,38 @@ inline bool navigation_home_page_swipe(lv_indev_t *indev, lv_obj_t *screen,
   if (direction != LV_DIR_LEFT && direction != LV_DIR_RIGHT) return true;
   const int target = direction == LV_DIR_LEFT ? index + 1 : index - 1;
   if (target < 0 || target >= navigation_home_page_count()) return true;  // no wrap-around
+  ESP_LOGD("navigation", "Home page swipe %d -> %d", index + 1, target + 1);
+  if (released) {
+    // The release fallback (phase N15) runs inside LVGL's release handling:
+    // the page changes after it has finished (a screen load in the middle
+    // left LVGL holding the old card, and the next touch went to it). The
+    // cancelled tap stays recorded so its release and click stay stopped.
+    lv_async_call([](void *data) { navigation_show_home_page(int(reinterpret_cast<intptr_t>(data))); },
+                  reinterpret_cast<void *>(intptr_t(target)));
+    return true;
+  }
   lv_indev_wait_release(indev);
   tap = {};
-  ESP_LOGD("navigation", "Home page swipe %d -> %d", index + 1, target + 1);
   navigation_show_home_page(target);
   return true;
+}
+
+// Fork add-on (phase P8): pull down from the clock bar. Only on a home page,
+// only for a swipe whose touch-down was in the top 40 px (the bar), only
+// while no sheet is open and a settings sheet exists. The early returns of
+// navigation_grid_screen_gesture already leave out the screensaver, the
+// screen lock and open pop-ups; taps (the network icon) are no swipe.
+inline constexpr lv_coord_t NAVIGATION_PULL_DOWN_ZONE_PX = 40;
+
+inline bool navigation_pull_down_settings(lv_indev_t *indev, lv_obj_t *screen,
+                                          const lv_point_t &start) {
+  if (!espdesktop::sheets::pull_down_settings_enabled()) return false;
+  if (start.y < 0 || start.y >= NAVIGATION_PULL_DOWN_ZONE_PX) return false;
+  if (!navigation_is_home_screen(screen)) return false;
+  if (espdesktop::sheets::current_name() != nullptr) return false;
+  if (!espdesktop::sheets::is_registered("settings")) return false;
+  lv_indev_wait_release(indev);
+  navigation_home_tap() = {};
+  ESP_LOGD("navigation", "Pull-down from the clock bar: settings");
+  return espdesktop::sheets::open_by_name("settings");
 }

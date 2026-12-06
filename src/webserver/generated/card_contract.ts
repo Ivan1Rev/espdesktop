@@ -3045,7 +3045,8 @@ export const CARD_CONTRACT_CARDS: Readonly<Record<string, CardTypeSpec>> = {
           "date",
           "performance",
           "settings",
-          "timer"
+          "timer",
+          "layouts"
         ],
         "defaultValue": "now_playing",
         "omitDefault": false
@@ -3071,6 +3072,18 @@ export const CARD_CONTRACT_CARDS: Readonly<Record<string, CardTypeSpec>> = {
       {
         "name": "widget_no_date",
         "label": "Hide the date",
+        "kind": "flag",
+        "omitDefault": true
+      },
+      {
+        "name": "widget_cover",
+        "label": "Card shows the album cover",
+        "kind": "flag",
+        "omitDefault": true
+      },
+      {
+        "name": "widget_details",
+        "label": "Show details",
         "kind": "flag",
         "omitDefault": true
       }
@@ -3115,7 +3128,9 @@ export const CARD_CONTRACT_CARDS: Readonly<Record<string, CardTypeSpec>> = {
         "widget_app",
         "widget_seconds",
         "widget_am_pm",
-        "widget_no_date"
+        "widget_no_date",
+        "widget_cover",
+        "widget_details"
       ],
       "optionHook": "normalize_widget_options"
     },
@@ -4566,6 +4581,8 @@ export const CARD_CONTRACT_OPTION_NAMES: Readonly<Record<string, string>> = {
   "weather_mode": "weather_mode",
   "widget_am_pm": "widget_am_pm",
   "widget_app": "widget_app",
+  "widget_cover": "widget_cover",
+  "widget_details": "widget_details",
   "widget_kind": "widget_kind",
   "widget_no_date": "widget_no_date",
   "widget_seconds": "widget_seconds",

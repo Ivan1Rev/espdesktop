@@ -526,7 +526,21 @@ static void test_banner_slide() {
   CHECK(!banner_tap(240, 100, 240, 160, false, 12, 260, 467, 467));  // a vertical drag
 }
 
+// Phase N15: the optional `controls` list of now_playing.
+static void test_controls() {
+  using namespace espdesktop::now_playing;
+  Snapshot snapshot;
+  CHECK(snapshot.controls == ALL_CONTROLS);  // absent: every control
+  CHECK(offers(snapshot, CONTROL_LIKE) && offers(snapshot, CONTROL_QUEUE));
+  snapshot.controls = 0;
+  for (const char *name : {"play_pause", "next", "previous", "seek", "lyrics"}) snapshot.controls |= control_bit(name);
+  CHECK(offers(snapshot, CONTROL_SEEK) && offers(snapshot, CONTROL_LYRICS));
+  CHECK(!offers(snapshot, CONTROL_LIKE) && !offers(snapshot, CONTROL_QUEUE) && !offers(snapshot, CONTROL_SHUFFLE));
+  CHECK(control_bit("shuffle") == CONTROL_SHUFFLE && control_bit("bogus") == 0 && control_bit("") == 0);
+}
+
 int main() {
+  test_controls();
   test_triggers();
   test_show_guards();
   test_close_and_reappear();

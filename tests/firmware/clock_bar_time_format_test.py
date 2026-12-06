@@ -172,6 +172,7 @@ for switch_id, setting in (('clock_bar_seconds_enabled', 'SCREEN_CLOCK_BAR_SECON
 
 wiring_source = r'''
 #include "display_mode_controller.h"
+#include "redraw_stats.h"
 #include <cassert>
 #include <cstdio>
 #include <cstring>

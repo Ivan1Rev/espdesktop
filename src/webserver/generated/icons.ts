@@ -60,6 +60,8 @@ export const GENERATED_ICON_SLUGS: Readonly<Record<string, string>> = {
     "Forecast Sleet": "weather-snowy-rainy",
     "Forecast Thunderstorm": "weather-lightning-rainy",
     "Forecast No Data": "cloud-off-outline",
+    "Game Snake": "snake",
+    "Game Grid": "pound",
     "Shortcut Command": "apple-keyboard-command",
     "Account": "account",
     "Application": "application-outline",

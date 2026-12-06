@@ -79,6 +79,10 @@ inline bool convert(const companion_protocol::InfoCalendar &in, Calendar &out) {
   out.updated = in.updated;
   out.today = in.today;
   out.month = in.month;
+  if (in.calendars) {
+    if (*in.calendars > 8) return false;
+    out.calendars = static_cast<int8_t>(*in.calendars);
+  }
   for (uint32_t day : in.eventDays) {
     if (day < 1 || day > 31) return false;
     out.event_days |= 1u << (day - 1);

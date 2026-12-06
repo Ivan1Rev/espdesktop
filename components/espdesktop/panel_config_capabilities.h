@@ -12,7 +12,7 @@ namespace espdesktop::configuration {
 constexpr uint16_t PANEL_CONFIG_API_VERSION = 1;
 // Version 2 editors send the reset epoch on configuration writes.
 constexpr uint16_t PANEL_CONFIG_WEB_ASSET_VERSION = 2;
-constexpr size_t PANEL_CONFIG_CAPABILITIES_MAX_JSON_BYTES = 896;
+constexpr size_t PANEL_CONFIG_CAPABILITIES_MAX_JSON_BYTES = 1024;
 // Reader depth and writable depth are separate rollout capabilities. A
 // depth-two reader must ship before a release can enable durable graph writes.
 struct PanelConfigResourceLimits {
@@ -49,6 +49,13 @@ inline void set_panel_config_write_supported(bool supported) {
   panel_config_write_supported() = supported;
 }
 
+// Fork add-ons append their own top-level members here (",\"layouts\":{...}",
+// phase P9). Empty in a stock build, so the response is unchanged.
+inline const char *&panel_config_capabilities_extra() {
+  static const char *extra = "";
+  return extra;
+}
+
 // The delivery marker lets the hosted bridge distinguish firmware that
 // understands the versioned web-asset manifest from earlier installations.
 inline bool write_panel_config_capabilities_json(char *output,
@@ -62,7 +69,7 @@ inline bool write_panel_config_capabilities_json(char *output,
       "{\"identity\":{\"version\":1},\"api\":{\"version\":%u},\"home_assistant_support\":%s,\"configuration\":{\"document_versions\":[%s],\"default_document_version\":1,\"durable_document_version\":%u,\"max_v2_document_bytes\":%u,\"max_navigation_depth\":%u,\"writable_navigation_depth\":%u,"
       "\"max_durable_document_bytes\":%u,\"max_runtime_cards\":%u,\"max_runtime_pages\":%u,\"max_page_store_bytes\":%u,"
       "\"read\":%s,\"write\":%s,\"max_record_body_bytes\":%u,\"preserves_inactive_records\":%s,\"companion_auto_open_app_subpages\":%s,\"companion_app_subpage_mode\":%s,\"display_theme_preferences\":%s,\"screen_schedule_preferences\":%s},\"web_assets\":{\"versions\":[%u],"
-      "\"delivery\":\"%s\"},\"reset\":{\"modes\":[\"customization\",\"factory\"],\"status\":\"/api/v1/reset\"}}",
+      "\"delivery\":\"%s\"},\"reset\":{\"modes\":[\"customization\",\"factory\"],\"status\":\"/api/v1/reset\"}%s}",
       static_cast<unsigned>(PANEL_CONFIG_API_VERSION),
       "false",  // Saved HA controls stay unavailable.
       panel_config_read_supported() && panel_config_write_supported() ? "1,2" : "1",
@@ -83,7 +90,7 @@ inline bool write_panel_config_capabilities_json(char *output,
       panel_config_read_supported() && panel_config_write_supported() ? "true" : "false",
       panel_config_read_supported() && panel_config_write_supported() ? "true" : "false",
       static_cast<unsigned>(PANEL_CONFIG_WEB_ASSET_VERSION),
-      PANEL_CONFIG_WEB_ASSET_DELIVERY);
+      PANEL_CONFIG_WEB_ASSET_DELIVERY, panel_config_capabilities_extra());
   if (written < 0 || static_cast<size_t>(written) >= output_capacity)
     return false;
   *output_size = static_cast<size_t>(written);

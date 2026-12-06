@@ -7,6 +7,7 @@
 #include "../espdesktop/now_playing_lyrics.h"
 #include "../espdesktop/info_feed.h"
 #include "../espdesktop/info_feed_parse.h"
+#include "../espdesktop/redraw_stats.h"
 #include "app_icon_store.h"
 
 #include "esphome/core/application.h"
@@ -724,6 +725,7 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
       bool focus_targets_supported = false;
       bool shortcut_catalogue_supported = false;
       bool windows_companion = false;
+      bool window_close = false;
       for (const auto &capability : payload->values) {
         if (capability == COMPANION_APP_ICONS_CAPABILITY) {
           app_icons_supported = true;
@@ -745,6 +747,8 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
           shortcut_catalogue_supported = true;
         } else if (capability == "windows_companion") {
           windows_companion = true;
+        } else if (capability == COMPANION_WINDOW_CLOSE_CAPABILITY) {
+          window_close = true;
         }
       }
       companion_runtime_service().shortcut_catalogue.set_supported(shortcut_catalogue_supported);
@@ -764,8 +768,10 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
         for (const auto &id : configured_icons) this->request_app_icon(id);
       }
       this->defer_session_([this, keyboard_actions, keyboard_actions_capability_received,
-                            focus_targets_supported, shortcut_catalogue_supported, windows_shortcuts, windows_companion]() {
+                            focus_targets_supported, shortcut_catalogue_supported, windows_shortcuts, windows_companion,
+                            window_close]() {
         companion_runtime_service().set_windows_shortcuts(windows_shortcuts || windows_companion);
+        companion_runtime_service().set_window_close_supported(window_close);
         if (shortcut_catalogue_supported) companion_set_remote_definitions({});
         if (keyboard_actions_capability_received) companion_set_keyboard_actions_supported(keyboard_actions);
         this->focus_targets_supported_.store(focus_targets_supported);
@@ -1019,6 +1025,8 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
       const bool application_only = payload->applicationOnly.value_or(false);
       const uint32_t received_at = millis();
       this->defer_session_([action_id, application_only, received_at, action_ids = std::move(action_ids)]() mutable {
+        // Fork (P11, debug builds): remembered so a replayed focus can be undone.
+        espdesktop::redraw::note_real_focus(application_only ? std::vector<std::string>{action_id} : action_ids);
         if (application_only) {
           companion_runtime_service().set_application_highlight(action_id);
           ESP_LOGD(TAG, "Application focus received: %s at=%u", action_id.c_str(), unsigned(received_at));
@@ -1181,6 +1189,11 @@ void CompanionService::handle_json_(int socket_fd, const std::string &message) {
       if (payload->upNextTotal) {
         snapshot.has_up_next_total = true;
         snapshot.up_next_total = *payload->upNextTotal;
+      }
+      // Phase N15: only the controls the player offers (absent = all).
+      if (payload->controls) {
+        snapshot.controls = 0;
+        for (const auto &name : *payload->controls) snapshot.controls |= now_playing::control_bit(name);
       }
       snapshot.received_at_ms = millis();
       if (generation != this->now_playing_generation_.load())

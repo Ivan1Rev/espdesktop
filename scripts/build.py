@@ -385,6 +385,12 @@ def load_companion_capabilities_data():
     for key in ("appIconsCapability", "appIconsAlphaCapability", "appIconsHighResolutionCapability"):
         if not isinstance(protocol.get(key), str) or not protocol[key]:
             raise BuildError(f"Companion protocol requires an {key} string")
+    # Fork add-on (app pop-ups): optional "Close window" action. A companion
+    # that lists windowCloseCapability accepts action ids
+    # windowCloseActionPrefix + <application action id>.
+    for key in ("windowCloseCapability", "windowCloseActionPrefix"):
+        if key in protocol and (not isinstance(protocol[key], str) or not protocol[key]):
+            raise BuildError(f"Companion protocol {key} must be a non-empty string")
     if protocol["artworkChunkBytes"] > protocol["maximumArtworkBytes"]:
         raise BuildError("Companion artwork chunks cannot exceed the maximum artwork size")
     if protocol["appIconChunkBytes"] > 4096:
@@ -878,6 +884,8 @@ def gen_companion_capabilities_h(data):
         f"constexpr const char *COMPANION_APP_ICONS_CAPABILITY = {json.dumps(protocol['appIconsCapability'])};\n",
         f"constexpr const char *COMPANION_APP_ICONS_ALPHA_CAPABILITY = {json.dumps(protocol['appIconsAlphaCapability'])};\n",
         f"constexpr const char *COMPANION_APP_ICONS_HIGH_RESOLUTION_CAPABILITY = {json.dumps(protocol['appIconsHighResolutionCapability'])};\n",
+        f"constexpr const char *COMPANION_WINDOW_CLOSE_CAPABILITY = {json.dumps(protocol.get('windowCloseCapability', 'window_close'))};\n",
+        f"constexpr const char *COMPANION_WINDOW_CLOSE_ACTION_PREFIX = {json.dumps(protocol.get('windowCloseActionPrefix', 'window.close.'))};\n",
         "\n",
         f"constexpr bool COMPANION_BROWSER_STARTS_PAIRING = {str(data['security']['pairingAuthorization'] == 'device_web_access').lower()};\n",
         f"constexpr bool COMPANION_BROWSER_EXPOSES_PAIRING_CODE = {str(data['security']['browserExposesPairingCode']).lower()};\n",

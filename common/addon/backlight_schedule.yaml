@@ -167,6 +167,45 @@ esphome:
               }
             };
             id(brightness_mode_runtime_ready) = true;
+        # Add-on (phase P8): warm light and following the computer's screen
+        # (components/espdesktop/display_follow.h). All three settings default
+        # off / 0, which leaves the stock brightness and drawing untouched.
+        - lambda: |-
+            using Setting = espdesktop::panel_settings::ScalarSetting;
+            auto &app = *id(espdesktop_app);
+            app.bind_panel_scalar(Setting::DISPLAY_WARMTH, [](std::string_view value) {
+              int level = std::atoi(std::string(value).c_str());
+              if (level < 0) level = 0;
+              if (level > 100) level = 100;
+              espdesktop::display_follow::set_manual_warmth(static_cast<uint32_t>(level));
+              id(display_warmth).publish_state(level);
+            });
+            app.bind_panel_scalar(Setting::DISPLAY_WARMTH_FOLLOW, [](std::string_view value) {
+              espdesktop::display_follow::set_follow_warmth(value == "1");
+              id(display_warmth_follow_enabled).publish_state(value == "1");
+            });
+            app.bind_panel_scalar(Setting::DISPLAY_BRIGHTNESS_FOLLOW, [](std::string_view value) {
+              espdesktop::display_follow::set_follow_brightness(value == "1");
+              id(display_brightness_follow_enabled).publish_state(value == "1");
+            });
+            espdesktop::display_follow::Bindings follow;
+            follow.apply_brightness = []() { id(backlight_apply_brightness).execute(); };
+            // The settings sheet's slider while it is dragged: the light
+            // follows the finger, nothing is saved (the release saves once).
+            // Noted as a firmware change so display_backlight_handle_state does
+            // not take it for a Home Assistant edit.
+            follow.preview_brightness = [](float fraction) {
+              if (!id(espdesktop_app).display().target_mode_is(espdesktop::DisplayMode::ACTIVE)) return;
+              if (fraction < 0.1f) fraction = 0.1f;
+              if (fraction > 1.0f) fraction = 1.0f;
+              id(backlight_expected_internal_level) = fraction;
+              id(backlight_expected_internal_level_valid) = true;
+              auto call = id(display_backlight).turn_on();
+              call.set_brightness(fraction);
+              call.set_transition_length(0);
+              call.perform();
+            };
+            espdesktop::display_follow::bind(follow);
         - script.execute: screen_schedule_boot_guard
     - priority: -110
       then:
@@ -217,6 +256,41 @@ switch:
                 else:
                   - script.execute: backlight_apply_brightness
 
+
+  # Add-on (phase P8): "Follow computer night light": the warm light follows
+  # the computer's night light from the companion's display feed.
+  - platform: template
+    name: "${entity_display_warmth_follow}"
+    internal: true
+    id: display_warmth_follow_enabled
+    optimistic: false
+    restore_mode: DISABLED
+    entity_category: config
+    icon: "mdi:weather-night"
+    web_server:
+      sorting_group_id: sg_brightness
+    turn_on_action:
+      - lambda: 'id(espdesktop_app).edit_panel_scalar(espdesktop::panel_settings::ScalarSetting::DISPLAY_WARMTH_FOLLOW, "1");'
+    turn_off_action:
+      - lambda: 'id(espdesktop_app).edit_panel_scalar(espdesktop::panel_settings::ScalarSetting::DISPLAY_WARMTH_FOLLOW, "0");'
+
+  # Add-on (phase P8): "Match my computer screen": the normal brightness
+  # follows the computer's monitor (the screensaver dim, the night schedule
+  # and display off still apply on top).
+  - platform: template
+    name: "${entity_display_brightness_follow}"
+    internal: true
+    id: display_brightness_follow_enabled
+    optimistic: false
+    restore_mode: DISABLED
+    entity_category: config
+    icon: "mdi:monitor-shimmer"
+    web_server:
+      sorting_group_id: sg_brightness
+    turn_on_action:
+      - lambda: 'id(espdesktop_app).edit_panel_scalar(espdesktop::panel_settings::ScalarSetting::DISPLAY_BRIGHTNESS_FOLLOW, "1");'
+    turn_off_action:
+      - lambda: 'id(espdesktop_app).edit_panel_scalar(espdesktop::panel_settings::ScalarSetting::DISPLAY_BRIGHTNESS_FOLLOW, "0");'
 
 select:
   - platform: template
@@ -447,6 +521,25 @@ text:
               &espdesktop::DisplayBrightnessPreferences::dusk_minute, static_cast<unsigned>(hour * 60 + minute));
 
 number:
+  # Add-on (phase P8): warm light, 0 (off) to 100 (about a 2700 K lamp).
+  - platform: template
+    name: "${entity_display_warmth}"
+    internal: true
+    id: display_warmth
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 0
+    restore_value: false
+    optimistic: false
+    unit_of_measurement: "%"
+    entity_category: config
+    icon: "mdi:weather-sunset"
+    web_server:
+      sorting_group_id: sg_brightness
+    set_action:
+      - lambda: 'id(espdesktop_app).edit_panel_number(espdesktop::panel_settings::ScalarSetting::DISPLAY_WARMTH, x);'
+
   - platform: template
     name: "${entity_screen_theme_sunrise_offset}"
     id: screen_theme_sunrise_offset
@@ -913,6 +1006,11 @@ script:
             if (std::isnan(pct) || pct <= 0) pct = 15;
             if (pct < 1) pct = 1;
             if (pct > 100) pct = 100;
+          } else if (espdesktop::display_follow::brightness_override(pct)) {
+            // Add-on (phase P8): "Match my computer screen" replaces the
+            // manual / day-night level while the companion reports one.
+            if (pct < 10.0f) pct = 10.0f;
+            if (pct > 100.0f) pct = 100.0f;
           } else {
             std::string mode = normalize_brightness_mode(
                 id(brightness_mode).current_option());

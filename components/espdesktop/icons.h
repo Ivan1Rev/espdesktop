@@ -73,6 +73,8 @@ static const IconEntry ICON_ENTRIES[] = {
     {"Forecast Sleet",               "\U000F067F"},
     {"Forecast Thunderstorm",        "\U000F067E"},
     {"Forecast No Data",             "\U000F0164"},
+    {"Game Snake",                   "\U000F150E"},
+    {"Game Grid",                    "\U000F0423"},
     {"Shortcut Command",             "\U000F0633"},
     {"Account",                      "\U000F0004"},
     {"Application",                  "\U000F0614"},

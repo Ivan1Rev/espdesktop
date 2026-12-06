@@ -46,6 +46,29 @@ inline const char *playback_state_name(PlaybackState state) {
   return "unavailable";
 }
 
+// The optional now_playing `controls` field (phase N15): which controls the
+// current player offers. Absent = every control (the Spotify extension and
+// older companions); present = only the listed ones (an empty list: none).
+enum Control : uint8_t {
+  CONTROL_PLAY_PAUSE = 1u << 0,
+  CONTROL_NEXT = 1u << 1,
+  CONTROL_PREVIOUS = 1u << 2,
+  CONTROL_SEEK = 1u << 3,
+  CONTROL_LIKE = 1u << 4,
+  CONTROL_QUEUE = 1u << 5,
+  CONTROL_LYRICS = 1u << 6,
+  CONTROL_SHUFFLE = 1u << 7,
+};
+inline constexpr uint8_t ALL_CONTROLS = 0xFF;
+
+// Bit of one contract name, 0 for an unknown one.
+inline uint8_t control_bit(const std::string &name) {
+  static const char *const NAMES[] = {"play_pause", "next", "previous", "seek", "like", "queue", "lyrics", "shuffle"};
+  for (uint8_t i = 0; i < 8; ++i)
+    if (name == NAMES[i]) return static_cast<uint8_t>(1u << i);
+  return 0;
+}
+
 struct QueueItem {
   std::string id;
   std::string title;
@@ -76,12 +99,15 @@ struct Snapshot {
   std::vector<QueueItem> up_next;
   bool has_up_next_total{false};
   uint32_t up_next_total{0};
+  uint8_t controls{ALL_CONTROLS};  // Control bits; ALL_CONTROLS when the field was absent
   uint32_t revision{0};        // assigned by Store::set
 };
 
 inline bool playback_available(const Snapshot &snapshot) {
   return snapshot.state != PlaybackState::UNAVAILABLE;
 }
+
+inline bool offers(const Snapshot &snapshot, Control control) { return (snapshot.controls & control) != 0; }
 
 // A complete encoded JPEG pushed by the Companion. The store owns the bytes
 // until the pop-up takes them; release() returns them to their allocator.

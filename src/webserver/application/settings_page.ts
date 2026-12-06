@@ -44,7 +44,7 @@ export interface SettingsPageFeature {
     buildSettingsPage(...args: any[]): any;
 }
 
-export function createSettingsPageFeature(codec: Pick<ConfigCodecFeature, "bindTextPost">, runtime: UiRuntimeState, core: Pick<CoreFeature, "syncPreviewOrientation">, layout: ApplicationLayoutState, environment: EnvironmentStateFeature, schedule: ScreenScheduleStateFeature, screensaverTimeout: ScreensaverTimeoutFeature, screenRotation: ScreenRotationFeature, appearance: AppearanceFeature, clockBar: ClockBarFeature, entityState: Pick<EntityStateFeature, "entityName" | "entityInput">, shell: Pick<ControlsShellFeature, "createActionButton" | "buildApplyBar">, requestApi: Pick<ApplicationApiFeature, "postText" | "postSelect" | "postNumber" | "postScreensaverMode" | "postScreensaverTimeout">, statusPreview: Pick<AppStatusPreviewFeature, "appendTimezoneOption" | "syncInput" | "updateClock" | "updateSunInfo">, schedulePostApi: Pick<ScreenSchedulePostApiFeature, "postBrightnessMode" | "postDisplayBacklightBrightness" | "postBrightnessDawnTime" | "postBrightnessDuskTime">, clockBarPostApi: Pick<ClockBarPostApiFeature, "postClockBar" | "postClockBarSeconds" | "postClockBarAmPm" | "postClockBarNowPlaying" | "postClockBarWeather" | "postClockBarTimeCentered" | "postNowPlayingAutoOpen" | "postCardContentCentered" | "postBatteryStatus" | "postSubpageTitleBar">, fields: Pick<ControlsFieldsFeature, "colorField" | "condField" | "createRangeSlider" | "fieldLabel" | "makeCollapsibleCard" | "segmentControl" | "selectField" | "textInput" | "toggleRow">, helpers: Pick<SettingsPageHelpersFeature, "appendSettingsSection" | "createScreensaverThenControls" | "createTimeInput" | "statusBadge" | "syncClockScreensaverControls">, scheduleSection: SettingsScheduleSectionFeature, systemSection: SettingsSystemSectionFeature, preview: Pick<PreviewRenderFeature, "render">, connectorState: Pick<ConnectorsPageFeature, "buildPage" | "homeAssistantConnected" | "companionConfigured" | "onStatusChange">, openAppSetup: () => void, native: NativePanelConfigController, saveDisplayThemePreference: (patch: Partial<DisplayThemePreferences>, legacySave: () => void) => Promise<void>): SettingsPageFeature {
+export function createSettingsPageFeature(codec: Pick<ConfigCodecFeature, "bindTextPost">, runtime: UiRuntimeState, core: Pick<CoreFeature, "syncPreviewOrientation">, layout: ApplicationLayoutState, environment: EnvironmentStateFeature, schedule: ScreenScheduleStateFeature, screensaverTimeout: ScreensaverTimeoutFeature, screenRotation: ScreenRotationFeature, appearance: AppearanceFeature, clockBar: ClockBarFeature, entityState: Pick<EntityStateFeature, "entityName" | "entityInput">, shell: Pick<ControlsShellFeature, "createActionButton" | "buildApplyBar">, requestApi: Pick<ApplicationApiFeature, "postText" | "postSelect" | "postNumber" | "postScreensaverMode" | "postScreensaverTimeout">, statusPreview: Pick<AppStatusPreviewFeature, "appendTimezoneOption" | "syncInput" | "updateClock" | "updateSunInfo">, schedulePostApi: Pick<ScreenSchedulePostApiFeature, "postBrightnessMode" | "postDisplayBacklightBrightness" | "postBrightnessDawnTime" | "postBrightnessDuskTime">, clockBarPostApi: Pick<ClockBarPostApiFeature, "postClockBar" | "postClockBarSeconds" | "postClockBarAmPm" | "postClockBarNowPlaying" | "postClockBarWeather" | "postClockBarTimeCentered" | "postPullDownSettings" | "postDisplayWarmth" | "postDisplayWarmthFollow" | "postDisplayBrightnessFollow" | "postNowPlayingAutoOpen" | "postCardContentCentered" | "postBatteryStatus" | "postSubpageTitleBar">, fields: Pick<ControlsFieldsFeature, "colorField" | "condField" | "createRangeSlider" | "fieldLabel" | "makeCollapsibleCard" | "segmentControl" | "selectField" | "textInput" | "toggleRow">, helpers: Pick<SettingsPageHelpersFeature, "appendSettingsSection" | "createScreensaverThenControls" | "createTimeInput" | "statusBadge" | "syncClockScreensaverControls">, scheduleSection: SettingsScheduleSectionFeature, systemSection: SettingsSystemSectionFeature, preview: Pick<PreviewRenderFeature, "render">, connectorState: Pick<ConnectorsPageFeature, "buildPage" | "homeAssistantConnected" | "companionConfigured" | "onStatusChange">, openAppSetup: () => void, native: NativePanelConfigController, saveDisplayThemePreference: (patch: Partial<DisplayThemePreferences>, legacySave: () => void) => Promise<void>): SettingsPageFeature {
     const { render: renderPreview } = preview;
     const { appendSettingsSection, createScreensaverThenControls, createTimeInput, statusBadge, syncClockScreensaverControls } = helpers;
     const { buildScreenScheduleSettingsCard } = scheduleSection;
@@ -59,6 +59,7 @@ export function createSettingsPageFeature(codec: Pick<ConfigCodecFeature, "bindT
     const { homeAssistantConnected, companionConfigured, onStatusChange } = connectorState;
     const { postBrightnessMode, postDisplayBacklightBrightness, postBrightnessDawnTime, postBrightnessDuskTime } = schedulePostApi;
     const { postClockBar, postClockBarSeconds, postClockBarAmPm, postClockBarNowPlaying, postClockBarWeather, postClockBarTimeCentered, postNowPlayingAutoOpen, postCardContentCentered, postBatteryStatus } = clockBarPostApi;
+    const { postPullDownSettings, postDisplayWarmth, postDisplayWarmthFollow, postDisplayBrightnessFollow } = clockBarPostApi;
     const els = runtime.els;
     const { timezoneOptionsWithFallback } = environment;
     const { syncUi: syncScreenScheduleUi } = schedule;
@@ -169,14 +170,52 @@ export function createSettingsPageFeature(codec: Pick<ConfigCodecFeature, "bindT
         // to show it, a widget). With this on it also opens by itself on every
         // new song, as it did at first. Off by default.
         var spotifyBody: any = document.createElement("div");
-        var nowPlayingAutoOpen: any = toggleRow("Open the Spotify pop-up when a new song starts", "sp-set-now-playing-auto-open", state.nowPlayingAutoOpenOn);
+        var nowPlayingAutoOpen: any = toggleRow("Open the music player when a new song starts", "sp-set-now-playing-auto-open", state.nowPlayingAutoOpenOn);
         spotifyBody.appendChild(nowPlayingAutoOpen.row);
         els.setNowPlayingAutoOpenToggle = nowPlayingAutoOpen.input;
         nowPlayingAutoOpen.input.addEventListener("change", function (this: any) {
             state.nowPlayingAutoOpenOn = this.checked;
             postNowPlayingAutoOpen(state.nowPlayingAutoOpenOn);
         });
-        var spotifyCard: any = makeCollapsibleCard("Spotify", spotifyBody, true);
+        var spotifyCard: any = makeCollapsibleCard("Music", spotifyBody, true);
+        // Add-on (phase P7): the calendar sheet's first day of the week. A panel
+        // setting of the saved document (calendar_week_start), written like the
+        // app subpage mode; needs a firmware that knows it.
+        const calendarBody = document.createElement("div");
+        const { field: weekStartField, select: weekStartSelect } = selectField(
+            "First day of the week", "sp-set-calendar-week-start",
+            [["monday", "Monday"], ["sunday", "Sunday"]], "monday",
+        ) as { field: HTMLElement; select: HTMLSelectElement };
+        const weekStartNote = document.createElement("div");
+        weekStartNote.className = "sp-field-info-text sp-visible";
+        weekStartNote.textContent = "Used by the calendar on the panel (a tap on a clock or date widget, or " +
+            "Calendar in Games & tools). Events come from the desktop companion's calendar link (feeds.json).";
+        weekStartField.appendChild(weekStartNote);
+        calendarBody.appendChild(weekStartField);
+        weekStartSelect.disabled = true;
+        let weekStartSettings: Readonly<Record<string, string>> | undefined;
+        const syncWeekStart = () => {
+            const settings = state.nativePanelDocument?.settings ?? weekStartSettings;
+            weekStartSelect.value = settings?.calendar_week_start === "sunday" ? "sunday" : "monday";
+        };
+        void (async () => {
+            if (await native.waitForDiscovery() !== true) return;
+            if (!state.nativePanelDocument) weekStartSettings = (await native.readSnapshot())?.document.settings;
+            syncWeekStart();
+            weekStartSelect.disabled = false;
+        })().catch(() => {});
+        weekStartSelect.addEventListener("change", async () => {
+            const value = weekStartSelect.value === "sunday" ? "sunday" : "monday";
+            weekStartSelect.disabled = true;
+            try {
+                await native.writeSetting("calendar_week_start", value);
+                weekStartSettings = { ...(weekStartSettings ?? {}), calendar_week_start: value };
+            } finally {
+                weekStartSelect.disabled = false;
+                syncWeekStart();
+            }
+        });
+        const calendarCard = makeCollapsibleCard("Calendar", calendarBody, true);
         var languageBody: any = document.createElement("div");
         var languageField: any = document.createElement("div");
         languageField.className = "sp-field";
@@ -254,6 +293,46 @@ export function createSettingsPageFeature(codec: Pick<ConfigCodecFeature, "bindT
         blBody.appendChild(brightnessAutomaticFields);
         els.setBrightnessAutomaticFields = brightnessAutomaticFields;
         updateSunInfo();
+        // Add-on (phase P8): follow the computer's monitor, and the warm light
+        // (the same settings as the panel's settings sheet).
+        var brightnessFollow: any = toggleRow("Match my computer screen", "sp-set-brightness-follow", state.displayBrightnessFollowOn);
+        blBody.appendChild(brightnessFollow.row);
+        els.setBrightnessFollowToggle = brightnessFollow.input;
+        brightnessFollow.input.addEventListener("change", function (this: any) {
+            state.displayBrightnessFollowOn = this.checked;
+            syncClockBarUi();
+            postDisplayBrightnessFollow(state.displayBrightnessFollowOn);
+        });
+        var brightnessFollowNote: any = document.createElement("div");
+        brightnessFollowNote.className = "sp-setting-note";
+        brightnessFollowNote.textContent = "Uses the brightness of the computer's screen while the desktop companion reports it (Linux: a laptop panel or a monitor with DDC/CI). The screensaver dimming and the night schedule still apply.";
+        blBody.appendChild(brightnessFollowNote);
+        // The warm light needs the ESP32-S3 panel's RGB display driver
+        // (components/mipi_rgb): the other screens keep the setting but cannot tint.
+        var warmLightSupported: boolean = String(layout.deviceId || "").indexOf("esp32-s3") >= 0;
+        var warmthSlider: any = createRangeSlider("Warm light", state.displayWarmth || 0, function (this: any, value?: any) {
+            state.displayWarmth = Math.max(0, Math.min(100, Math.round(parseFloat(value) || 0)));
+            postDisplayWarmth(state.displayWarmth);
+        });
+        warmthSlider.range.min = "0";
+        warmthSlider.range.step = "1";
+        warmthSlider.range.value = String(state.displayWarmth || 0);
+        warmthSlider.range.id = "sp-set-display-warmth";
+        if (warmLightSupported) blBody.appendChild(warmthSlider.wrap);
+        els.setWarmthRange = warmthSlider.range;
+        els.setWarmthVal = warmthSlider.val;
+        var warmthFollow: any = toggleRow("Follow computer night light", "sp-set-warmth-follow", state.displayWarmthFollowOn);
+        if (warmLightSupported) blBody.appendChild(warmthFollow.row);
+        els.setWarmthFollowToggle = warmthFollow.input;
+        warmthFollow.input.addEventListener("change", function (this: any) {
+            state.displayWarmthFollowOn = this.checked;
+            syncClockBarUi();
+            postDisplayWarmthFollow(state.displayWarmthFollowOn);
+        });
+        var warmthNote: any = document.createElement("div");
+        warmthNote.className = "sp-setting-note";
+        warmthNote.textContent = "Warm light tints the whole screen like a night light (0 is off, 100 is a warm lamp). Following the computer uses its night light while it is on (Linux: hyprsunset) and no tint while it is off.";
+        if (warmLightSupported) blBody.appendChild(warmthNote);
         var backlightCard: any = makeCollapsibleCard("Backlight", blBody, true);
         var scheduleCard: any = buildScreenScheduleSettingsCard();
         var clockBody: any = document.createElement("div");
@@ -350,6 +429,14 @@ export function createSettingsPageFeature(codec: Pick<ConfigCodecFeature, "bindT
             syncClockBarUi();
             postClockBar(state.clockBarOn);
         });
+        // Phase N15: the bar's options in three groups, so each is easy to find.
+        function clockBarGroup(text: string): void {
+            var heading: any = document.createElement("div");
+            heading.className = "sp-setting-subheading";
+            heading.textContent = text;
+            clockBarBody.appendChild(heading);
+        }
+        clockBarGroup("Time");
         // Add-ons for the clock-bar time; both are off by default.
         var clockBarSeconds: any = toggleRow("Show seconds", "sp-set-clock-bar-seconds", state.clockBarSecondsOn);
         clockBarBody.appendChild(clockBarSeconds.row);
@@ -367,6 +454,15 @@ export function createSettingsPageFeature(codec: Pick<ConfigCodecFeature, "bindT
             syncClockBarUi();
             postClockBarAmPm(state.clockBarAmPmOn);
         });
+        var clockBarTimeCentered: any = toggleRow("Centre the time", "sp-set-clock-bar-time-centered", state.clockBarTimeCenteredOn);
+        clockBarBody.appendChild(clockBarTimeCentered.row);
+        els.setClockBarTimeCenteredToggle = clockBarTimeCentered.input;
+        clockBarTimeCentered.input.addEventListener("change", function (this: any) {
+            state.clockBarTimeCenteredOn = this.checked;
+            syncClockBarUi();
+            postClockBarTimeCentered(state.clockBarTimeCenteredOn);
+        });
+        clockBarGroup("Weather and music");
         // Add-ons (phase P3), both off by default: the weather from the
         // desktop companion at the left of the home pages' bar, and the time
         // in the middle of the bar.
@@ -380,24 +476,36 @@ export function createSettingsPageFeature(codec: Pick<ConfigCodecFeature, "bindT
         });
         var clockBarWeatherNote: any = document.createElement("div");
         clockBarWeatherNote.className = "sp-setting-note";
-        clockBarWeatherNote.textContent = "The weather comes from the desktop companion on Linux. Set the place in its feeds.json file.";
+        clockBarWeatherNote.textContent = "Today's temperature and a small icon at the left of the bar. The weather comes from the desktop companion on Linux; set the place in its feeds.json file. The preview above shows a sample.";
         clockBarBody.appendChild(clockBarWeatherNote);
-        var clockBarTimeCentered: any = toggleRow("Centre the time", "sp-set-clock-bar-time-centered", state.clockBarTimeCenteredOn);
-        clockBarBody.appendChild(clockBarTimeCentered.row);
-        els.setClockBarTimeCenteredToggle = clockBarTimeCentered.input;
-        clockBarTimeCentered.input.addEventListener("change", function (this: any) {
-            state.clockBarTimeCenteredOn = this.checked;
-            syncClockBarUi();
-            postClockBarTimeCentered(state.clockBarTimeCenteredOn);
-        });
-        // Add-on: a small green note beside the Wi-Fi icon while a song plays.
-        var clockBarNowPlaying: any = toggleRow("Show a music note while a song plays", "sp-set-clock-bar-now-playing", state.clockBarNowPlayingOn);
+        // Add-on: a small note beside the Wi-Fi icon while music plays (any
+        // player the desktop companion follows; pink since phase N15).
+        var clockBarNowPlaying: any = toggleRow("Show a music note while music plays", "sp-set-clock-bar-now-playing", state.clockBarNowPlayingOn);
         clockBarBody.appendChild(clockBarNowPlaying.row);
         els.setClockBarNowPlayingToggle = clockBarNowPlaying.input;
         clockBarNowPlaying.input.addEventListener("change", function (this: any) {
             state.clockBarNowPlayingOn = this.checked;
+            syncClockBarUi();
             postClockBarNowPlaying(state.clockBarNowPlayingOn);
         });
+        var clockBarNowPlayingNote: any = document.createElement("div");
+        clockBarNowPlayingNote.className = "sp-setting-note";
+        clockBarNowPlayingNote.textContent = "A small pink note left of the Wi-Fi icon while Spotify, SoundCloud, YouTube Music or another player plays on the computer. The preview above shows it as a sample.";
+        clockBarBody.appendChild(clockBarNowPlayingNote);
+        clockBarGroup("Gestures");
+        // Add-on (phase P8): pull down from the bar for the panel's settings.
+        var pullDownSettings: any = toggleRow("Pull down for settings", "sp-set-pull-down-settings", state.pullDownSettingsOn);
+        clockBarBody.appendChild(pullDownSettings.row);
+        els.setPullDownSettingsToggle = pullDownSettings.input;
+        pullDownSettings.input.addEventListener("change", function (this: any) {
+            state.pullDownSettingsOn = this.checked;
+            syncClockBarUi();
+            postPullDownSettings(state.pullDownSettingsOn);
+        });
+        var pullDownNote: any = document.createElement("div");
+        pullDownNote.className = "sp-setting-note";
+        pullDownNote.textContent = "Swipe down from the top bar of a home page to open the settings sheet (brightness, warm light, top bar). A Settings widget opens it too.";
+        clockBarBody.appendChild(pullDownNote);
         var clockBarBadge: any = statusBadge("Clock bar on");
         els.setClockBarBadge = clockBarBadge;
         syncClockBarUi();
@@ -598,6 +706,41 @@ export function createSettingsPageFeature(codec: Pick<ConfigCodecFeature, "bindT
                 syncAppSubpageMode();
             }
         });
+        // Add-on (phase P11): the highlight of the card whose app is in front on
+        // the computer (panel setting companion_focus_highlight, default on).
+        // Turning it off stops the two card repaints on every app switch.
+        const focusHighlight: any = toggleRow("Highlight the app in front on the computer",
+            "sp-set-companion-focus-highlight", true);
+        const focusHighlightInput = focusHighlight.input as HTMLInputElement;
+        focusHighlightInput.disabled = true;
+        const focusHighlightNote = document.createElement("div");
+        focusHighlightNote.className = "sp-field-info-text sp-visible";
+        focusHighlightNote.textContent = "The app's card lights up while you use that app on the computer. " +
+            "Turn this off if the panel flickers when you switch apps.";
+        appSubpageBody.appendChild(focusHighlight.row);
+        appSubpageBody.appendChild(focusHighlightNote);
+        let focusHighlightSettings: Readonly<Record<string, string>> | undefined;
+        const syncFocusHighlight = () => {
+            const settings = state.nativePanelDocument?.settings ?? focusHighlightSettings;
+            focusHighlightInput.checked = settings?.companion_focus_highlight !== "0";
+        };
+        void (async () => {
+            if (await native.waitForDiscovery() !== true) return;
+            if (!state.nativePanelDocument) focusHighlightSettings = (await native.readSnapshot())?.document.settings;
+            syncFocusHighlight();
+            focusHighlightInput.disabled = false;
+        })().catch(() => {});
+        focusHighlightInput.addEventListener("change", async () => {
+            const value = focusHighlightInput.checked ? "1" : "0";
+            focusHighlightInput.disabled = true;
+            try {
+                await native.writeSetting("companion_focus_highlight", value);
+                focusHighlightSettings = { ...(focusHighlightSettings ?? {}), companion_focus_highlight: value };
+            } finally {
+                focusHighlightInput.disabled = false;
+                syncFocusHighlight();
+            }
+        });
         if (layout.config.features?.companion && openAppSetup) {
             const setupButton = document.createElement("button");
             setupButton.type = "button";
@@ -614,6 +757,7 @@ export function createSettingsPageFeature(codec: Pick<ConfigCodecFeature, "bindT
             cardLayoutCard,
             clockBarCard,
             spotifyCard,
+            calendarCard,
         ]);
         appendSettingsSection(config, "Display", [
             backlightCard,
@@ -631,6 +775,7 @@ export function createSettingsPageFeature(codec: Pick<ConfigCodecFeature, "bindT
         appendSettingsSection(deviceConfig, "System", [
             systemSettingsCards.identityCard,
             systemSettingsCards.backupCard,
+            systemSettingsCards.layoutsCard,
             systemSettingsCards.firmwareCard,
             batteryStatusCard,
             systemSettingsCards.resetCard,

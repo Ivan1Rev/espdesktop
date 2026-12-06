@@ -6,9 +6,9 @@ description: Add up to five home pages, swipe between them on the panel, and add
 # Several home pages {#home-pages}
 
 Your touchscreen can show up to five home pages. Page 1 is the home screen you already have; pages 2 to 5 are full
-grids of their own, with the same card sizes and card types. On the panel you **swipe left** for the next page and
-**swipe right** for the previous one. Small dots at the bottom of the screen show how many pages there are and which
-one you are on.
+grids of their own, with the same card sizes and card types. On the panel you **tap a page dot** at the bottom of the screen to
+jump straight to that page, or **swipe left** for the next page and **swipe right** for the previous one. The dots
+show how many pages there are and which one you are on (the wide one).
 
 Everything is done in the web editor: open your display's address in a browser and select **Layout**.
 
@@ -48,8 +48,13 @@ folders onto page 2 to 5 is refused with a message, so no cards are lost.
 
 ## On the panel
 
-- **Swipe left or right anywhere on a page**, also on a card. A swipe never opens the card it started on. There is no
-  wrap-around: a left swipe on the last page and a right swipe on page 1 do nothing.
+- **Tap a page dot** to show that page. The dots sit in a pill at the bottom of every home page; each dot has a touch
+  area about a fingertip wide and the full height of the strip under the cards (44 pixels), so you do not have to hit
+  the small dot itself, and a tap there never reaches a card.
+- **Swipe left or right anywhere on a page**, also on a card. A short, quick flick is enough (about 25 pixels), and a
+  slower drag also counts once your finger lifts at least 40 pixels to the side and mostly sideways. A swipe never
+  opens the card it started on. There is no wrap-around: a left swipe on the last page and a right swipe on page 1 do
+  nothing.
 - **A drag that starts on a slider** (for example a volume slider) only moves the slider; it never changes page.
 - **Taps.** While there is more than one page, a card acts when you lift your finger (so that a swipe can start on
   a card). With a single page, cards act the moment you touch them, as before. Cards that work while you hold them
@@ -58,7 +63,8 @@ folders onto page 2 to 5 is refused with a message, so no cards are lost.
 - **Home** means the page you were on last: when the panel returns home (after the screensaver, after an app's
   shortcut page closes, or from a pop-up) it goes back to that page. After a restart the panel starts on page 1.
 - **Page dots** are only shown on home pages, not in folders or pop-ups. With more than one page every home page
-  keeps a small strip at the bottom for them, so the cards are the same size on every page.
+  keeps a 44-pixel strip at the bottom for them, so the cards are the same size on every page (a little shorter than
+  with a single page). The editor's screen preview shows the same pill of dots.
 
 ## Backups
 
@@ -69,3 +75,8 @@ Pages 2 to 5 are folder pages owned by hidden root cards in slots 29 to 32 (type
 `home_page`), outside every panel's visible grid. Their order uses the home page's format (no Back cell). A panel or
 editor without this feature keeps them in the saved layout and backups but does not show them; page 1 is unaffected.
 :::
+
+## Save the whole arrangement
+
+All pages together (with their cards and folders) can be saved as a named layout on the panel and switched back to
+later: see [Saved layouts](/features/layouts).

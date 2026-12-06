@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 
+process.env.TZ = "UTC";  // see PIN_DATE
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
@@ -51,9 +52,22 @@ function createWebSandbox() {
   return sandbox;
 }
 
+// Previews that show the time (the clock widgets) read the current date: pin
+// it, in UTC, so the fingerprints are the same on every run and machine.
+const PINNED_TIME = Date.UTC(2026, 0, 6, 9, 41, 30);
+const PIN_DATE = `(() => {
+  const RealDate = Date;
+  class PinnedDate extends RealDate {
+    constructor(...args) { if (args.length) super(...args); else super(${PINNED_TIME}); }
+    static now() { return ${PINNED_TIME}; }
+  }
+  globalThis.Date = PinnedDate;
+})();`;
+
 function loadHooks() {
   const sandbox = createWebSandbox();
   vm.createContext(sandbox);
+  vm.runInContext(PIN_DATE, sandbox, { filename: "pin-date.js" });
   vm.runInContext(loadBuiltWebSource(), sandbox, { filename: "src/webserver/entry.ts" });
   const hooks = sandbox.__ESPDESKTOP_TEST_HOOKS__.config;
   if (!hooks) throw new Error("web test hooks were not exported");

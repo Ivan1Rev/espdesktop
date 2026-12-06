@@ -62,7 +62,10 @@ const guideParents = {
   'features/adding-a-card.md': { name: 'Screen grid', path: 'features/home.md' },
   'features/subpages.md': { name: 'Customise the layout', path: 'features/home.md' },
   'features/home-pages.md': { name: 'Customise the layout', path: 'features/home.md' },
+  'features/layouts.md': { name: 'Customise the layout', path: 'features/home.md' },
+  'features/games.md': { name: 'Widgets', path: 'card-types/widgets.md' },
   'mac-controls/apps.md': { name: 'Customise the layout', path: 'features/home.md' },
+  'mac-controls/app-pop-ups.md': { name: 'Launch apps', path: 'mac-controls/apps.md' },
   'card-types/sound.md': { name: 'Customise the layout', path: 'features/home.md' },
   'card-types/widgets.md': { name: 'Customise the layout', path: 'features/home.md' },
   'mac-controls/websites.md': { name: 'Customise the layout', path: 'features/home.md' },
@@ -79,18 +82,21 @@ const customiseLinks = [
   { text: 'First setup', link: '/features/first-run' },
   { text: 'Screen grid', link: '/features/home' },
   { text: 'Home pages', link: '/features/home-pages' },
+  { text: 'Saved layouts', link: '/features/layouts' },
   { text: 'Subpages', link: '/features/subpages' },
   { text: 'Adding a card', link: '/features/adding-a-card' },
 ]
 const cardLinks = [
   { text: 'Apple Shortcuts', link: '/mac-controls/apple-shortcuts' },
   { text: 'Apps', link: '/mac-controls/apps' },
+  { text: 'App pop-ups', link: '/mac-controls/app-pop-ups' },
   { text: 'File folders', link: '/mac-controls/folders' },
   { text: 'Keyboard shortcuts', link: '/mac-controls/shortcuts' },
   { text: 'Sound', link: '/card-types/sound' },
   { text: 'Supported Apps', link: '/reference/shortcut-presets' },
   { text: 'Websites', link: '/mac-controls/websites' },
   { text: 'Widgets', link: '/card-types/widgets' },
+  { text: 'Games and tools', link: '/features/games' },
 ]
 const obsStudioLink = { text: 'OBS Studio', link: '/obs-studio' }
 const obsStudioSidebar = {

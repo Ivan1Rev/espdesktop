@@ -34,11 +34,16 @@ static void test_kind_table() {
   }
   // Every kind of the contract, once.
   CHECK(names == (std::set<std::string>{"now_playing", "tools", "clock", "clock_analog", "weather", "date",
-                                        "performance", "settings", "timer"}));
+                                        "performance", "settings", "timer", "layouts"}));
+  // Phase P9: the layouts widget opens the saved layouts sheet.
+  CHECK(kind_info("layouts").kind == Kind::LAYOUTS && kind_info("layouts").built);
   CHECK(kind_info("tools").kind == Kind::TOOLS && kind_info("tools").built);
   CHECK(kind_info("now_playing").built);
   CHECK(kind_info("timer").kind == Kind::TIMER && kind_info("timer").built);
-  CHECK(!kind_info("settings").built && !kind_info("performance").built);
+  CHECK(kind_info("settings").built);
+  // Phase P7: the performance widget, which opens the "This PC" sheet.
+  CHECK(kind_info("performance").kind == Kind::PERFORMANCE && kind_info("performance").built);
+  CHECK(opens_performance(Kind::PERFORMANCE) && !opens_performance(Kind::DATE) && !opens_calendar(Kind::PERFORMANCE));
   // Phase P3: the weather widget, which opens the weather sheet (not the calendar).
   CHECK(kind_info("weather").kind == Kind::WEATHER && kind_info("weather").built);
   CHECK(opens_weather(Kind::WEATHER) && !opens_weather(Kind::DATE) && !opens_calendar(Kind::WEATHER));
@@ -65,6 +70,9 @@ static void test_options() {
   CHECK(normalize_options("widget_no_date,bogus=1,widget_seconds,widget_kind=clock") ==
         "widget_kind=clock,widget_seconds,widget_no_date");
   CHECK(normalize_options("widget_app=,widget_kind=tools") == "widget_kind=tools");
+  // Phase N15: the Music widget's album-cover face and the weather details.
+  CHECK(normalize_options("widget_details,widget_cover,widget_kind=now_playing") ==
+        "widget_kind=now_playing,widget_cover,widget_details");
   // Idempotent.
   const std::string once = normalize_options("widget_am_pm,widget_kind=clock,widget_app=a%2Cb");
   CHECK(normalize_options(once) == once);
@@ -73,6 +81,24 @@ static void test_options() {
 static void test_now_playing_helpers() {
   CHECK(std::string(status_line(true)) == "SPOTIFY \xC2\xB7 PLAYING");
   CHECK(std::string(status_line(false)) == "SPOTIFY \xC2\xB7 PAUSED");
+  // Phase N15: the source's name in the status font's letters.
+  CHECK(music_status_line("SoundCloud", true) == "SOUNDCLOUD \xC2\xB7 PLAYING");
+  CHECK(music_status_line("YouTube Music", false) == "YOUTUBE MUSIC \xC2\xB7 PAUSED");
+  CHECK(music_status_line("", true) == "MUSIC \xC2\xB7 PLAYING");
+  CHECK(music_status_line("\xD7\xA9\xD7\x9C", true) == "MUSIC \xC2\xB7 PLAYING");
+  CHECK(music_status_line("Tidal-Hi.Fi ", true) == "TIDAL HI FI \xC2\xB7 PLAYING");
+  CHECK(music_status_line("A very long player name indeed", true).size() <= 14 + 12);
+  {
+    // The icon: corners blend into the card, the middle is the gradient.
+    std::vector<uint8_t> px(40 * 40 * 2);
+    CHECK(music_icon(40, 8, 0x000000, px.data()));
+    const auto at = [&](int x, int y) { return static_cast<uint16_t>(px[(y * 40 + x) * 2] | px[(y * 40 + x) * 2 + 1] << 8); };
+    CHECK(at(0, 0) == 0);                       // outside the rounded corner: the card colour
+    CHECK(((at(20, 2) >> 11) & 0x1F) >= 28);    // top: light red-pink
+    CHECK(((at(20, 37) >> 5) & 0x3F) < ((at(20, 2) >> 5) & 0x3F));  // darker towards the bottom
+    CHECK(!music_icon(0, 8, 0, px.data()));
+    CHECK(!music_icon(40, 8, 0, nullptr));
+  }
   CHECK(progress_width(0, 200000, 156) == 0);
   CHECK(progress_width(100000, 200000, 156) == 78);
   CHECK(progress_width(250000, 200000, 156) == 156);

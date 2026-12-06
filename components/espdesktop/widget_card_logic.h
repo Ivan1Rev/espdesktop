@@ -9,6 +9,7 @@
 // Drawing and taps: widget_card.h / widget_card.cpp (one table of kinds) and one
 // file per built kind (widget_now_playing.cpp, ...).
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -27,6 +28,7 @@ enum class Kind : uint8_t {
   PERFORMANCE,
   SETTINGS,
   TIMER,
+  LAYOUTS,  // phase P9: opens the saved layouts sheet
 };
 
 struct KindInfo {
@@ -37,20 +39,21 @@ struct KindInfo {
   bool built;             // drawn by its own code in this firmware
 };
 
-inline constexpr size_t KIND_COUNT = 9;
+inline constexpr size_t KIND_COUNT = 10;
 
 // The order of the contract's widget_kind values.
 inline const KindInfo *kind_table() {
   static const KindInfo table[KIND_COUNT] = {
-      {Kind::NOW_PLAYING, "now_playing", "Now playing", "Music", true},
+      {Kind::NOW_PLAYING, "now_playing", "Music", "Music", true},
       {Kind::TOOLS, "tools", "Games & tools", "Gamepad", true},
       {Kind::CLOCK, "clock", "Clock", "Clock", true},
       {Kind::CLOCK_ANALOG, "clock_analog", "Analog clock", "Progress Clock", true},
       {Kind::WEATHER, "weather", "Weather", "Forecast Sunny", true},
       {Kind::DATE, "date", "Date", "Calendar", true},
-      {Kind::PERFORMANCE, "performance", "Performance", "Gauge", false},
-      {Kind::SETTINGS, "settings", "Settings", "Settings", false},
+      {Kind::PERFORMANCE, "performance", "Performance", "Gauge", true},
+      {Kind::SETTINGS, "settings", "Settings", "Settings", true},
       {Kind::TIMER, "timer", "Timer", "Timer", true},
+      {Kind::LAYOUTS, "layouts", "Layouts", "View Grid", true},
   };
   return table;
 }
@@ -108,7 +111,7 @@ inline std::string normalize_options(const std::string &options) {
   std::string out = "widget_kind=" + kind;
   const std::string app = option_raw(options, "widget_app");
   if (!app.empty()) out += ",widget_app=" + app;
-  for (const char *flag : {"widget_seconds", "widget_am_pm", "widget_no_date"})
+  for (const char *flag : {"widget_seconds", "widget_am_pm", "widget_no_date", "widget_cover", "widget_details"})
     if (option_flag(options, flag)) {
       out += ",";
       out += flag;
@@ -155,6 +158,8 @@ inline std::string timer_card_text(TimerPhase phase, uint32_t seconds_left, cons
 // (looked up by name at tap time; phase P7 adds it).
 // A tap on the weather widget opens the weather sheet (phase P3).
 inline bool opens_weather(Kind kind) { return kind == Kind::WEATHER; }
+// A tap on the performance widget opens the "This PC" sheet (phase P7).
+inline bool opens_performance(Kind kind) { return kind == Kind::PERFORMANCE; }
 
 inline bool opens_calendar(Kind kind) {
   return kind == Kind::CLOCK || kind == Kind::CLOCK_ANALOG || kind == Kind::DATE;
@@ -330,6 +335,82 @@ inline HandGeometry hand_geometry(int32_t cx, int32_t cy, int32_t angle_tenths, 
 inline constexpr uint32_t PROGRESS_PERIOD_MS = 5000;
 
 inline const char *status_line(bool playing) { return playing ? "SPOTIFY \xC2\xB7 PLAYING" : "SPOTIFY \xC2\xB7 PAUSED"; }
+
+// Phase N15 (Music widget): "SOUNDCLOUD · PLAYING". The source's name in
+// capitals, limited to what the 13 px status font has (A-Z, 0-9, space) and to
+// 14 letters; "MUSIC" when there is no usable name.
+inline std::string music_status_line(const std::string &source, bool playing) {
+  std::string name;
+  bool space = false;
+  for (const char raw : source) {
+    char c = raw;
+    if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
+    const bool keep = (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
+    if (!keep) {
+      space = !name.empty();
+      continue;
+    }
+    if (space) name += ' ';
+    space = false;
+    name += c;
+    if (name.size() >= 14) break;
+  }
+  while (!name.empty() && name.back() == ' ') name.pop_back();
+  if (name.empty()) name = "MUSIC";
+  return name + (playing ? " \xC2\xB7 PLAYING" : " \xC2\xB7 PAUSED");
+}
+
+// The Music widget's icon (phase N15, owner's note 15): our own rounded
+// square with a warm red-pink gradient (the white note is a font glyph drawn
+// on top). Colours from top to bottom; written like rounded_cover (RGB565
+// little-endian, corners blended into `background`), ordered-dithered so the
+// gradient shows no bands on the 5-6-5 panel.
+inline constexpr uint32_t MUSIC_ICON_TOP = 0xFF6F86;
+inline constexpr uint32_t MUSIC_ICON_BOTTOM = 0xEE2A4B;
+inline constexpr uint32_t MUSIC_ACCENT = 0xFF6F86;  // status line and bars
+
+inline bool music_icon(int side, int radius, uint32_t background, uint8_t *out) {
+  if (!out || side <= 0) return false;
+  static const uint8_t BAYER[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
+  const uint32_t bg_r = (background >> 16) & 0xFF, bg_g = (background >> 8) & 0xFF, bg_b = background & 0xFF;
+  const int tr = (MUSIC_ICON_TOP >> 16) & 0xFF, tg = (MUSIC_ICON_TOP >> 8) & 0xFF, tb = MUSIC_ICON_TOP & 0xFF;
+  const int br = (MUSIC_ICON_BOTTOM >> 16) & 0xFF, bgc = (MUSIC_ICON_BOTTOM >> 8) & 0xFF,
+            bb = MUSIC_ICON_BOTTOM & 0xFF;
+  for (int y = 0; y < side; ++y) {
+    // Slightly diagonal: a little lighter to the top left.
+    for (int x = 0; x < side; ++x) {
+      const int t = side > 1 ? (y * 3 + x) * 1024 / ((side - 1) * 4) : 0;  // 0..1024
+      int r = tr + (br - tr) * t / 1024, g = tg + (bgc - tg) * t / 1024, b = tb + (bb - tb) * t / 1024;
+      int cover = 16;
+      if (radius > 0) {
+        const int cx = x < radius ? radius : (x >= side - radius ? side - radius - 1 : -1);
+        const int cy = y < radius ? radius : (y >= side - radius ? side - radius - 1 : -1);
+        if (cx >= 0 && cy >= 0) {
+          cover = 0;
+          for (int j = 0; j < 4; ++j)
+            for (int i = 0; i < 4; ++i) {
+              const float dx = x + (i + 0.5f) / 4.0f - (cx + 0.5f);
+              const float dy = y + (j + 0.5f) / 4.0f - (cy + 0.5f);
+              if (dx * dx + dy * dy <= static_cast<float>(radius) * radius) ++cover;
+            }
+        }
+      }
+      r = (r * cover + static_cast<int>(bg_r) * (16 - cover)) / 16;
+      g = (g * cover + static_cast<int>(bg_g) * (16 - cover)) / 16;
+      b = (b * cover + static_cast<int>(bg_b) * (16 - cover)) / 16;
+      // Dither: an offset of up to one 5- / 6-bit step before truncating.
+      const int d = BAYER[y & 3][x & 3];
+      const int r5 = std::min(31, (r * 31 + d * 16) / 255);
+      const int g6 = std::min(63, (g * 63 + ((d + 8) & 15) * 16) / 255);
+      const int b5 = std::min(31, (b * 31 + ((d + 4) & 15) * 16) / 255);
+      const uint16_t v = static_cast<uint16_t>(r5 << 11 | g6 << 5 | b5);
+      uint8_t *o = out + (static_cast<size_t>(y) * side + x) * 2;
+      o[0] = static_cast<uint8_t>(v & 0xFF);
+      o[1] = static_cast<uint8_t>(v >> 8);
+    }
+  }
+  return true;
+}
 
 // Width in pixels of the played part of a `width` pixel line.
 inline int32_t progress_width(uint32_t position_ms, uint32_t duration_ms, int32_t width) {

@@ -19,6 +19,8 @@
 #include "button_grid.h"
 #include "debug_remote_logic.h"
 #include "info_feed.h"
+#include "display_follow.h"
+#include "redraw_stats.h"
 #include "reset_policy.h"
 #include "sheets_api.h"
 #include "src/indev/lv_indev_private.h"
@@ -48,7 +50,7 @@ constexpr int SNAPSHOT_ATTEMPTS = 8;
 constexpr uint32_t SNAPSHOT_RETRY_MS = 15;
 constexpr uint32_t LOOP_FRAME_TIMEOUT_MS = 2000;
 constexpr uint32_t LOOP_STATE_TIMEOUT_MS = 1500;
-constexpr size_t MAX_STATE_SECTIONS = 8;
+constexpr size_t MAX_STATE_SECTIONS = 12;
 
 // A frame copy the HTTP task asks the main loop to make. `pixels` belongs to
 // the HTTP task; the loop writes it only while it holds Module::mutex, and the
@@ -570,6 +572,37 @@ class DebugRemoteHandler final : public esphome::web_server_idf::AsyncWebHandler
     if (!reset::same_origin(request->get_header("Origin").value_or(""), request->get_header("Host").value_or(""),
                             request->get_header("Sec-Fetch-Site").value_or(""), "reset")) {
       send_error(raw, "403 Forbidden", "same-origin request required");
+      return;
+    }
+    // Phase P11: redraw=<fix>,<0|1> (A/B switches), focus=<id>|none|restore
+    // (replays a focus.changed on the main loop). See redraw_stats.h.
+    for (const char *key : {"redraw", "focus"}) {
+      if (!request->hasArg(key)) continue;
+      const std::string value = request->arg(key);
+      std::string error;
+      if (!espdesktop::redraw::debug_command(key, value, error)) {
+        send_error(raw, "400 Bad Request", error);
+        return;
+      }
+      std::string answer = "{\"";
+      answer += key;
+      answer += "\":\"";
+      for (char c : value)
+        if (c != '"' && c != '\\' && static_cast<unsigned char>(c) >= 0x20) answer.push_back(c);
+      answer += "\"}";
+      send_json(raw, "202 Accepted", answer);
+      return;
+    }
+    // Phase P8: display=<brightness>,<night 0|1>,<warmth> replaces the
+    // companion's display feed for the warm light / brightness following
+    // ("-" for a missing value); display=live goes back to the real feed.
+    if (request->hasArg("display")) {
+      const std::string display = request->arg("display");
+      if (!espdesktop::display_follow::debug_override(display.c_str())) {
+        send_error(raw, "400 Bad Request", "display must be live or brightness,night,warmth (e.g. 100,1,40)");
+        return;
+      }
+      send_json(raw, "202 Accepted", "{\"display\":\"" + display + "\"}");
       return;
     }
     const std::string value = request->hasArg("weather") ? request->arg("weather") : std::string();

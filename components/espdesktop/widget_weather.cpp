@@ -1,6 +1,12 @@
 // Widget kind `weather` (phase P3, mock-up 02): the weather the Linux
 // companion sends (info feed, info_state.h).
 //
+// Phase N15 (owner's note 16): by default the card is MINIMAL: today's
+// temperature big in the middle, and one small line under it with a small
+// condition icon and the place (or today's high / low when the companion
+// sends no place). The option `widget_details` ("Show details") brings back
+// the P3 look described below.
+//
 // Wide card (2x1, mock-up 02): the condition icon, the temperature big with a
 // small unit, "Sunny · 26° / 18°" under it, and at the right a small
 // "Tomorrow" column (icon, label, high). Small card (1x1, also tall cards):
@@ -39,6 +45,9 @@ struct DayColumn {
 };
 
 struct State {
+  bool minimal{true};  // phase N15 default; false with widget_details
+  const lv_font_t *minimal_font{nullptr};
+  int32_t line_y{0};   // minimal: the small line's top
   weather::WidgetLayout layout{weather::WidgetLayout::COMPACT};
   lv_obj_t *icon{nullptr};
   lv_obj_t *number{nullptr};   // "24" (wide / large) or "24°" (compact)
@@ -109,6 +118,12 @@ void build(Instance &instance) {
   s->separator = make_plain(root);
 }
 
+uint32_t age_seconds(const info::Weather &w) {
+  const uint32_t epoch = info::epoch_now();
+  if (epoch == 0 || w.updated == 0 || epoch <= w.updated) return 0;
+  return epoch - w.updated;
+}
+
 // Puts an icon label of `font` with its glyph box centred on (cx, cy).
 void place_icon(lv_obj_t *label, const lv_font_t *font, int32_t cx, int32_t cy) {
   if (!label || !font) return;
@@ -118,11 +133,103 @@ void place_icon(lv_obj_t *label, const lv_font_t *font, int32_t cx, int32_t cy) 
   lv_obj_set_pos(label, cx - (h + 8) / 2, cy - h / 2);
 }
 
+// Minimal (phase N15): the temperature in the biggest light font that fits,
+// centred, and the small line under it.
+void layout_minimal(Instance &instance, State *s, const Fonts &f) {
+  const int32_t width = instance.width, height = instance.height;
+  for (lv_obj_t *obj : {s->unit, s->line2, s->tomorrow_icon, s->tomorrow_label, s->tomorrow_high, s->separator})
+    set_obj_hidden(obj, true);
+  for (DayColumn &day : s->days)
+    for (lv_obj_t *obj : {day.label, day.icon, day.temps}) set_obj_hidden(obj, true);
+  const ClockBindings &b = clock_bindings();
+  const int32_t line_h = lv_font_get_line_height(f.small);
+  const int32_t gap = 8;
+  const lv_font_t *font = f.number;
+  for (const lv_font_t *candidate : {b.huge, b.display, b.display_small}) {
+    if (!candidate) continue;
+    const int32_t digits = glyph_top(candidate, '0');
+    if (text_px(candidate, "-88\xC2\xB0") <= width - 16 && digits + gap + line_h <= height - 16) {
+      font = candidate;
+      break;
+    }
+  }
+  s->minimal_font = font;
+  const int32_t digits = glyph_top(font, '0');
+  const int32_t top = std::max<int32_t>(4, (height - (digits + gap + line_h)) / 2);
+  s->number_baseline = top + digits;
+  s->line_y = s->number_baseline + gap + 2;
+  lv_obj_set_style_text_font(s->number, font, LV_PART_MAIN);
+  place_on_baseline(s->number, font, 4, s->number_baseline, width - 8);
+  lv_obj_set_style_text_align(s->number, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
+  lv_obj_set_style_text_font(s->line, f.small, LV_PART_MAIN);
+  lv_label_set_long_mode(s->line, LV_LABEL_LONG_MODE_DOTS);
+  lv_obj_set_style_text_align(s->line, LV_TEXT_ALIGN_LEFT, LV_PART_MAIN);
+  lv_obj_set_style_text_font(s->icon, f.icon_small, LV_PART_MAIN);
+  s->drawn = false;
+}
+
+// Minimal: icon + text of the small line, centred together under the number.
+void place_minimal_line(Instance &instance, State *s, const Fonts &f, bool with_icon) {
+  const int32_t width = instance.width;
+  const int32_t icon_h = lv_font_get_line_height(f.icon_small);
+  const int32_t icon_w = with_icon ? icon_h + 8 : 0;
+  const int32_t text_w = std::min<int32_t>(text_px(f.small, lv_label_get_text(s->line)) + 2,
+                                           width - 16 - icon_w);
+  const int32_t left = std::max<int32_t>(8, (width - icon_w - text_w) / 2);
+  const int32_t line_h = lv_font_get_line_height(f.small);
+  lv_obj_set_size(s->line, std::max<int32_t>(1, text_w), line_h);
+  lv_obj_set_pos(s->line, left + icon_w, s->line_y);
+  set_obj_hidden(s->icon, !with_icon);
+  if (with_icon) {
+    lv_obj_set_size(s->icon, icon_h + 4, icon_h);
+    lv_obj_set_pos(s->icon, left, s->line_y + (line_h - icon_h) / 2);
+  }
+}
+
+void draw_minimal(Instance &instance, State *s, const info::Slot<info::Weather> &slot) {
+  const Fonts f = fonts_for(instance);
+  const uint32_t background = card_background(instance), text = card_text(instance);
+  const bool dim = s->shown == weather::Shown::STALE;
+  const uint32_t primary = dim ? mix(background, text, DIM_AMOUNT) : text;
+  const uint32_t secondary = mix(background, text, dim ? 90 : 170);
+  set_obj_hidden(s->line, false);
+  if (s->shown == weather::Shown::NO_DATA) {
+    write_label(s->number, "\xE2\x80\x93\xC2\xB0");
+    set_label_colour(s->number, secondary);
+    write_label(s->icon, weather::ICON_NO_DATA);
+    set_label_colour(s->icon, secondary);
+    write_label(s->line, "No weather data");
+    set_label_colour(s->line, secondary);
+    place_minimal_line(instance, s, f, true);
+    return;
+  }
+  const info::Weather &w = slot.data;
+  const weather::Look look = weather::look(w.code, w.is_day);
+  write_label(s->number, weather::degrees(w.temp).c_str());
+  set_label_colour(s->number, primary);
+  write_label(s->icon, look.icon);
+  set_label_colour(s->icon, look.sun ? (dim ? mix(background, weather::SUN_YELLOW, DIM_AMOUNT) : weather::SUN_YELLOW)
+                                     : secondary);
+  std::string line;
+  if (dim) line = weather::stale_hint(w, true, age_seconds(w));
+  else if (!w.location.empty()) line = w.location.c_str();
+  else if (const info::WeatherDay *today = w.day(0)) line = weather::high_low(today->high, today->low);
+  else line = look.text;
+  write_label(s->line, line.c_str());
+  set_label_colour(s->line, secondary);
+  place_minimal_line(instance, s, f, true);
+}
+
 void layout(Instance &instance) {
   auto *s = static_cast<State *>(instance.state);
   if (!s) return;
   const Fonts f = fonts_for(instance);
   const int32_t width = instance.width, height = instance.height;
+  s->minimal = !option_flag(instance.options, "widget_details");
+  if (s->minimal) {
+    layout_minimal(instance, s, f);
+    return;
+  }
   s->layout = weather::widget_layout(width, height);
   const bool wide = s->layout == weather::WidgetLayout::WIDE;
   const bool large = s->layout == weather::WidgetLayout::LARGE;
@@ -232,11 +339,6 @@ void layout(Instance &instance) {
   s->drawn = false;
 }
 
-uint32_t age_seconds(const info::Weather &w) {
-  const uint32_t epoch = info::epoch_now();
-  if (epoch == 0 || w.updated == 0 || epoch <= w.updated) return 0;
-  return epoch - w.updated;
-}
 
 void draw(Instance &instance, State *s, const info::Slot<info::Weather> &slot) {
   const Fonts f = fonts_for(instance);
@@ -369,7 +471,8 @@ void update(Instance &instance, uint32_t now_ms, bool force) {
   s->connected = connected;
   s->age_hours = age_hours;
   s->drawn = true;
-  draw(instance, s, slot);
+  if (s->minimal) draw_minimal(instance, s, slot);
+  else draw(instance, s, slot);
 }
 
 void destroy(Instance &instance) {

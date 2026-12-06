@@ -199,6 +199,42 @@ export const ENTITY_CATALOG = {
         "card_content_centered_enabled"
       ]
     },
+    "screen_pull_down_settings": {
+      "domain": "switch",
+      "name": "Screen: Pull Down Settings",
+      "objectIds": [
+        "screen__pull_down_settings",
+        "screen_pull_down_settings",
+        "pull_down_settings_enabled"
+      ]
+    },
+    "display_warmth": {
+      "domain": "number",
+      "name": "Screen: Warm Light",
+      "objectIds": [
+        "screen__warm_light",
+        "screen_warm_light",
+        "display_warmth"
+      ]
+    },
+    "display_warmth_follow": {
+      "domain": "switch",
+      "name": "Screen: Warm Light Follow",
+      "objectIds": [
+        "screen__warm_light_follow",
+        "screen_warm_light_follow",
+        "display_warmth_follow_enabled"
+      ]
+    },
+    "display_brightness_follow": {
+      "domain": "switch",
+      "name": "Screen: Brightness Follow",
+      "objectIds": [
+        "screen__brightness_follow",
+        "screen_brightness_follow",
+        "display_brightness_follow_enabled"
+      ]
+    },
     "now_playing_auto_open": {
       "domain": "switch",
       "name": "Now Playing: Auto Open",
@@ -710,6 +746,10 @@ export const ENTITY_CATALOG = {
       "screen_subpage_title_bar",
       "screen_subpage_chevron",
       "screen_card_content_centered",
+      "screen_pull_down_settings",
+      "display_warmth",
+      "display_warmth_follow",
+      "display_brightness_follow",
       "now_playing_auto_open",
       "screensaver_mode",
       "screen_saver_action",

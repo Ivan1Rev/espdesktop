@@ -232,6 +232,10 @@ const CompanionAction *companion_published_action(const CompanionRuntimeSnapshot
 bool companion_action_focused(const CompanionRuntimeSnapshot &, const std::string &id, bool = false) {
   return companion_action_active(id);
 }
+// Fork (P11): the panel setting companion_focus_highlight.
+bool focus_highlight = true;
+bool companion_focus_highlight_enabled() { return focus_highlight; }
+#include "redraw_stats.h"
 struct CompanionCardRef {
   lv_obj_t *button;
   std::string action_id, url_config, metric_key;
@@ -532,6 +536,15 @@ int main() {
     assert(title.content == "Desk Mic");
     assert(slider.slider_value == 75);
     assert(!lv_obj_has_state(&slider, LV_STATE_DISABLED));
+    // P11: the same value again sets nothing and sends no event.
+    const int events = slider.slider_events;
+    companion_render_slider(fader, snapshot);
+    assert(slider.slider_events == events);
+    snapshot.values[0].value = 74;
+    companion_render_slider(fader, snapshot);
+    assert(slider.slider_value == 74 && slider.slider_events == events + 1);
+    snapshot.values[0].value = 75;
+    companion_render_slider(fader, snapshot);
     snapshot.values[1].value = 0;
     fader.base_label = "Broadcast Mic";
     companion_render_slider(fader, snapshot);
@@ -567,6 +580,13 @@ int main() {
     for (int refresh = 0; refresh < 100; ++refresh)
       companion_refresh_card_focus(CompanionRuntimeSnapshot{});
     assert(state_writes == before);
+    // P11: highlight off -> the app in front lights nothing; on again -> it does.
+    focus_highlight = false;
+    companion_refresh_card_focus(CompanionRuntimeSnapshot{});
+    assert(!lv_obj_has_state(&new_app, LV_STATE_CHECKED) && !lv_obj_has_state(&old_app, LV_STATE_CHECKED));
+    focus_highlight = true;
+    companion_refresh_card_focus(CompanionRuntimeSnapshot{});
+    assert(lv_obj_has_state(&new_app, LV_STATE_CHECKED));
     lv_obj_t shortcut;
     focus_cards = {{&shortcut, "shortcut.control+w", "", ""}};
     companion_refresh_card_focus(CompanionRuntimeSnapshot{});
@@ -582,9 +602,11 @@ int main() {
     const std::string break_id = "22222222-2222-2222-2222-222222222222";
     focus_cards = {{&main_scene, "obs.target." + main_id, "", ""},
                    {&break_scene, "obs.target." + break_id, "", ""}};
+    focus_highlight = false;  // P11: OBS scene state is not the app highlight
     companion_refresh_card_focus({"obs.selected." + main_id});
     assert(lv_obj_has_state(&main_scene, LV_STATE_CHECKED));
     assert(!lv_obj_has_state(&break_scene, LV_STATE_CHECKED));
+    focus_highlight = true;
     companion_refresh_card_focus({"obs.selected." + break_id});
     assert(!lv_obj_has_state(&main_scene, LV_STATE_CHECKED));
     assert(lv_obj_has_state(&break_scene, LV_STATE_CHECKED));

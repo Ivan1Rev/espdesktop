@@ -1,7 +1,9 @@
 #include "espdesktop_app.h"
 #include "widget_card.h"
 #include "info_feed.h"
+#include "display_follow.h"
 #include "clock_bar_weather.h"
+#include "redraw_stats.h"
 #include "device_reset.h"
 #include "esphome/components/artwork_image/transfer_observer.h"
 
@@ -50,6 +52,7 @@
 #include "live_subpage_preview_endpoint.h"
 #include "now_playing_popup.h"
 #include "sheets_api.h"
+#include "layouts.h"
 #ifdef ESPDESKTOP_DEBUG_REMOTE
 #include "debug_remote.h"
 #endif
@@ -96,6 +99,8 @@ extern "C" void espdesktop_register_web_server_handlers(
   // Fork debug build only: screenshot, touch injection and state.
   espdesktop::debug_remote::register_endpoints(*server);
 #endif
+  // Saved layouts (fork add-on, phase P9): empty without ESPDESKTOP_LAYOUTS.
+  espdesktop::layouts::register_endpoint(*server);
 #else
   (void) server;
 #endif
@@ -131,13 +136,13 @@ static void sync_app_icons_from_panel_config(const uint8_t *document,
   auto collect_config = [&collect_card](const std::string &config) {
     collect_card(parse_cfg(config));
   };
-  if (document_size > 5 && document[4] == 2) {
-    configuration::PanelConfigV2Reader graph(document, document_size);
+  auto collect_v2 = [&collect_card](const uint8_t *data, size_t size) {
+    configuration::PanelConfigV2Reader graph(data, size);
     size_t bytes = 0;
-    if (graph.workspace_bytes(&bytes) != configuration::PanelConfigStatus::OK) return;
+    if (graph.workspace_bytes(&bytes) != configuration::PanelConfigStatus::OK) return false;
     configuration::ConfigurationBuffer scratch(allocate_configuration_slot, release_configuration_slot);
     auto *index = scratch.allocate(bytes);
-    if (!index || graph.validate(index, bytes) != configuration::PanelConfigStatus::OK) return;
+    if (!index || graph.validate(index, bytes) != configuration::PanelConfigStatus::OK) return false;
     configuration::PanelConfigV2Record row;
     for (size_t i = 0; i < graph.record_count(); ++i) {
       graph.record(i, &row);
@@ -147,6 +152,16 @@ static void sync_app_icons_from_panel_config(const uint8_t *document,
       card.type = std::string(graph.string(row.fields[6])); card.options = std::string(graph.string(row.fields[8]));
       collect_card(card);
     }
+    return true;
+  };
+  if (document_size > 5 && document[4] == 2) {
+    if (!collect_v2(document, document_size)) return;
+    // Saved layouts (fork add-on): their apps keep their cached pictures, so
+    // a switch neither erases them nor downloads them again. Empty without
+    // ESPDESKTOP_LAYOUTS.
+    espdesktop::layouts::visit_stored_documents([&collect_v2](const uint8_t *data, size_t size) {
+      collect_v2(data, size);
+    });
     esphome::companion::sync_app_icon_references(application_ids);
     return;
   }
@@ -848,6 +863,14 @@ void EspDesktopApp::loop() {
 #if defined(ESPDESKTOP_DEBUG_REMOTE) && defined(USE_LVGL) && defined(USE_WEBSERVER)
   // Debug build only: virtual-pointer gestures and requests from the HTTP task.
   espdesktop::debug_remote::loop();
+  // Phase P11: redraw counters ("ext.redraw") and the focus replay hook.
+  espdesktop::redraw::register_debug();
+#ifdef USE_COMPANION
+  espdesktop::redraw::bind_focus_applier([](std::vector<std::string> ids) {
+    companion_set_focused_actions(std::move(ids));
+  });
+#endif
+  espdesktop::redraw::loop();
 #endif
   if (native_configuration_initialization_pending_ &&
       !native_configuration_initialized_ &&
@@ -858,6 +881,8 @@ void EspDesktopApp::loop() {
     native_configuration_runtime_->transactions.process(*core_.configuration_service());
     if (native_configuration_runtime_->boot_configuration_due) apply_boot_configuration();
     retry_configuration_compatibility();
+    // Saved layouts (fork add-on): the panel sheet's queued save / switch.
+    espdesktop::layouts::loop(!native_configuration_runtime_->boot_configuration_pending);
   }
   if (shutting_down_) return;
 #ifdef USE_ESPDESKTOP_NATIVE_CARD_BUTTONS
@@ -885,14 +910,26 @@ void EspDesktopApp::loop() {
   // Full-screen sheets add-on, after the pop-up so a sheet that takes over the
   // modal slot is seen by it on the next pass. An empty inline function in
   // builds without the add-on.
-  espdesktop::sheets::loop(scene_ready);
+  {
+    espdesktop::redraw::Scope scope(espdesktop::redraw::Source::SHEETS);
+    espdesktop::sheets::loop(scene_ready);
+  }
   // Widget cards (fork add-on): small updates of what they show.
-  espdesktop::widgets::loop(scene_ready);
+  {
+    espdesktop::redraw::Scope scope(espdesktop::redraw::Source::WIDGETS);
+    espdesktop::widgets::loop(scene_ready);
+  }
+  // Warm light and following the computer's screen (fork add-on, P8): does
+  // nothing until display_follow::bind() ran.
+  espdesktop::display_follow::loop(esphome::millis());
   trace_phase("card refresh");
 #ifdef USE_COMPANION
   // Let the next LVGL pass paint a focus change before starting background
   // icon work, which otherwise adds its processing time to input latency.
-  if (!focus_pending) companion_process_pending_app_icon_refresh();
+  if (!focus_pending) {
+    espdesktop::redraw::Scope scope(espdesktop::redraw::Source::ICONS);
+    companion_process_pending_app_icon_refresh();
+  }
   trace_phase("icon refresh");
 #endif
   grid_reclaim_hidden_render_memory();

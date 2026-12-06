@@ -73,13 +73,18 @@ font:
   # "SPOTIFY · PLAYING" / "SPOTIFY · PAUSED" on the now-playing widget
   # (mock-up 01: 12 px capitals, letter-spaced): the smallest text font of the
   # panel is 18 px, too wide for the widget's 156 px text column. Only the
-  # letters of those words, about 1 KB.
+  # letters of those words, about 1 KB. Phase P8 added B H M R W for the
+  # settings sheet's "BRIGHTNESS" / "WARM LIGHT" headers (same size, mock-up 11).
+  # Phase N15: every capital and digit, for the source's name on the Music
+  # widget ("SOUNDCLOUD · PLAYING"; widget_card_logic.h music_status_line).
+  # Owner's note 19: "," "." "-" for the TradingView chart's price scale
+  # ("4,215.00"), three glyphs, about 150 bytes.
   - file: "gfonts://Roboto"
     id: font_widget_status
     size: 13
     bpp: 4
     glyphs:
-      - " \u00B7ADEFGILNOPSTUY"
+      - " \u00B7ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789,.-"
   # The song's title on the bare cover (banner hidden), bold so it stands out
   # on a picture (owner, 2026-12-05). Same size and letters as the body text.
   - file: "gfonts://Roboto@Bold"
@@ -105,7 +110,8 @@ artwork_image:
 # -----------------------------------------------------------------------------
 # Clock-bar now-playing icon
 # -----------------------------------------------------------------------------
-# A small green note in the clock bar's right-hand group while a song plays
+# A small pink note in the clock bar's right-hand group while a song plays
+# (any player the companion follows, phase N15)
 # (hidden while paused or when nothing is known). It packs to the left of the
 # icons the stock layout placed, with the stock packing helpers.
 
@@ -133,7 +139,7 @@ lvgl:
                 text_font: font_icon_sheet
                 align: center
                 text_align: center
-                text_color: 0x1ED760
+                text_color: 0xFF6F86  # the Music widget's pink (phase N15; was Spotify green)
 
 script:
   # Runs after the stock layout of the bar (the lambdas of one script run in

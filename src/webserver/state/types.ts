@@ -127,7 +127,7 @@ export interface AppState {
   clockBarSelectedItem: string;
   // Fork add-on: the selected card whose panel pop-up the screen preview shows
   // (application/sheet_preview.ts); null when the grid shows.
-  sheetPreview: { readonly page: number | null; readonly slot: number; readonly kind: "now_playing" | "timer" } | null;
+  sheetPreview: { readonly page: number | null; readonly slot: number; readonly kind: import("../application/sheet_preview").SheetPreviewKind } | null;
   activeTab: string;
   clockBarOn: boolean;
   _clockBarStateValues: Record<string, boolean>;
@@ -138,6 +138,11 @@ export interface AppState {
   clockBarNowPlayingOn: boolean;
   clockBarWeatherOn: boolean;
   clockBarTimeCenteredOn: boolean;
+  // Phase P8: pull-down settings, warm light, following the computer.
+  pullDownSettingsOn: boolean;
+  displayWarmth: number;
+  displayWarmthFollowOn: boolean;
+  displayBrightnessFollowOn: boolean;
   nowPlayingAutoOpenOn: boolean;
   networkStatusOn: boolean;
   batteryStatusOn: boolean;

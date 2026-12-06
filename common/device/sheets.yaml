@@ -65,6 +65,16 @@ esphome:
             // Debug state only: proves that the bar is left alone under a sheet.
             bindings.clock_bar_text = []() -> const char * { return lv_label_get_text(id(display_time)); };
             espdesktop::sheets::bind(bindings);
+            // Games (phase P10): bold digits of the Merge tiles.
+            espdesktop::sheets::games::GameFonts game_fonts;
+            game_fonts.digits_large = id(font_game_digits_34)->get_lv_font();
+            game_fonts.digits_medium = id(font_game_digits_28)->get_lv_font();
+            game_fonts.digits_small = id(font_game_digits_22)->get_lv_font();
+            espdesktop::sheets::games::bind_fonts(game_fonts);
+            // App pop-ups (phase P6): "app_<slot>" in the debug sheet endpoint
+            // opens a home card's default app sheet without sending anything.
+            espdesktop::sheets::set_app_sheet_slot_opener(
+                [](int slot) -> bool { return espdesktop::cards::open_default_app_sheet_for_slot(slot); });
             // Clock and date widget cards (phase P1b): font roles and the
             // panel's 12 / 24-hour setting (a global of common/addon/time.yaml).
             espdesktop::widgets::ClockBindings clock;
@@ -80,6 +90,37 @@ esphome:
             // Weather widget (phase P3): the 24 px status font has every
             // weather glyph (common/assets/network_status_glyphs.yaml).
             espdesktop::widgets::bind_small_icon_font(id(font_icon_status)->get_lv_font());
+            // Settings sheet (phase P8): writes go the web editor's way.
+            espdesktop::sheets::SettingsBindings settings;
+            settings.save_scalar = [](espdesktop::panel_settings::ScalarSetting setting, const char *value) {
+              id(espdesktop_app).edit_panel_scalar(setting, std::string_view(value ? value : ""));
+            };
+            settings.switch_on = [](espdesktop::panel_settings::ScalarSetting setting) -> bool {
+              using S = espdesktop::panel_settings::ScalarSetting;
+              switch (setting) {
+                case S::SCREEN_CLOCK_BAR_TIME: return id(clock_bar_time_enabled).state;
+                case S::SCREEN_CLOCK_BAR_SECONDS: return id(clock_bar_seconds_enabled).state;
+                case S::SCREEN_CLOCK_BAR_AM_PM: return id(clock_bar_am_pm_enabled).state;
+                case S::SCREEN_CLOCK_BAR_TIME_CENTERED: return id(clock_bar_time_centered_enabled).state;
+                case S::SCREEN_CLOCK_BAR_WEATHER: return id(clock_bar_weather_enabled).state;
+                case S::SCREEN_CLOCK_BAR_NOW_PLAYING: return id(clock_bar_now_playing_enabled).state;
+                case S::SCREEN_NETWORK_STATUS_ICON: return id(network_status_enabled).state;
+                case S::SCREEN_PULL_DOWN_SETTINGS: return id(pull_down_settings_enabled).state;
+                case S::DISPLAY_WARMTH_FOLLOW: return id(display_warmth_follow_enabled).state;
+                case S::DISPLAY_BRIGHTNESS_FOLLOW: return id(display_brightness_follow_enabled).state;
+                default: return false;
+              }
+            };
+            settings.save_manual_brightness = [](uint32_t percent) {
+              id(espdesktop_app).edit_manual_brightness(static_cast<float>(percent) / 100.0f);
+            };
+            espdesktop::sheets::bind_settings(settings);
+            // Calendar sheet (phase P7): first day of the week, a panel
+            // setting the web editor writes ("monday" default, "sunday").
+            id(espdesktop_app).bind_panel_scalar(
+                espdesktop::panel_settings::ScalarSetting::CALENDAR_WEEK_START, [](std::string_view value) {
+                  espdesktop::sheets::set_calendar_week_starts_monday(value != "sunday");
+                });
 
 font:
   - file: '${mdi_font_file}'
@@ -100,3 +141,30 @@ font:
       - "\U000F0411"  # mdi-playlist-play (up next)
       - "\U000F0CB8"  # mdi-playlist-music (lyrics)
       - "\U000F0387"  # mdi-music-note (clock bar)
+      # Settings sheet (phase P8, settings_sheet.cpp).
+      - "\U000F05A8"  # mdi-white-balance-sunny (brightness slider)
+      - "\U000F0F65"  # mdi-moon-waning-crescent (warm light slider)
+      - "\U000F1513"  # mdi-dock-top (top bar row)
+      - "\U000F0479"  # mdi-sd (layouts row)
+      - "\U000F0142"  # mdi-chevron-right (list rows)
+      # Performance sheet (phase P7, performance_sheet.cpp): the strip's rates.
+      - "\U000F0045"  # mdi-arrow-down (download)
+      - "\U000F005D"  # mdi-arrow-up (upload)
+  # Games (phase P10, merge_sheet.cpp): bold tile digits as in mock-up 15,
+  # sized to the number of digits (1-2, 3-4, 5-6). Digits only: ten glyphs per
+  # size.
+  - file: "gfonts://Roboto@Bold"
+    id: font_game_digits_34
+    size: 34
+    bpp: 4
+    glyphs: ["0123456789"]
+  - file: "gfonts://Roboto@Bold"
+    id: font_game_digits_28
+    size: 28
+    bpp: 4
+    glyphs: ["0123456789"]
+  - file: "gfonts://Roboto@Bold"
+    id: font_game_digits_22
+    size: 22
+    bpp: 4
+    glyphs: ["0123456789"]

@@ -40,6 +40,12 @@ Open **System → Device Name** within the **System** tab and choose **Save & Re
 
 Open **Backup** under the **System** heading in the **System** tab. Use **Export** to save the display’s configuration to a file and **Import** to restore it. [Back up and restore a configuration](/settings/backup).
 
+### Layouts
+
+Open **Layouts** under the **System** heading to save the panel's cards and pages as named layouts, switch between
+them, rename, download or upload them. A layout never includes the settings. Shown only on firmware with saved
+layouts. [Saved layouts](/features/layouts).
+
 ### Update the display firmware {#update-the-display-firmware}
 
 In the **System** tab, open **Firmware → Firmware updates** and choose **Check for Update**. If an update is available, choose **Install Update** and keep the display powered while it restarts. **Auto updates** controls automatic installation and how often the display checks.

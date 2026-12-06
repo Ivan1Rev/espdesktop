@@ -60,3 +60,23 @@ esphome:
             };
             bindings.touch_up = []() { id(my_touchscreen).get_release_trigger()->trigger(); };
             espdesktop::debug_remote::bind(bindings);
+            // Phase P11: redraw measurements ("ext.redraw") and the RGB
+            // driver's dirty-rectangle limit (A/B: redraw=rects,1 = stock).
+            espdesktop::redraw::Bindings redraw;
+            redraw.present_stats = []() -> espdesktop::redraw::PresentNumbers {
+              const auto s = id(my_display).take_present_stats();
+              espdesktop::redraw::PresentNumbers n;
+              n.presented = s.presented;
+              n.written_px = s.written_px;
+              n.copied_px = s.copied_px;
+              n.union_px = s.union_px;
+              n.copy_us = s.copy_us;
+              n.copy_max_us = s.copy_max_us;
+              n.copied_max_px = s.copied_max_px;
+              n.union_max_px = s.union_max_px;
+              n.rects_max = s.rects_max;
+              return n;
+            };
+            redraw.set_max_rects = [](size_t count) { id(my_display).set_max_dirty_rects(count); };
+            redraw.max_rects = []() -> size_t { return id(my_display).max_dirty_rects(); };
+            espdesktop::redraw::bind(redraw);

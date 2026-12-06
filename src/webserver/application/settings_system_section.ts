@@ -1,4 +1,5 @@
 import { buildResetSettings } from "./settings_reset_section";
+import { buildLayoutsCard } from "./settings_layouts_section";
 import { state } from "../state/app_instance";
 import type { UiRuntimeState } from "./state";
 import {
@@ -340,6 +341,10 @@ export function createSettingsSystemSectionFeature(
         return {
             identityCard: actions.buildIdentityCard?.(),
             backupCard: backupCard,
+            // Saved layouts (fork add-on, phase P9): hidden unless the panel offers them.
+            layoutsCard: window.location.protocol === "espdesktop-usb:"
+                ? undefined
+                : buildLayoutsCard(makeCollapsibleCard, infoPanel),
             resetCard: window.location.protocol === "espdesktop-usb:"
                 ? undefined
                 : buildResetSettings(actions.exportBackup, makeCollapsibleCard, infoPanel),

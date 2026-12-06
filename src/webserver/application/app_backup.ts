@@ -141,6 +141,10 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
         postClockBarNowPlaying,
         postClockBarWeather,
         postClockBarTimeCentered,
+        postPullDownSettings,
+        postDisplayWarmth,
+        postDisplayWarmthFollow,
+        postDisplayBrightnessFollow,
         postNowPlayingAutoOpen,
         postNetworkStatusIcon,
 
@@ -296,6 +300,10 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
                 clock_bar_now_playing: state.clockBarNowPlayingOn,
                 clock_bar_weather: state.clockBarWeatherOn,
                 clock_bar_time_centered: state.clockBarTimeCenteredOn,
+                pull_down_settings: state.pullDownSettingsOn,
+                display_warmth: state.displayWarmth,
+                display_warmth_follow: state.displayWarmthFollowOn,
+                display_brightness_follow: state.displayBrightnessFollowOn,
                 now_playing_auto_open: state.nowPlayingAutoOpenOn,
                 network_status_icon: state.networkStatusOn,
 
@@ -582,6 +590,10 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
                     postClockBarNowPlaying(importedSettings.clockBarNowPlaying);
                     postClockBarWeather(importedSettings.clockBarWeather);
                     postClockBarTimeCentered(importedSettings.clockBarTimeCentered);
+                    postPullDownSettings(importedSettings.pullDownSettings);
+                    postDisplayWarmth(importedSettings.displayWarmth);
+                    postDisplayWarmthFollow(importedSettings.displayWarmthFollow);
+                    postDisplayBrightnessFollow(importedSettings.displayBrightnessFollow);
                     postNowPlayingAutoOpen(importedSettings.nowPlayingAutoOpen);
                     postNetworkStatusIcon(importedSettings.networkStatusIcon);
 
@@ -650,6 +662,10 @@ export function createAppBackupFeature(controllers: AppBackupControllers): AppBa
                     state.clockBarNowPlayingOn = importedSettings.clockBarNowPlaying;
                     state.clockBarWeatherOn = importedSettings.clockBarWeather;
                     state.clockBarTimeCenteredOn = importedSettings.clockBarTimeCentered;
+                    state.pullDownSettingsOn = importedSettings.pullDownSettings;
+                    state.displayWarmth = importedSettings.displayWarmth;
+                    state.displayWarmthFollowOn = importedSettings.displayWarmthFollow;
+                    state.displayBrightnessFollowOn = importedSettings.displayBrightnessFollow;
                     state.nowPlayingAutoOpenOn = importedSettings.nowPlayingAutoOpen;
                     state.networkStatusOn = importedSettings.networkStatusIcon;
 

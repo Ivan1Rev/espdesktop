@@ -11,6 +11,7 @@ press_state = header[header.index('struct NavigationGridGesturePress {'):header.
 handler = definition(header, 'navigation_grid_screen_gesture')[1]
 label_handler = definition(header, 'navigation_active_subpage_label')[1]
 registration = definition(header, 'navigation_register_grid_screen_gesture')[1]
+release_swipe = definition(header, 'navigation_home_release_swipe')[1]
 stubs = r'''
 #include <algorithm>
 #include <cassert>
@@ -32,10 +33,24 @@ bool lv_obj_check_type(lv_obj_t *o, const lv_obj_class_t *) { return o->slider; 
 void *lv_event_get_param(lv_event_t *e) { return e->target; }
 // Fork add-on (several home pages): record what the shared handler asks for.
 int tap_begins=0, tap_follow_ups=0, home_swipes=0; bool last_on_slider=false, home_swipe_result=false;
+int last_swipe_dir=0;
 void navigation_home_tap_begin(lv_indev_t *, lv_obj_t *screen, lv_obj_t *) { if (screen) ++tap_begins; }
 void navigation_home_tap_follow_up(lv_indev_t *, lv_event_code_t) { ++tap_follow_ups; }
-bool navigation_home_page_swipe(lv_indev_t *, lv_obj_t *, lv_dir_t, bool on_slider) {
-  ++home_swipes; last_on_slider=on_slider; return home_swipe_result;
+bool navigation_home_page_swipe(lv_indev_t *, lv_obj_t *, lv_dir_t dir, bool on_slider, bool = false) {
+  ++home_swipes; last_on_slider=on_slider; last_swipe_dir=dir; return home_swipe_result;
+}
+// Phase N15: the release fallback for drags LVGL did not take as a gesture.
+constexpr int LV_DIR_NONE=0;
+constexpr lv_coord_t HOME_PAGE_RELEASE_SWIPE_PX = 40;
+bool multiple_pages=false;
+bool navigation_multiple_home_pages() { return multiple_pages; }
+bool navigation_is_home_screen(lv_obj_t *s) { return s==&grid; }
+lv_dir_t navigation_home_release_swipe(lv_coord_t dx, lv_coord_t dy);
+// Fork add-on (phase P8): the pull-down from the clock bar sees only downward swipes.
+constexpr int LV_DIR_BOTTOM=8;
+int pull_downs=0; lv_point_t last_pull_down_start{};
+bool navigation_pull_down_settings(lv_indev_t *, lv_obj_t *, const lv_point_t &start) {
+  ++pull_downs; last_pull_down_start=start; return false;
 }
 struct Modal { lv_obj_t *overlay=nullptr; } modal, nested;
 bool allowed=true, locked=false, has_pointer=true;
@@ -172,12 +187,40 @@ int main() {
   const int follow_ups=tap_follow_ups;
   for (int code : {LV_EVENT_SHORT_CLICKED, LV_EVENT_CLICKED, LV_EVENT_LONG_PRESSED, LV_EVENT_RELEASED}) send(code);
   assert(tap_follow_ups==follow_ups+4);
+  // Phase P8: only a downward swipe asks the pull-down, with its touch-down
+  // point; it runs after the home-page swipe handler, which still sees it.
+  const int pulls=pull_downs, swipes=home_swipes;
+  begin(240,10); gesture(240,60,LV_DIR_BOTTOM);
+  assert(pull_downs==pulls+1 && last_pull_down_start.y==10 && home_swipes==swipes+1);
+  begin(240,10); gesture(260,10,LV_DIR_RIGHT);
+  assert(pull_downs==pulls+1);
+  locked=true; begin(240,10); gesture(240,60,LV_DIR_BOTTOM); locked=false;
+  assert(pull_downs==pulls+1);
+  // Phase N15: a drag without a gesture turns the page on release when it is
+  // >= 40 px and mostly sideways; never with one page, on a slider or after a gesture.
+  assert(navigation_home_release_swipe(-40,0)==LV_DIR_LEFT && navigation_home_release_swipe(45,20)==LV_DIR_RIGHT);
+  assert(navigation_home_release_swipe(39,0)==LV_DIR_NONE && navigation_home_release_swipe(60,31)==LV_DIR_NONE);
+  int before=home_swipes;
+  begin(300,240); device.point={250,248}; send(LV_EVENT_RELEASED);
+  assert(home_swipes==before);  // one page
+  multiple_pages=true;
+  begin(300,240); device.point={250,248}; send(LV_EVENT_RELEASED);
+  assert(home_swipes==before+1 && last_swipe_dir==LV_DIR_LEFT);
+  begin(300,240); device.point={280,240}; send(LV_EVENT_RELEASED);
+  assert(home_swipes==before+1);  // too short: a tap
+  begin(300,240); gesture(250,240,LV_DIR_LEFT); device.point={200,240}; send(LV_EVENT_RELEASED);
+  assert(home_swipes==before+2);  // the gesture only
+  event.target=&slider; begin(240,240); event.target=nullptr; device.point={160,240}; send(LV_EVENT_RELEASED);
+  assert(home_swipes==before+2);  // a slider keeps the drag
+  locked=true; begin(300,240); device.point={200,240}; send(LV_EVENT_RELEASED); locked=false;
+  assert(home_swipes==before+2);
+  multiple_pages=false;
 }
 '''
 with tempfile.TemporaryDirectory() as tmp:
     source=Path(tmp)/'test.cpp'
     binary=Path(tmp)/'test'
-    source.write_text(stubs+press_state+handler+registration+label_handler+checks)
+    source.write_text(stubs+press_state+handler+registration+label_handler+release_swipe+checks)
     subprocess.run([sys.argv[1] if len(sys.argv)>1 else 'c++','-std=c++17','-Wall','-Wextra','-Werror',str(source),'-o',str(binary)],check=True)
     subprocess.run([str(binary)],check=True)
 print('Left-edge Back and gesture guards passed. Bottom-edge swipes do not navigate.')

@@ -1,4 +1,5 @@
-// Editor preview of the weather widget (fork add-on, phase P3, mock-up 02).
+// Editor preview of the weather widget (fork add-on, phase P3, mock-up 02;
+// phase N15: minimal by default).
 // It follows the firmware's drawing (components/espdesktop/widget_weather.cpp):
 // small card = icon, temperature, wording; wide card = icon, big temperature
 // with a small unit, "Sunny · 26° / 18°" and a "Tomorrow" column; 2 x 2 card =
@@ -29,14 +30,29 @@ function outer(background: string): string {
         ';container-type:size;overflow:hidden">';
 }
 
-export function weatherPreviewHtml(cols: number, rows: number, colours: WeatherPreviewColours): string {
-    const { h } = cardPixels(cols, rows);
+// Phase N15 (owner's note 16): the default card is minimal: today's
+// temperature big (Light 70 / 60 / 40, the biggest that fits, as
+// widget_weather.cpp layout_minimal) and one small line with a small icon and
+// the place. `details` ("Show details") gives the P3 look below.
+export function weatherPreviewHtml(cols: number, rows: number, colours: WeatherPreviewColours,
+                                   details = false): string {
+    const { w, h } = cardPixels(cols, rows);
     const u = (px: number) => (px * 100 / h).toFixed(2) + "cqh";
     const layout = weatherPreviewLayout(cols, rows);
     const secondary = "opacity:.68";
     const icon = (slug: string, px: number, colour: string) =>
         '<span class="mdi mdi-' + slug + '" style="font-size:' + u(px) + ';line-height:1;color:' + colour + '"></span>';
     const base = 'position:absolute;inset:0;box-sizing:border-box;line-height:1.15;color:' + colours.text + ';';
+
+    if (!details) {
+        // "-88°" is about 2.1 x the font size wide in Roboto Light.
+        const size = [70, 60, 40].find((px) => px * 2.1 <= w - 16 && px * 0.72 + 8 + 21 <= h - 16) ?? 40;
+        return outer(colours.background) + '<span style="' + base +
+            'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:' + u(4) + '">' +
+            '<span style="font-size:' + u(size) + ';font-weight:300;line-height:1">24°</span>' +
+            '<span style="display:flex;align-items:center;gap:' + u(6) + ';font-size:' + u(18) + ';' + secondary +
+            '">' + icon("weather-sunny", 24, SUN) + '<span style="opacity:1">London</span></span></span></span>';
+    }
 
     if (layout === "compact") {
         return outer(colours.background) + '<span style="' + base +

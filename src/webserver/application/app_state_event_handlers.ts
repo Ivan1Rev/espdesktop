@@ -165,6 +165,24 @@ export function createAppStateEventHandlersFeature(
                 state.clockBarTimeCenteredOn = d.value === true || val === "ON";
                 syncClockBarUi();
             },
+            // Phase P8: pull-down settings, warm light, following the computer.
+            "switch-screen__pull_down_settings": function (this: any, val?: any, d?: any) {
+                state.pullDownSettingsOn = d.value === true || val === "ON";
+                syncClockBarUi();
+            },
+            "number-screen__warm_light": function (this: any, val?: any, d?: any) {
+                const value = Number(d && d.value != null ? d.value : val);
+                if (isFinite(value)) state.displayWarmth = Math.max(0, Math.min(100, Math.round(value)));
+                syncClockBarUi();
+            },
+            "switch-screen__warm_light_follow": function (this: any, val?: any, d?: any) {
+                state.displayWarmthFollowOn = d.value === true || val === "ON";
+                syncClockBarUi();
+            },
+            "switch-screen__brightness_follow": function (this: any, val?: any, d?: any) {
+                state.displayBrightnessFollowOn = d.value === true || val === "ON";
+                syncClockBarUi();
+            },
             "switch-now_playing__auto_open": function (this: any, val?: any, d?: any) {
                 state.nowPlayingAutoOpenOn = d.value === true || val === "ON";
                 syncClockBarUi();

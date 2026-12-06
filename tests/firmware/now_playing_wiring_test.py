@@ -88,7 +88,7 @@ assert 'inline constexpr uint16_t ARTWORK_SIDE = 480;' in state_header, 'The adv
 icon = package['lvgl']['top_layer']['widgets'][0]['obj']
 assert icon['id'] == 'now_playing_status_icon' and icon['hidden'] is True and icon['clickable'] is False
 label = icon['widgets'][0]['label']
-assert label['text'] == '\U000F0387' and label['text_font'] == 'font_icon_sheet' and label['text_color'] == 0x1ED760
+assert label['text'] == '\U000F0387' and label['text_font'] == 'font_icon_sheet' and label['text_color'] == 0xFF6F86
 sheet_glyphs = load('common/device/sheets.yaml')['font'][0]['glyphs']
 for glyph in ('\U000F0387', '\U000F02D1', '\U000F02D5', '\U000F0411', '\U000F0CB8'):
     assert glyph in sheet_glyphs, 'The 24 px sheet font has every glyph the Spotify sheet and the bar draw'

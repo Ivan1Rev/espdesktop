@@ -7,6 +7,10 @@
 #include <cinttypes>
 #include <driver/gpio.h>
 #include <esp_lcd_panel_rgb.h>
+#ifdef ESPDESKTOP_DEBUG_REMOTE
+#include <algorithm>
+#include <esp_timer.h>
+#endif
 #include <span>
 
 namespace esphome::mipi_rgb {
@@ -213,6 +217,8 @@ void MipiRgb::common_setup_() {
       std::memset(back, 0, this->width_ * this->height_ * sizeof(uint16_t));
       this->frames_.reset(static_cast<uint16_t *>(front), static_cast<uint16_t *>(back),
                           this->width_, this->height_);
+      // Fork add-on: the warm-light filter works on this path only.
+      warm_filter().set_supported(true);
 #ifdef ESPDESKTOP_DEBUG_REMOTE
       this->presented_.store(this->frames_.front());
 #endif
@@ -269,8 +275,26 @@ void MipiRgb::end_frame() {
     this->mark_failed(LOG_STR("RGB frame completion timed out"));
     return;
   }
+#ifdef ESPDESKTOP_DEBUG_REMOTE
+  const size_t rects = this->frames_.rect_count();
+  const size_t union_px = this->frames_.union_area();
+  const int64_t copy_started = esp_timer_get_time();
+#endif
   this->frames_.complete();
 #ifdef ESPDESKTOP_DEBUG_REMOTE
+  {
+    PresentStats &s = this->present_stats_;
+    const uint32_t took = static_cast<uint32_t>(esp_timer_get_time() - copy_started);
+    const size_t copied = this->frames_.last_copied();
+    ++s.presented;
+    s.copied_px += copied;
+    s.union_px += union_px;
+    s.copy_us += took;
+    s.copy_max_us = std::max(s.copy_max_us, took);
+    s.copied_max_px = std::max<uint32_t>(s.copied_max_px, copied);
+    s.union_max_px = std::max<uint32_t>(s.union_max_px, union_px);
+    s.rects_max = std::max<uint32_t>(s.rects_max, rects);
+  }
   this->presented_.store(this->frames_.front());
   this->present_sequence_.fetch_add(1);
 #endif
@@ -389,6 +413,9 @@ void MipiRgb::write_to_display_(int x_start, int y_start, int w, int h, const ui
   if (this->double_buffered_) {
     const bool standalone = !this->frame_active_;
     if (standalone) this->begin_frame();
+#ifdef ESPDESKTOP_DEBUG_REMOTE
+    this->present_stats_.written_px += static_cast<uint64_t>(w) * static_cast<uint64_t>(h);
+#endif
     if (!this->frames_.write(x_start, y_start, w, h, ptr, x_offset, y_offset, x_pad)) {
       ESP_LOGW(TAG, "Invalid buffered RGB draw area");
     }

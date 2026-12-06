@@ -174,6 +174,15 @@ static void test_hostile_input() {
   CHECK(feed(replace(c, "\"today\":20261202", "\"today\":20261200"), store) == info::ParseResult::REJECTED);
   CHECK(feed(replace(c, "\"eventDays\":[2,", "\"eventDays\":[32,"), store) == info::ParseResult::REJECTED);
   CHECK(!store.calendar.have);
+  // Calendar: optional number of calendars (C2). Absent = -1, 0..8 kept.
+  CHECK(feed(c, store) == info::ParseResult::OK);
+  CHECK(store.calendar.data.calendars == -1);
+  CHECK(feed(replace(c, "\"month\":202612", "\"month\":202612,\"calendars\":0"), store) == info::ParseResult::OK);
+  CHECK(store.calendar.data.calendars == 0);
+  CHECK(feed(replace(c, "\"month\":202612", "\"month\":202612,\"calendars\":3"), store) == info::ParseResult::OK);
+  CHECK(store.calendar.data.calendars == 3);
+  CHECK(feed(replace(c, "\"month\":202612", "\"month\":202612,\"calendars\":9"), store) ==
+        info::ParseResult::REJECTED);
   // Trading: selected / timeframe out of the lists.
   const std::string t = TRADING_EXAMPLE;
   CHECK(feed(replace(t, "\"selected\":1", "\"selected\":2"), store) == info::ParseResult::REJECTED);

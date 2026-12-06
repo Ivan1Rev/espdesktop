@@ -233,6 +233,17 @@ export function createAppStatusPreviewFeature(runtime: UiRuntimeState, core: Cor
                 container.appendChild(weather);
                 rendered++;
             }
+            // Phase N15: the music note left of the Wi-Fi icon ("Show a music
+            // note while music plays"); on the panel it shows only while a
+            // song plays, so the preview shows a sample.
+            if (section === "right" && homeView && !!state.clockBarNowPlayingOn) {
+                var note: any = document.createElement("span");
+                note.className = "sp-clockbar-music mdi mdi-music-note";
+                note.title = "Sample: the panel shows this note while music plays on the computer";
+                note.setAttribute("style", "color:#ff6f86;margin-right:6px");
+                container.appendChild(note);
+                rendered++;
+            }
             layout[section].forEach(function (this: any, item?: any) {
                 var itemEl: any = createClockBarItemElement(item, section);
                 container.appendChild(itemEl);

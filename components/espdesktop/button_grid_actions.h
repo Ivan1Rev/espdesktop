@@ -14,7 +14,9 @@ inline bool send_slider_action(const std::string &entity_id, int value) {
   char request_id[24];
   snprintf(request_id, sizeof(request_id), "volume-%08lx",
            static_cast<unsigned long>(companion_next_request_number()));
-  return invoke_companion_value(entity_id, value, request_id);
+  const bool sent = invoke_companion_value(entity_id, value, request_id);
+  if (sent) companion_note_value_sent(entity_id);
+  return sent;
 }
 
 inline bool navigation_handle_button_press(const ParsedCfg &config, int slot_num,

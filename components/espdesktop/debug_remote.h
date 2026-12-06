@@ -65,7 +65,7 @@ void loop();
 void register_endpoints(esphome::web_server_idf::AsyncWebServer &server);
 
 // Adds "name": <value> under "ext" in GET /api/v1/debug/state. `name` must be
-// a string literal made of [a-z0-9_]. At most 8 sections; main loop only.
+// a string literal made of [a-z0-9_]. At most 12 sections; main loop only.
 void register_state_section(const char *name, StateSectionWriter writer);
 
 #else

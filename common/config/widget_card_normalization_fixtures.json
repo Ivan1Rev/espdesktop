@@ -148,5 +148,35 @@
       "precision": "",
       "options": "widget_kind=date,widget_am_pm"
     }
+  },
+  {
+    "name": "widget keeps the album cover flag of the music widget",
+    "input": "~,,Auto,Auto,,,widget,,widget_cover%2Cwidget_kind%3Dnow_playing%2Cbogus",
+    "expected": {
+      "entity": "",
+      "label": "",
+      "icon": "Auto",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "widget",
+      "precision": "",
+      "options": "widget_kind=now_playing,widget_cover"
+    }
+  },
+  {
+    "name": "widget keeps the details flag of the weather widget",
+    "input": "~,,Auto,Auto,,,widget,,widget_details%2Cwidget_kind%3Dweather",
+    "expected": {
+      "entity": "",
+      "label": "",
+      "icon": "Auto",
+      "icon_on": "Auto",
+      "sensor": "",
+      "unit": "",
+      "type": "widget",
+      "precision": "",
+      "options": "widget_kind=weather,widget_details"
+    }
   }
 ]

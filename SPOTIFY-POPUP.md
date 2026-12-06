@@ -247,15 +247,15 @@ the repository root, `<repo>` being its absolute path:
 
 ```sh
 cd builds && TZ=UTC esphome \
-  -s firmware_version v1.6.2-v2.2 \
+  -s firmware_version v1.6.2-v2.3 \
   -s espdesktop_component_url file://<repo> \
   -s mdi_font_file <repo>/common/assets/fonts/espdesktop-icons-1.ttf \
   compile guition-esp32-s3-4848s040.factory.yaml
 ```
 
 Output: `builds/.esphome/build/espdesktop-4848s040/build/firmware.ota.bin` and
-`firmware.factory.bin` (app slot 0x6f0000; the V2 image is about 5.1 MB, about
-2.1 MB of the slot stays free, CI needs 128 KiB). An incremental rebuild takes
+`firmware.factory.bin` (app slot 0x6f0000; the V2 image is about 5.3 MB, about
+2.0 MB of the slot stays free, CI needs 128 KiB). An incremental rebuild takes
 about a minute.
 
 The stock auto-updater looks for

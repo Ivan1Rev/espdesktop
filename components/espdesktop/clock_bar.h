@@ -507,6 +507,14 @@ inline void clock_bar_sync_companion_icon(bool visible) {
     lv_obj_move_foreground(widget);
   }
 }
+// Fork add-on: runs after the left title (a card's controls, the network
+// status page, an app page) appears or goes, so the clock-bar weather slot can
+// step aside / come back (bound in common/config/display.yaml).
+using ClockBarLeftTitleHook = void (*)();
+inline ClockBarLeftTitleHook &clock_bar_left_title_changed_hook() {
+  static ClockBarLeftTitleHook hook = nullptr;
+  return hook;
+}
 inline void clock_bar_refresh_left_title() {
   const auto context = clock_bar_refresh_context();
   auto &labels = clock_bar_left_labels();
@@ -529,6 +537,14 @@ inline void clock_bar_refresh_left_title() {
       clock_bar_active_on_button_grid_page(context.page));
   if (context.initialized) {
     refresh_clock_bar_left_label(context.page, context.visible);
+  }
+  // Only when the title really changed: this function runs twice a second
+  // from the subpage refresh interval, and re-laying out the whole bar each
+  // time redrew the home page continuously (N15 fix).
+  static std::string last_notified_title;
+  if (clock_bar_left_title_changed_hook() && clock_bar_left_title() != last_notified_title) {
+    last_notified_title = clock_bar_left_title();
+    clock_bar_left_title_changed_hook()();
   }
 }
 inline void set_clock_bar_companion_subpage_label(const std::string &label) {

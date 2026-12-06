@@ -1,6 +1,7 @@
 #pragma once
 
 #include "sheets_api.h"
+#include "app_sheet_cards.h"
 #include "now_playing_state.h"
 #include "widget_card.h"
 
@@ -50,11 +51,25 @@ inline void widget_card_setup_visual(BtnSlot &slot, const ParsedCfg &config) {
     // it shows the weather and takes no taps.
     if (widgets::opens_weather(info.kind) && !espdesktop::sheets::is_registered("weather"))
       lv_obj_clear_flag(slot.btn, LV_OBJ_FLAG_CLICKABLE);
+    // The performance widget opens the "This PC" sheet (phase P7).
+    if (widgets::opens_performance(info.kind) && !espdesktop::sheets::is_registered("performance"))
+      lv_obj_clear_flag(slot.btn, LV_OBJ_FLAG_CLICKABLE);
     return;
   }
   if (slot.icon_lbl) lv_label_set_display_text(slot.icon_lbl, find_icon(info.icon_name));
   if (slot.text_lbl) lv_label_set_display_text(slot.text_lbl, config.label.empty() ? info.label : config.label.c_str());
   if (!info.built) {
+    lv_obj_clear_flag(slot.btn, LV_OBJ_FLAG_CLICKABLE);
+    return;
+  }
+  // The settings widget (phase P8) opens the settings sheet; a build without
+  // it shows the gear and takes no taps.
+  if (info.kind == widgets::Kind::SETTINGS && !espdesktop::sheets::is_registered("settings")) {
+    lv_obj_clear_flag(slot.btn, LV_OBJ_FLAG_CLICKABLE);
+    return;
+  }
+  // The layouts widget (phase P9) the same with the layouts sheet.
+  if (info.kind == widgets::Kind::LAYOUTS && !espdesktop::sheets::is_registered("layouts")) {
     lv_obj_clear_flag(slot.btn, LV_OBJ_FLAG_CLICKABLE);
     return;
   }
@@ -374,12 +389,13 @@ inline bool invoke_confirmable_obs_action(const ParsedCfg &card, lv_obj_t *butto
 // Add-on (app pop-ups, option app_sheet): the sheet a tap on this app card
 // opens on the panel besides sending the app's action to the computer. Empty
 // for the stock behaviour: the option is off, or this firmware has no sheet
-// for its value yet. The sheets are registered under the option's own values
-// ("now_playing" now; "claude_usage" and "trading" with their phase; the
-// default app sheet, value "default", is wired where it is built).
+// for its value. The sheets are registered under the option's own values
+// ("now_playing", "claude_usage", "trading"); "default" is the default app
+// sheet ("app"), which open_card_tap_sheet() fills from the card.
 inline std::string companion_card_tap_sheet(const ParsedCfg &card) {
   const std::string sheet = companion_app_sheet(card);
-  if (sheet.empty() || sheet == "default") return {};
+  if (sheet.empty()) return {};
+  if (sheet == "default") return espdesktop::sheets::app_sheet_available() ? sheet : std::string{};
   return espdesktop::sheets::is_registered(sheet.c_str()) ? sheet : std::string{};
 }
 
@@ -398,7 +414,10 @@ inline bool companion_card_tap_only_opens_sheet(const std::string &tap_sheet) {
 // widget_app on the computer with the Spotify card's rule (owner's note 10):
 // only when Spotify is not running already. tools: the tools sheet. timer:
 // the timer sheet. clock, clock_analog, date: the calendar sheet if there is
-// one. weather: the weather sheet. A kind that is not built does nothing. Returns false when the tap did nothing.
+// one. weather: the weather sheet. settings: the settings sheet (phase P8).
+// layouts: the saved layouts sheet (phase P9).
+// performance: the "This PC" sheet (phase P7).
+// A kind that is not built does nothing. Returns false when the tap did nothing.
 inline bool widget_card_tap(const ParsedCfg &config, const std::string &request_id) {
   const widgets::KindInfo &info = widget_card_kind(config);
   switch (info.kind) {
@@ -417,6 +436,12 @@ inline bool widget_card_tap(const ParsedCfg &config, const std::string &request_
       return espdesktop::sheets::open_by_name("timer");
     case widgets::Kind::WEATHER:
       return espdesktop::sheets::open_by_name("weather");
+    case widgets::Kind::SETTINGS:
+      return espdesktop::sheets::open_by_name("settings");
+    case widgets::Kind::LAYOUTS:
+      return espdesktop::sheets::open_by_name("layouts");
+    case widgets::Kind::PERFORMANCE:
+      return espdesktop::sheets::open_by_name("performance");
     case widgets::Kind::CLOCK:
     case widgets::Kind::CLOCK_ANALOG:
     case widgets::Kind::DATE:
@@ -441,6 +466,125 @@ inline bool invoke_saved_companion_card(const ParsedCfg &card, const std::string
                                      cfg_option_value(card.options, "app_shortcut_preset"),
                                      esphome::millis())
     : invoke_companion_url(card.sensor, request_id, companion_url_opens_new_window(card));
+}
+
+// The page key of the shortcut page this card owns (its folder page), 0 when
+// it has none. Home-page cards own the page keyed by their slot; cards on
+// folder pages and extra home pages are found through the navigation table.
+inline int companion_app_shortcut_page_key(const ParsedCfg &card, lv_obj_t *button, int root_slot) {
+  if (!companion_app_shortcuts_enabled(card)) return 0;
+  if (button)
+    for (const auto &entry : navigation_subpages())
+      if (entry.owner_button == button) return entry.slot;
+  if (root_slot > 0 && espdesktop::grid_native_page(root_slot)) return root_slot;
+  return 0;
+}
+
+inline std::string companion_card_glyph(const std::string &icon, const char *fallback_name) {
+  if (icon.empty() || icon == "Auto") return find_icon(fallback_name);
+  return find_icon(icon.c_str());
+}
+
+// The default app sheet (phase P6, mock-up 16) for this app card: its
+// picture (when the card shows the app's own icon), name, the first four
+// cards of its shortcut page, and how to send their actions. action_sent:
+// this tap sent the app's action (the sheet says "Opened on your computer").
+inline bool open_default_app_sheet(const ParsedCfg &card, int shortcut_page_key, bool action_sent) {
+  using espdesktop::sheets::APP_TILE_CLOSE;
+  using espdesktop::sheets::APP_TILE_FRONT;
+  espdesktop::sheets::AppSheetRequest request;
+  request.app_id = card.entity;
+  request.name = !card.label.empty() ? card.label : companion_default_action_label(card.entity);
+  request.glyph = companion_card_glyph(card.icon, "Application");
+  request.action_sent = action_sent;
+#ifdef ESP_PLATFORM
+  // The picture: the app's own icon, as the card shows it, scaled to 92 px
+  // once (the 240 px copy is only borrowed for that). Without one, the
+  // card's icon glyph.
+  constexpr int SIDE = 92;
+  std::array<uint8_t, 32> icon_hash{};
+  if (esphome::companion::app_icon_store().hash_for(card.entity, &icon_hash)) {
+    auto *full = static_cast<uint8_t *>(
+        heap_caps_malloc(esphome::companion::APP_ICON_PIXEL_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+    if (full && esphome::companion::app_icon_store().copy_pixels(card.entity, full,
+                                                                 esphome::companion::APP_ICON_PIXEL_BYTES)) {
+      auto *small = static_cast<uint8_t *>(heap_caps_malloc(SIDE * SIDE * 3, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+      if (small) {
+        espdesktop::app_icon::resize_pixels(full, esphome::companion::APP_ICON_SIDE, small, SIDE);
+        request.icon = small;
+        request.icon_side = SIDE;
+        request.have_average = espdesktop::app_sheet::average_colour(small, SIDE, request.average_rgb);
+      }
+    }
+    heap_caps_free(full);
+  }
+#endif
+  // The owner's shortcuts for this app: the first four action cards of its
+  // shortcut page, in the order they show there.
+  std::vector<ParsedCfg> shortcuts;
+  std::string order;
+  std::vector<SubpageBtn> buttons;
+  if (shortcut_page_key > 0 && grid_read_native_subpage(shortcut_page_key, order, buttons)) {
+    for (size_t index : espdesktop::app_sheet::ordered_cards(order, buttons.size())) {
+      if (shortcuts.size() == 4) break;
+      ParsedCfg shortcut = parsed_cfg_from_subpage_btn(buttons[index]);
+      if (shortcut.type != "companion" || shortcut.entity.empty() || companion_metric_key_valid(shortcut.entity) ||
+          companion_obs_status_card(shortcut.entity) || companion_apple_shortcut_action(shortcut.entity))
+        continue;
+      request.shortcuts.push_back({!shortcut.label.empty() ? shortcut.label
+                                                            : companion_default_action_label(shortcut.entity),
+                                   companion_card_glyph(shortcut.icon, "Shortcut Command")});
+      shortcuts.push_back(std::move(shortcut));
+    }
+  }
+  request.invoke = [app = card, shortcuts = std::move(shortcuts)](int tile) -> bool {
+    char request_id[24];
+    snprintf(request_id, sizeof(request_id), "as-%08lx", static_cast<unsigned long>(companion_next_request_number()));
+    if (tile == APP_TILE_CLOSE) {
+      auto &runtime = companion_runtime_service();
+      if (!runtime.window_close_supported() || !runtime.action_sender || !companion_action_available(app.entity))
+        return false;
+      return runtime.action_sender(std::string(COMPANION_WINDOW_CLOSE_ACTION_PREFIX) + app.entity, request_id,
+                                   "new_window", "");
+    }
+    const ParsedCfg *target = nullptr;
+    std::string subpage_application;
+    if (tile == APP_TILE_FRONT) {
+      target = &app;
+    } else if (tile >= 0 && static_cast<size_t>(tile) < shortcuts.size()) {
+      target = &shortcuts[tile];
+      // Exactly as on the shortcut page: app-scoped keys go to this app.
+      if (target->entity.rfind("shortcut.", 0) == 0) subpage_application = app.entity;
+    }
+    if (!target) return false;
+    const bool sent = invoke_saved_companion_card(*target, request_id, subpage_application);
+    if (!sent) {
+      companion_cancel_action_result(request_id);
+      ESP_LOGW("companion", "Action unavailable: %s", target->entity.c_str());
+    }
+    return sent;
+  };
+  request.focused = [id = card.entity]() { return companion_application_focused(id); };
+  request.can_close = [id = card.entity]() {
+    return companion_runtime_service().window_close_supported() && companion_action_available(id);
+  };
+  return espdesktop::sheets::open_app_sheet(std::move(request));
+}
+
+// Opens what companion_card_tap_sheet() chose for a tap on `card`.
+inline bool open_card_tap_sheet(const std::string &tap_sheet, const ParsedCfg &card, lv_obj_t *button,
+                                int root_slot, bool action_sent) {
+  if (tap_sheet == "default")
+    return open_default_app_sheet(card, companion_app_shortcut_page_key(card, button, root_slot), action_sent);
+  return espdesktop::sheets::open_by_name(tap_sheet.c_str());
+}
+
+// Debug / tests ("app_<slot>" in POST /api/v1/debug/sheet): the default app
+// sheet of home slot <slot>, sending nothing.
+inline bool open_default_app_sheet_for_slot(int slot) {
+  const ParsedCfg card = grid_layout_card_config(slot, {});
+  if (!companion_app_launch_card(card)) return false;
+  return open_default_app_sheet(card, companion_app_shortcut_page_key(card, nullptr, slot), false);
 }
 
 inline bool basic_action_driver_bind_subpage(
@@ -507,7 +651,7 @@ inline bool basic_action_driver_bind_subpage(
         } else if (!tap_sheet.empty()) {
           // Only for an action that was really sent (not while the computer
           // is locked or away).
-          espdesktop::sheets::open_by_name(tap_sheet.c_str());
+          open_card_tap_sheet(tap_sheet, *card, static_cast<lv_obj_t *>(lv_event_get_target(event)), 0, true);
         }
       };
       if (companion_obs_momentary_action(config.entity))
@@ -568,7 +712,7 @@ inline bool basic_action_driver_handle_main_click(
       } else if (!tap_sheet.empty()) {
         // Only for an action that was really sent (not while the computer is
         // locked or away).
-        espdesktop::sheets::open_by_name(tap_sheet.c_str());
+        open_card_tap_sheet(tap_sheet, config, button, slot_number, true);
       }
       break;
     }

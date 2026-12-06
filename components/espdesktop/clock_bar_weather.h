@@ -33,6 +33,14 @@ struct Slot {
   uint32_t revision{0};
   bool stale{false};
   int32_t width{0};
+  // The widths write() gave the labels: LVGL applies a new width only at its
+  // next layout pass, so the positions are computed from these (N15 fix: the
+  // labels overlapped once clock_bar_apply stopped running twice a second).
+  int32_t icon_w{0};
+  int32_t temp_w{0};
+  int32_t temp_x{0};
+  int32_t label_y{0};
+  lv_color_t bar_colour{};
   void (*relayout)(){nullptr};
   bool (*enabled)(){nullptr};
 };
@@ -72,6 +80,20 @@ inline void set_hidden(lv_obj_t *obj, bool hidden) {
   }
 }
 
+inline void set_font(lv_obj_t *obj, const lv_font_t *font) {
+  if (obj && lv_obj_get_style_text_font(obj, LV_PART_MAIN) != font)
+    lv_obj_set_style_text_font(obj, font, LV_PART_MAIN);
+}
+
+inline void set_colour(lv_obj_t *obj, lv_color_t colour) {
+  if (obj && !lv_color_eq(lv_obj_get_style_text_color(obj, LV_PART_MAIN), colour))
+    lv_obj_set_style_text_color(obj, colour, LV_PART_MAIN);
+}
+
+inline void set_opa(lv_obj_t *obj, lv_opa_t opa) {
+  if (obj && lv_obj_get_style_text_opa(obj, LV_PART_MAIN) != opa) lv_obj_set_style_text_opa(obj, opa, LV_PART_MAIN);
+}
+
 inline int32_t text_width(const lv_font_t *font, const char *text) {
   if (!font || !text || !*text) return 0;
   lv_point_t size{};
@@ -93,11 +115,11 @@ inline int32_t write(Slot &s) {
   s.revision = store.revision;
   const lv_opa_t opa = s.stale ? STALE_OPA : static_cast<lv_opa_t>(LV_OPA_COVER);
   // The sun is yellow; everything else keeps the bar's text colour.
-  if (look.sun) lv_obj_set_style_text_color(s.icon, lv_color_hex(weather::SUN_YELLOW), LV_PART_MAIN);
-  else lv_obj_remove_local_style_prop(s.icon, LV_STYLE_TEXT_COLOR, LV_PART_MAIN);
-  lv_obj_set_style_text_opa(s.icon, opa, LV_PART_MAIN);
-  lv_obj_set_style_text_opa(s.temp, opa, LV_PART_MAIN);
-  lv_obj_set_style_text_opa(s.place, s.stale ? STALE_OPA * PLACE_OPA / 255 : PLACE_OPA, LV_PART_MAIN);
+  // The icon keeps the bar's text colour (`bar_colour`), or yellow for the sun.
+  set_colour(s.icon, look.sun ? lv_color_hex(weather::SUN_YELLOW) : s.bar_colour);
+  set_opa(s.icon, opa);
+  set_opa(s.temp, opa);
+  set_opa(s.place, s.stale ? STALE_OPA * PLACE_OPA / 255 : PLACE_OPA);
   write_text(s.icon, look.icon);
   const std::string temp = weather::degrees(w.temp);
   write_text(s.temp, temp.c_str());
@@ -109,6 +131,8 @@ inline int32_t write(Slot &s) {
   lv_obj_set_width(s.icon, icon_w);
   lv_obj_set_width(s.temp, temp_w);
   lv_obj_set_width(s.place, place_w);
+  s.icon_w = icon_w;
+  s.temp_w = temp_w;
   set_hidden(s.place, place_w == 0);
   return icon_w + ICON_TEXT_GAP + temp_w + (place_w ? PLACE_GAP + place_w : 0);
 }
@@ -117,9 +141,11 @@ inline void place_labels(Slot &s, int32_t left_x, int32_t label_y, int32_t bar_h
   const int32_t icon_h = lv_font_get_line_height(lv_obj_get_style_text_font(s.icon, LV_PART_MAIN));
   lv_obj_set_height(s.icon, icon_h);
   lv_obj_align(s.icon, LV_ALIGN_TOP_LEFT, left_x, std::max<int32_t>(0, (bar_height - icon_h) / 2));
-  const int32_t temp_x = left_x + lv_obj_get_width(s.icon) + ICON_TEXT_GAP;
+  const int32_t temp_x = left_x + s.icon_w + ICON_TEXT_GAP;
+  s.temp_x = temp_x;
+  s.label_y = label_y;
   lv_obj_align(s.temp, LV_ALIGN_TOP_LEFT, temp_x, label_y);
-  lv_obj_align(s.place, LV_ALIGN_TOP_LEFT, temp_x + lv_obj_get_width(s.temp) + PLACE_GAP, label_y);
+  lv_obj_align(s.place, LV_ALIGN_TOP_LEFT, temp_x + s.temp_w + PLACE_GAP, label_y);
 }
 
 // Called by clock_bar_apply. `show`: the bar is visible, the setting is on,
@@ -142,12 +168,14 @@ inline int32_t apply(bool show, int32_t left_x, int32_t label_y, int32_t bar_hei
   if (!s.icon || !s.temp || !s.place) return 0;
   const lv_font_t *text_font = lv_obj_get_style_text_font(time_label, LV_PART_MAIN);
   const lv_color_t colour = lv_obj_get_style_text_color(time_label, LV_PART_MAIN);
-  lv_obj_set_style_text_font(s.icon, icon_font, LV_PART_MAIN);
-  lv_obj_set_style_text_color(s.icon, colour, LV_PART_MAIN);
+  // Styles are written only when they differ: a style write invalidates the
+  // label even when the value is the same.
+  set_font(s.icon, icon_font);
   for (lv_obj_t *obj : {s.temp, s.place}) {
-    lv_obj_set_style_text_font(obj, text_font, LV_PART_MAIN);
-    lv_obj_set_style_text_color(obj, colour, LV_PART_MAIN);
+    set_font(obj, text_font);
+    set_colour(obj, colour);
   }
+  s.bar_colour = colour;
   s.width = write(s);
   place_labels(s, left_x, label_y, bar_height);
   set_hidden(s.icon, false);
@@ -193,8 +221,7 @@ inline void poll() {
   else {
     // Same width: only the texts changed; keep the positions but follow
     // the temperature's width inside the slot.
-    lv_obj_align(s.place, LV_ALIGN_TOP_LEFT, lv_obj_get_x(s.temp) + lv_obj_get_width(s.temp) + PLACE_GAP,
-                 lv_obj_get_y(s.temp));
+    lv_obj_align(s.place, LV_ALIGN_TOP_LEFT, s.temp_x + s.temp_w + PLACE_GAP, s.label_y);
   }
 }
 

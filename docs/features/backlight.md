@@ -30,6 +30,26 @@ Configured in **Screen > Display > Backlight** in [Screen settings](/settings/sc
 
 In Automatic mode, read-only sunrise and sunset times appear below the brightness sliders. They are derived from the timezone set in [Time Settings](/features/clock).
 
+## Follow the computer
+
+These add-on settings are in the same **Backlight** card, and in the panel's settings pop-up (the
+[Settings widget](/card-types/widgets#settings-widget)). All are off by default.
+
+- **Match my computer screen**: the panel uses the brightness of the computer's screen as its normal brightness
+  (at least 10%), changing smoothly when the computer's changes. It replaces the Manual, Automatic or Timed level
+  only: the screensaver dimming, the night schedule and display off still work as before. The brightness comes
+  from the desktop companion on Linux (a laptop panel, or a monitor that answers DDC/CI through `ddcutil`). If the
+  companion stops reporting it, the panel goes back to its own level after 30 seconds.
+- **Warm light**: a slider from 0 (off) to 100 that makes the whole screen warmer, like a night light: green and
+  blue are turned down, red stays. 40 is a mild evening tint, 100 looks like a warm lamp. Pictures, album covers and
+  the screensaver clock are tinted too. The Guition 4848S040 only; other screens keep the setting but cannot tint.
+- **Follow computer night light**: the warm light follows the computer's night light (Linux: `hyprsunset`): as warm
+  as the computer's screen while its night light is on, no tint while it is off. Changes move slowly (about 5 points
+  a second). The manual warm light value is not used while this is on.
+
+The companion sends this only to panels that ask for it; nothing has to be set up on the computer beyond running the
+companion.
+
 ## On-device brightness card
 
 Open Settings on the display and slide up or down on the 1×1 **Backlight** card, just like a light brightness card. The coloured fill shows the selected level without a percentage label; release to save it. The minimum is 10%, so this control cannot turn off the backlight.

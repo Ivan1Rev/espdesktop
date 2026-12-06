@@ -187,6 +187,8 @@ export function createHomePagesFeature(options: {
       screen.appendChild(dots);
     }
     dots.innerHTML = "";
+    dots.style.setProperty("--sp-home-dot-count", String(count()));
+    dots.title = "Page dots: on the panel a tap on a dot shows that page";
     const current = currentIndex();
     for (let index = 0; index < count(); ++index) {
       const dot = document.createElement("span");

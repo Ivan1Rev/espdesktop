@@ -107,13 +107,13 @@ export const COMPANION_APP_SHEET_OPTION = "app_sheet";
 export const COMPANION_APP_SHEET_CHOICES = [
     ["off", "Off (only open the app)"],
     ["default", "App pop-up"],
-    ["now_playing", "Spotify player"],
+    ["now_playing", "Music player"],
     ["claude_usage", "Claude usage"],
     ["trading", "TradingView chart"],
 ] as const;
-// The sheets this firmware already has; the other choices are stored and act
-// from the phase that builds them.
-export const COMPANION_APP_SHEETS_BUILT: readonly string[] = ["now_playing"];
+// The sheets this firmware has (all of them since phase P6); a choice missing
+// here is stored and acts from the firmware that builds it.
+export const COMPANION_APP_SHEETS_BUILT: readonly string[] = ["default", "now_playing", "claude_usage", "trading"];
 export const FINDER_OPEN_BEHAVIOR_OPTION = "finder_open_behavior";
 export const FINDER_OPEN_OVERRIDE_OPTION = "finder_open_override";
 export const COMPANION_SHORTCUT_PRESET_OPTION = "app_shortcut_preset";

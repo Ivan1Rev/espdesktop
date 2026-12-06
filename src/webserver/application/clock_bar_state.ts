@@ -118,6 +118,19 @@ export function createClockBarFeature(
             els.setClockBarTimeCenteredToggle.checked = !!state.clockBarTimeCenteredOn;
         if (els.setNowPlayingAutoOpenToggle)
             els.setNowPlayingAutoOpenToggle.checked = !!state.nowPlayingAutoOpenOn;
+        // Phase P8: pull-down settings, warm light, following the computer.
+        if (els.setPullDownSettingsToggle)
+            els.setPullDownSettingsToggle.checked = !!state.pullDownSettingsOn;
+        if (els.setBrightnessFollowToggle)
+            els.setBrightnessFollowToggle.checked = !!state.displayBrightnessFollowOn;
+        if (els.setWarmthFollowToggle)
+            els.setWarmthFollowToggle.checked = !!state.displayWarmthFollowOn;
+        if (els.setWarmthRange && els.setWarmthRange.ownerDocument.activeElement !== els.setWarmthRange) {
+            els.setWarmthRange.value = String(state.displayWarmth || 0);
+            if (els.setWarmthVal) els.setWarmthVal.textContent = (state.displayWarmth || 0) + "%";
+        }
+        if (els.setWarmthRange)
+            els.setWarmthRange.disabled = !!state.displayWarmthFollowOn;
         if (els.setNetworkStatusToggle) {
             els.setNetworkStatusToggle.checked = !!state.networkStatusOn;
         }

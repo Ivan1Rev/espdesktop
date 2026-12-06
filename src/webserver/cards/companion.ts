@@ -1818,17 +1818,28 @@ export function registerCompanionCardTypes(
             appSheetField.appendChild(appSheetNote);
             function syncAppSheetNote(): void {
                 const sheet = appSheetSelect.value;
+                const ownsPage = !!appShortcutPageOwner(card);
+                const pageNote = ownsPage ? " A tap no longer opens the shortcut page: select the card and use " +
+                    "“Edit the shortcut page” in the preview to change it." : "";
                 appSheetNote.textContent = sheet === "off"
-                    ? "A tap on the panel opens the app on the computer" +
-                        (appShortcutPageOwner(card) ? " and the app's shortcut page." : ".")
+                    ? "A tap on the panel opens the app on the computer" + (ownsPage ? " and the app's shortcut page." : ".")
+                    : !COMPANION_APP_SHEETS_BUILT.includes(sheet)
+                        ? "This pop-up is not in this firmware yet. Until it is, a tap only opens the app."
                     : sheet === "now_playing"
-                        ? "A tap on the panel opens the Spotify player there (and opens Spotify on the computer when " +
-                            "it is not running yet)." + (appShortcutPageOwner(card)
-                            ? " The shortcut page is no longer opened by a tap: select the card and use “Edit the " +
-                                "shortcut page” in the preview to change it." : "")
-                        : COMPANION_APP_SHEETS_BUILT.includes(sheet)
-                            ? "The app opens on the computer and this pop-up opens on the display."
-                            : "This pop-up is not in this firmware yet. Until it is, a tap only opens the app.";
+                        ? "A tap on the panel opens the music player there (and opens Spotify on the computer when " +
+                            "it is not running yet)." + pageNote
+                    : sheet === "default"
+                        ? "A tap opens the app on the computer and a pop-up on the panel with the app's icon, " +
+                            "“Bring to front”, “Close window” (Linux on Hyprland only) and " +
+                            (ownsPage ? "the first four cards of its shortcut page." : "no shortcuts (turn on the " +
+                                "app's shortcut page to add up to four).") + (ownsPage ? " The shortcut page itself " +
+                                "is no longer opened by a tap." : "")
+                    : sheet === "claude_usage"
+                        ? "A tap opens the app on the computer and Claude's usage on the panel: the 5-hour session, " +
+                            "this week and one model's week. The numbers come from the desktop companion (Linux, " +
+                            "through Claude Code's status line)." + pageNote
+                        : "A tap opens the app on the computer and a candle chart on the panel, with the symbols " +
+                            "and timeframe set in the desktop companion (Linux)." + pageNote;
                 appSheetNote.style.display = "";
             }
             syncAppSheetNote();

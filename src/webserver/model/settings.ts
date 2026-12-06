@@ -343,6 +343,10 @@ export interface BackupPanelSettingsState {
   clockBarNowPlaying: boolean;
   clockBarWeather: boolean;
   clockBarTimeCentered: boolean;
+  pullDownSettings: boolean;
+  displayWarmth: number;
+  displayWarmthFollow: boolean;
+  displayBrightnessFollow: boolean;
   nowPlayingAutoOpen: boolean;
   networkStatusIcon: boolean;
 
@@ -446,6 +450,10 @@ export function normalizeBackupPanelSettings(
     clockBarNowPlaying: objectValue(settings, "clock_bar_now_playing") != null ? !!settings.clock_bar_now_playing : false,
     clockBarWeather: objectValue(settings, "clock_bar_weather") != null ? !!settings.clock_bar_weather : false,
     clockBarTimeCentered: objectValue(settings, "clock_bar_time_centered") != null ? !!settings.clock_bar_time_centered : false,
+    pullDownSettings: objectValue(settings, "pull_down_settings") != null ? !!settings.pull_down_settings : false,
+    displayWarmth: Math.max(0, Math.min(100, Math.round(Number(objectValue(settings, "display_warmth")) || 0))),
+    displayWarmthFollow: objectValue(settings, "display_warmth_follow") != null ? !!settings.display_warmth_follow : false,
+    displayBrightnessFollow: objectValue(settings, "display_brightness_follow") != null ? !!settings.display_brightness_follow : false,
     nowPlayingAutoOpen: objectValue(settings, "now_playing_auto_open") != null ? !!settings.now_playing_auto_open : false,
     networkStatusIcon: objectValue(settings, "network_status_icon") != null ? !!settings.network_status_icon : true,
 

@@ -166,6 +166,15 @@ target_compile_options(now_playing_lyrics_test PRIVATE -Wall -Wextra -Werror)
 target_include_directories(now_playing_lyrics_test PRIVATE ../../components/espdesktop)
 add_test(NAME now_playing_lyrics_test COMMAND now_playing_lyrics_test)
 
+# Phase P7: performance history and calendar maths.
+foreach(p7_test perf_history_test calendar_logic_test)
+  add_executable(${p7_test} ${p7_test}.cpp)
+  target_compile_features(${p7_test} PRIVATE cxx_std_17)
+  target_compile_options(${p7_test} PRIVATE -Wall -Wextra -Werror)
+  target_include_directories(${p7_test} PRIVATE ../../components/espdesktop)
+  add_test(NAME ${p7_test} COMMAND ${p7_test})
+endforeach()
+
 add_executable(widget_card_logic_test widget_card_logic_test.cpp)
 target_compile_features(widget_card_logic_test PRIVATE cxx_std_17)
 target_compile_options(widget_card_logic_test PRIVATE -Wall -Wextra -Werror)
@@ -179,13 +188,15 @@ target_include_directories(debug_remote_test PRIVATE ../../components/espdesktop
 add_test(NAME debug_remote_test COMMAND debug_remote_test)
 
 # Full-screen sheets add-on (components/espdesktop/sheets): pure logic only.
-foreach(sheet_test calculator_logic_test timer_logic_test sheet_logic_test now_playing_art_test)
+foreach(sheet_test calculator_logic_test timer_logic_test sheet_logic_test now_playing_art_test games_logic_test
+        app_popup_logic_test)
   add_executable(${sheet_test} ${sheet_test}.cpp)
   target_compile_features(${sheet_test} PRIVATE cxx_std_17)
   target_compile_options(${sheet_test} PRIVATE -Wall -Wextra -Werror)
   target_include_directories(${sheet_test} PRIVATE ../../components/espdesktop/sheets)
   add_test(NAME ${sheet_test} COMMAND ${sheet_test})
 endforeach()
+target_include_directories(app_popup_logic_test PRIVATE ../../components/espdesktop)
 
 add_executable(companion_pairing_policy_test companion_pairing_policy_test.cpp)
 target_compile_features(companion_pairing_policy_test PRIVATE cxx_std_17)
@@ -776,3 +787,27 @@ add_test(NAME application_shutdown_test COMMAND ${Python3_EXECUTABLE}
 
 add_test(NAME companion_mute_cleanup_test COMMAND ${Python3_EXECUTABLE}
   ${CMAKE_CURRENT_SOURCE_DIR}/companion_mute_cleanup_test.py ${CMAKE_CXX_COMPILER})
+
+add_executable(warm_filter_test warm_filter_test.cpp)
+target_compile_features(warm_filter_test PRIVATE cxx_std_17)
+target_compile_options(warm_filter_test PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME warm_filter_test COMMAND warm_filter_test)
+
+add_executable(display_follow_test display_follow_test.cpp)
+target_compile_features(display_follow_test PRIVATE cxx_std_17)
+target_compile_options(display_follow_test PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+target_include_directories(display_follow_test PRIVATE ../../components/espdesktop)
+add_test(NAME display_follow_test COMMAND display_follow_test)
+
+# Saved layouts (fork add-on, phase P9).
+add_executable(layout_store_test layout_store_test.cpp)
+target_compile_features(layout_store_test PRIVATE cxx_std_17)
+target_compile_options(layout_store_test PRIVATE -Wall -Wextra -Werror)
+target_include_directories(layout_store_test PRIVATE ../../components/espdesktop)
+add_test(NAME layout_store_test COMMAND layout_store_test)
+
+add_executable(layout_document_test layout_document_test.cpp)
+target_compile_features(layout_document_test PRIVATE cxx_std_17)
+target_compile_options(layout_document_test PRIVATE -Wall -Wextra -Werror)
+target_include_directories(layout_document_test PRIVATE ../../components/espdesktop)
+add_test(NAME layout_document_test COMMAND layout_document_test)

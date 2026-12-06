@@ -34,6 +34,7 @@ export function createInitialState(deviceConfig: DeviceConfig): AppState {
     clockBarNightModeOn: false,
     clockBarSecondsOn: false, clockBarAmPmOn: false,
     clockBarNowPlayingOn: false, clockBarWeatherOn: false, clockBarTimeCenteredOn: false, nowPlayingAutoOpenOn: false,
+    pullDownSettingsOn: false, displayWarmth: 0, displayWarmthFollowOn: false, displayBrightnessFollowOn: false,
     networkStatusOn: true, batteryStatusOn: false,
 
     networkTransport: "wifi", wifiStrengthPercent: 100,

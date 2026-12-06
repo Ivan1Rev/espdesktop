@@ -10,17 +10,30 @@
 #include <cstring>
 #include <string>
 
+#include "app_sheet.h"
 #include "calculator_sheet.h"
+#include "calendar_sheet.h"
+#include "game_scores_sheet.h"
+#include "layouts_sheet.h"
+#include "merge_sheet.h"
+#include "pairs_sheet.h"
+#include "snake_sheet.h"
+#include "tictactoe_sheet.h"
+#include "claude_usage_sheet.h"
 #include "now_playing_sheet.h"
+#include "performance_sheet.h"
 #include "sheet_internal.h"
 #include "sheet_ui.h"
 #include "timer_sheet.h"
 #include "tools_sheet.h"
+#include "trading_sheet.h"
 #include "weather_sheet.h"
+#include "settings_sheet.h"
 
 #include "esphome/components/espdesktop/button_grid.h"
 #include "esphome/components/espdesktop/debug_remote.h"
 #include "esphome/components/espdesktop/now_playing_policy.h"
+#include "esphome/components/espdesktop/redraw_stats.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 
@@ -49,6 +62,9 @@ struct Host {
   size_t count{0};
   Navigator nav{};
   lv_obj_t *root{nullptr};  // the shown sheet's widgets; nullptr when none
+  // A game board under `root` that takes swipes (claim_swipes()); a swipe
+  // that starts on it is never "back". Forgotten with the root.
+  lv_obj_t *swipe_surface{nullptr};
   bool press_armed{false};
   bool tick_soon{false};
   uint32_t next_tick_ms{0};
@@ -64,6 +80,10 @@ struct Host {
   uint32_t build_ms{0};
   uint32_t open_frame_ms{0};
   std::array<PointerPress, MAX_POINTERS> pointers{};
+  // P11: the screen (and the top layer) hidden while a sheet covers them, so
+  // LVGL does not draw the home page under every sheet update.
+  lv_obj_t *covered_screen{nullptr};
+  bool covered_top{false};
 };
 
 Host &host() {
@@ -224,6 +244,17 @@ void on_pointer_event(lv_event_t *event) {
       // Dragging a slider to the right is not "back", wherever it starts.
       if (lv_obj_t *pressed = lv_indev_get_active_obj(); pressed && lv_obj_check_type(pressed, &lv_slider_class))
         break;
+      // Nor is a swipe on a game board.
+      if (h.swipe_surface) {
+        bool on_surface = false;
+        for (lv_obj_t *o = lv_indev_get_active_obj(); o; o = lv_obj_get_parent(o)) {
+          if (o == h.swipe_surface) {
+            on_surface = true;
+            break;
+          }
+        }
+        if (on_surface) break;
+      }
       lv_area_t area{};
       lv_obj_get_coords(h.root, &area);
       if (press->start.x < area.x1 || press->start.x - area.x1 > SHEET_SIDE / 6) break;
@@ -348,6 +379,7 @@ void teardown(Host &h) {
   }
   lv_obj_t *root = h.root;
   h.root = nullptr;
+  h.swipe_surface = nullptr;
   // The slot points at the root: release it first. Another modal that took
   // the slot in the meantime keeps it.
   if (control_modal_active().kind == ControlModalKind::SHEET) control_modal_clear_active(ControlModalKind::SHEET);
@@ -355,6 +387,36 @@ void teardown(Host &h) {
   h.nav.hidden();
   h.press_armed = false;
   for (auto &press : h.pointers) press.armed = false;
+}
+
+void on_covered_screen_deleted(lv_event_t *) { host().covered_screen = nullptr; }
+
+// P11: LVGL draws the active screen and the top layer under the system layer
+// for every changed area, even where an opaque sheet covers all of it (a
+// Merge move redrew the home page's cards: 100-345 ms). While a sheet is on
+// screen both are hidden; everything is shown again in the pass that takes
+// the sheet away (its root's deletion repaints the whole display anyway).
+// Hidden objects ignore invalidations, so whatever changes underneath is
+// drawn when they come back.
+void apply_cover(Host &h) {
+  const bool want = h.root != nullptr && h.nav.visible() && redraw::fix_enabled(redraw::Fix::COVER);
+  lv_obj_t *screen = want ? lv_screen_active() : nullptr;
+  if (h.covered_screen && h.covered_screen != screen) {
+    lv_obj_remove_event_cb(h.covered_screen, on_covered_screen_deleted);
+    lv_obj_remove_flag(h.covered_screen, LV_OBJ_FLAG_HIDDEN);
+    h.covered_screen = nullptr;
+  }
+  if (screen && h.covered_screen != screen && !lv_obj_has_flag(screen, LV_OBJ_FLAG_HIDDEN)) {
+    lv_obj_add_flag(screen, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_event_cb(screen, on_covered_screen_deleted, LV_EVENT_DELETE, nullptr);
+    h.covered_screen = screen;
+  }
+  lv_obj_t *top = lv_layer_top();
+  if (top && want != h.covered_top) {
+    if (want) lv_obj_add_flag(top, LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_remove_flag(top, LV_OBJ_FLAG_HIDDEN);
+    h.covered_top = want;
+  }
 }
 
 void run_background(Host &h, uint32_t now) {
@@ -385,12 +447,31 @@ void append_name(std::string &json, const Host &h, SheetId id) {
 
 void register_builtin_sheets() {
   register_tools_sheet();
+  // Phase P10: the four games, tiles of the tools launcher.
+  register_merge_sheet();
+  register_snake_sheet();
+  register_tictactoe_sheet();
+  register_pairs_sheet();
+  // Phase P11: the games' best scores and their reset.
+  register_game_scores_sheet();
   register_calculator_sheet();
   register_timer_sheet();
   // Phase P3: opened by the weather widget, not in the tools launcher.
   register_weather_sheet();
+  // Phase P8: opened by the settings widget and the pull-down from the clock bar.
+  register_settings_sheets();
   // Not in the tools launcher: it opens from a card, a widget or a new song.
   now_playing::register_now_playing_sheets();
+  // Phase P6: app pop-ups, opened by app cards (option app_sheet).
+  register_app_sheet();
+  register_claude_usage_sheet();
+  register_trading_sheet();
+  // Phase P7: opened by the performance widget / by the date and clock
+  // widgets and the tools launcher's Calendar tile.
+  register_performance_sheet();
+  register_calendar_sheet();
+  // Phase P9: saved layouts (settings row "Layouts", the layouts widget).
+  register_layouts_sheets();
 }
 
 }  // namespace
@@ -460,6 +541,11 @@ bool is_shown(SheetId id) {
 
 void tick_soon() { host().tick_soon = true; }
 
+void claim_swipes(lv_obj_t *obj) {
+  Host &h = host();
+  if (h.root) h.swipe_surface = obj;
+}
+
 bool accepts_press() { return host().nav.accepts_press(esphome::millis()); }
 
 void cancel_presses() { drop_running_presses(host()); }
@@ -480,7 +566,12 @@ void bind_tap(lv_obj_t *obj, TapHandler handler, void *user_data) {
 // sheets_api.h
 // ---------------------------------------------------------------------------
 
-bool open_by_name(const char *name) { return open(find_sheet(name)); }
+bool open_by_name(const char *name) {
+  const SheetId id = find_sheet(name);
+  // "app_<slot>": the default app pop-up of a home card (debug / tests).
+  if (id == NO_SHEET) return open_app_sheet_by_slot_name(name);
+  return open(id);
+}
 bool is_registered(const char *name) { return find_sheet(name) != NO_SHEET; }
 bool back() { return host().nav.back(); }
 bool close_all() { return host().nav.close_all(); }
@@ -532,8 +623,10 @@ void loop(bool ui_ready) {
   // Countdowns keep counting whatever the screen does.
   run_background(h, now);
   watch_clock_bar(h);
-  if (!ui_ready) return;
-  if (!h.nav.wanted() && !h.nav.visible()) return;
+  if (!ui_ready || (!h.nav.wanted() && !h.nav.visible())) {
+    if (!h.root && (h.covered_screen || h.covered_top)) apply_cover(h);
+    return;
+  }
 
   // Another modal replaced ours without closing it through the service.
   if (h.nav.registered() && control_modal_active().kind != ControlModalKind::SHEET) h.nav.system_closed();
@@ -567,6 +660,7 @@ void loop(bool ui_ready) {
     }
   }
 
+  apply_cover(h);
   if (!h.root || !h.nav.visible()) return;
   keep_on_top(h);
   const SheetId shown = h.nav.shown();

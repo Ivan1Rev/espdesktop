@@ -16,7 +16,7 @@ namespace espdesktop::sheets {
 
 inline constexpr size_t MAX_TOOLS = 9;
 
-// Suggested `order` values: 2048 10, Snake 20, Tic-tac-toe 30, Memory 40,
+// `order` values in use: Merge 10, Snake 20, Tic-tac-toe 30, Pairs 40,
 // Calculator 50, Timer 60, Calendar 70.
 struct ToolTile {
   const char *sheet{nullptr};  // name of a registered sheet

@@ -1,11 +1,19 @@
-// Widget kind `now_playing` (V2 phase P4 section E, mock-up 01): what the
-// computer's Spotify plays, on a home-screen card.
+// Widget kind `now_playing`, shown to the user as "Music" (V2 phase P4 section
+// E, mock-up 01; phase N15): what the computer plays (Spotify, SoundCloud,
+// YouTube Music, Apple Music, any player the companion follows), on a
+// home-screen card.
+//
+// Card face (phase N15, owner's notes 15 and 17): by default ONLY our own
+// music-note app icon (a rounded square with a warm red-pink gradient and a
+// white note), centred on the card in every size and state: no title, no
+// album, no text. Three small bars on the icon show that a song plays. With
+// the non-default option `widget_cover` ("Card shows: Album cover and song")
+// the face is the P4 look:
 //
 // Wide (2 columns): the rounded cover (104 px, from the player's 120 px
-// thumbnail), "SPOTIFY · PLAYING" / "SPOTIFY · PAUSED" in green, title,
+// thumbnail), "SOUNDCLOUD · PLAYING" (the source's name) in green, title,
 // artist and a thin progress line, on a dark green card. One column: the cover
-// filling most of the card and the title under it. Nothing to show (Spotify
-// closed, nothing loaded, a companion without the Spotify bridge): a music
+// filling most of the card and the title under it. Nothing to show: a music
 // note and "Nothing playing".
 //
 // Redraws: the texts and the cover only when they change, the progress line at
@@ -45,8 +53,13 @@ constexpr int32_t COVER_RADIUS_COMPACT = 14;
 constexpr int32_t LINE_HEIGHT = 4;
 constexpr size_t TEXT_LIMIT = 256;
 const char *const ICON_MUSIC = "\U000F075A";  // mdi-music, in the 44 px card icon font
+constexpr int32_t ICON_FACE_MAX = 112;
+constexpr int32_t BAR_WIDTH = 3;
+constexpr int32_t BAR_GAP = 2;
+constexpr int32_t BAR_HEIGHTS[3] = {7, 12, 9};
 
 struct State {
+  bool icon_face{true};  // false: the album cover (option widget_cover)
   bool wide{false};
   uint32_t background{CARD_GREEN};
   int32_t cover_side{WIDE_COVER};
@@ -58,6 +71,8 @@ struct State {
   lv_obj_t *artist{nullptr};
   lv_obj_t *track{nullptr};
   lv_obj_t *fill{nullptr};
+  lv_obj_t *icon_note{nullptr};    // the white note on the icon
+  lv_obj_t *bars[3]{};             // "playing", bottom right on the icon
   uint8_t *pixels{nullptr};
   lv_image_dsc_t dsc{};
   // What is drawn.
@@ -96,6 +111,8 @@ lv_obj_t *text(lv_obj_t *parent, uint32_t colour) {
   lv_label_set_text(label, "");
   lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_DOTS);
   lv_obj_set_style_text_color(label, lv_color_hex(colour), LV_PART_MAIN);
+  // Keeps its own colour when the card is pressed (card_text_contrast.h).
+  lv_obj_add_flag(label, LV_OBJ_FLAG_USER_2);
   return label;
 }
 
@@ -118,11 +135,15 @@ int32_t line_height(const lv_font_t *font) { return font ? lv_font_get_line_heig
 void build(Instance &instance) {
   auto *s = new State();
   instance.state = s;
+  s->icon_face = !option_flag(instance.options, "widget_cover");
   // A card colour chosen in the editor wins over the tint of the picture.
   const bool custom = !option_raw(instance.options, "card_off_color").empty();
   s->background = CARD_GREEN;
   lv_obj_t *root = instance.root;
-  if (!custom) {
+  if (s->icon_face) {
+    // The icon sits on the card's own colour, like an app on a tile.
+    s->background = card_background(instance);
+  } else if (!custom) {
     lv_obj_set_style_bg_color(root, lv_color_hex(CARD_GREEN), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(root, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_radius(root, lv_obj_get_style_radius(instance.button, LV_PART_MAIN), LV_PART_MAIN);
@@ -146,9 +167,26 @@ void build(Instance &instance) {
     lv_obj_add_flag(s->cover, LV_OBJ_FLAG_EVENT_BUBBLE);
     lv_obj_add_flag(s->cover, LV_OBJ_FLAG_HIDDEN);
   }
-  s->status = text(root, SPOTIFY_GREEN);
-  s->title = text(root, WHITE);
-  s->artist = text(root, mix(s->background, WHITE, 179));
+  if (s->icon_face) {
+    s->icon_note = text(root, WHITE);
+    if (s->icon_note) {
+      lv_label_set_long_mode(s->icon_note, LV_LABEL_LONG_MODE_CLIP);
+      lv_label_set_text(s->icon_note, ICON_MUSIC);
+    }
+    for (lv_obj_t *&bar : s->bars) {
+      bar = plain(root);
+      if (!bar) continue;
+      lv_obj_set_style_bg_color(bar, lv_color_hex(WHITE), LV_PART_MAIN);
+      lv_obj_set_style_bg_opa(bar, LV_OPA_90, LV_PART_MAIN);
+      lv_obj_set_style_radius(bar, 1, LV_PART_MAIN);
+      lv_obj_add_flag(bar, LV_OBJ_FLAG_HIDDEN);
+    }
+    set_hidden(s->placeholder, true);
+  }
+  const uint32_t text_colour = s->icon_face ? card_text(instance) : WHITE;
+  s->status = text(root, s->icon_face ? MUSIC_ACCENT : SPOTIFY_GREEN);
+  s->title = text(root, text_colour);
+  s->artist = text(root, mix(s->background, text_colour, 179));
   s->track = plain(root);
   if (s->track) {
     lv_obj_set_style_bg_color(s->track, lv_color_hex(mix(s->background, WHITE, 71)), LV_PART_MAIN);
@@ -231,6 +269,35 @@ void layout(Instance &instance) {
     s->line_width = 0;
   }
   if (note) lv_obj_center(note);
+  if (s->icon_face) {
+    // Owner's note 17: the icon alone, centred, in every size and state: no
+    // title, no album, no status text.
+    for (lv_obj_t *obj : {s->status, s->title, s->artist, s->track}) set_hidden(obj, true);
+    s->line_width = 0;
+    s->cover_side = std::max<int32_t>(40, std::min<int32_t>(ICON_FACE_MAX, std::min(width, height) - 28));
+    lv_obj_set_pos(s->cover, (width - s->cover_side) / 2, (height - s->cover_side) / 2);
+    // The note in the middle of the icon, the bars in its bottom right corner.
+    const int32_t cover_x = lv_obj_get_x_aligned(s->cover), cover_y = lv_obj_get_y_aligned(s->cover);
+    if (s->icon_note) {
+      if (instance.fonts.icon) lv_obj_set_style_text_font(s->icon_note, instance.fonts.icon, LV_PART_MAIN);
+      const int32_t note_h = line_height(instance.fonts.icon);
+      lv_obj_set_size(s->icon_note, s->cover_side, note_h);
+      lv_obj_set_style_text_align(s->icon_note, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
+      lv_obj_set_pos(s->icon_note, cover_x, cover_y + (s->cover_side - note_h) / 2);
+    }
+    // Bars scaled with the icon (sizes for an 88 px icon).
+    const int32_t inset = std::max<int32_t>(8, s->cover_side / 9);
+    const int32_t bar_w = std::max<int32_t>(BAR_WIDTH, BAR_WIDTH * s->cover_side / 88);
+    const int32_t gap = std::max<int32_t>(BAR_GAP, BAR_GAP * s->cover_side / 88);
+    int32_t x = cover_x + s->cover_side - inset - (3 * bar_w + 2 * gap);
+    for (int i = 0; i < 3; ++i) {
+      if (!s->bars[i]) continue;
+      const int32_t bar_h = BAR_HEIGHTS[i] * s->cover_side / 88;
+      lv_obj_set_size(s->bars[i], bar_w, bar_h);
+      lv_obj_set_pos(s->bars[i], x, cover_y + s->cover_side - inset - bar_h);
+      x += bar_w + gap;
+    }
+  }
   // A new size needs a new picture.
   s->cover_revision = UINT32_MAX;
   s->mode = -1;
@@ -241,7 +308,37 @@ void free_pixels(State &s) {
   s.pixels = nullptr;
 }
 
+// The icon face: the gradient square, made once per layout.
+void update_icon(State &s) {
+  if (s.cover_revision != UINT32_MAX || s.cover_side <= 0) return;
+  s.cover_revision = 0;
+  const size_t bytes = static_cast<size_t>(s.cover_side) * s.cover_side * 2;
+  free_pixels(s);
+  s.pixels = static_cast<uint8_t *>(heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+  if (!s.pixels || !music_icon(s.cover_side, s.cover_side * 22 / 100, s.background, s.pixels)) {
+    free_pixels(s);
+    set_hidden(s.cover, true);
+    return;
+  }
+  lv_image_cache_drop(&s.dsc);
+  std::memset(&s.dsc, 0, sizeof(s.dsc));
+  s.dsc.header.magic = LV_IMAGE_HEADER_MAGIC;
+  s.dsc.header.cf = LV_COLOR_FORMAT_RGB565;
+  s.dsc.header.w = s.cover_side;
+  s.dsc.header.h = s.cover_side;
+  s.dsc.header.stride = s.cover_side * 2;
+  s.dsc.data = s.pixels;
+  s.dsc.data_size = bytes;
+  lv_image_set_src(s.cover, &s.dsc);
+  lv_obj_invalidate(s.cover);
+  set_hidden(s.cover, false);
+}
+
 void update_cover(Instance &instance, State &s, bool force) {
+  if (s.icon_face) {
+    update_icon(s);
+    return;
+  }
   const np::CoverSummary summary = np::cover_summary();
   if (!force && summary.revision == s.cover_revision) return;
   s.cover_revision = summary.revision;
@@ -273,7 +370,7 @@ void update_cover(Instance &instance, State &s, bool force) {
 }
 
 void update_progress(State &s, uint32_t now, bool force) {
-  if (!s.wide || !s.fill) return;
+  if (!s.wide || !s.fill || s.icon_face) return;
   if (!force && now - s.progress_at < PROGRESS_PERIOD_MS) return;
   s.progress_at = now;
   const np::Snapshot &snapshot = song();
@@ -299,18 +396,24 @@ void update(Instance &instance, uint32_t now, bool force) {
   s->snapshot_revision = revision;
   if (changed) {
     const bool nothing = nothing_playing(snapshot);
+    const bool playing = !nothing && snapshot.state == np::PlaybackState::PLAYING;
     if (nothing) {
-      set_text(s->status, "SPOTIFY");
-      set_text(s->title, "Nothing playing");
-      set_text(s->artist, "");
+      set_text(s->status, "MUSIC");
+      // The icon names itself, like an app: "Music".
+      set_text(s->title, s->icon_face ? "Music" : "Nothing playing");
+      set_text(s->artist, s->icon_face && s->wide ? "Nothing playing" : "");
     } else {
       std::string title = espdesktop::media::normalize_media_display_text(snapshot.title, TEXT_LIMIT);
-      if (title.empty()) title = "Spotify";
-      set_text(s->status, status_line(snapshot.state == np::PlaybackState::PLAYING));
+      if (title.empty())
+        title = snapshot.application_name.empty()
+            ? std::string("Music") : espdesktop::media::normalize_media_display_text(snapshot.application_name,
+                                                                                     TEXT_LIMIT);
+      set_text(s->status, music_status_line(snapshot.application_name, playing));
       set_text(s->title, title);
       set_text(s->artist, espdesktop::media::normalize_media_display_text(snapshot.artist, TEXT_LIMIT));
     }
-    if (s->wide) set_hidden(s->track, nothing);
+    for (lv_obj_t *bar : s->bars) set_hidden(bar, !playing);
+    if (s->wide && !s->icon_face) set_hidden(s->track, nothing);
     s->mode = nothing ? 0 : 1;
   }
   update_cover(instance, *s, force);

@@ -51,6 +51,8 @@ const KindOps &clock_analog_ops();
 const KindOps &date_ops();
 // widget_weather.cpp (phase P3)
 const KindOps &weather_ops();
+// widget_performance.cpp (phase P7)
+const KindOps &performance_ops();
 
 const lv_font_t *status_font();
 // The 24 px status icon font (nullptr without the binding).

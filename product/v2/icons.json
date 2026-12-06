@@ -334,6 +334,18 @@
       "codepoint": "F0164",
       "mdi": "cloud-off-outline",
       "comment": "Weather widget, sheet and clock bar"
+    },
+    {
+      "name": "Game Snake",
+      "codepoint": "F150E",
+      "mdi": "snake",
+      "comment": "Games & tools launcher: Snake"
+    },
+    {
+      "name": "Game Grid",
+      "codepoint": "F0423",
+      "mdi": "pound",
+      "comment": "Games & tools launcher: Tic-tac-toe"
     }
   ],
   "icons": [

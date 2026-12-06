@@ -57,6 +57,9 @@ You can add up to four more home pages and swipe between them on the panel. Sele
 the preview to add one; right-click a card and choose **Move to Page** to move it. See
 [Several home pages](/features/home-pages).
 
+To keep several arrangements (a Work screen, a Gaming screen) and switch between them on the panel, save them as
+[layouts](/features/layouts).
+
 ## Create a custom subpage
 
 See the [Subpages guide](/features/subpages) to create a subpage and group related cards.

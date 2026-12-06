@@ -12,6 +12,10 @@ export const SSE_ALIAS_GROUPS = {
   clockBarNowPlaying: ["switch-screen__clock_bar_now_playing", "switch-screen_clock_bar_now_playing", "switch-clock_bar_now_playing_enabled"],
   clockBarWeather: ["switch-screen__clock_bar_weather", "switch-screen_clock_bar_weather", "switch-clock_bar_weather_enabled"],
   clockBarTimeCentered: ["switch-screen__clock_bar_time_centered", "switch-screen_clock_bar_time_centered", "switch-clock_bar_time_centered_enabled"],
+  pullDownSettings: ["switch-screen__pull_down_settings", "switch-screen_pull_down_settings", "switch-pull_down_settings_enabled"],
+  displayWarmth: ["number-screen__warm_light", "number-screen_warm_light", "number-display_warmth"],
+  displayWarmthFollow: ["switch-screen__warm_light_follow", "switch-screen_warm_light_follow", "switch-display_warmth_follow_enabled"],
+  displayBrightnessFollow: ["switch-screen__brightness_follow", "switch-screen_brightness_follow", "switch-display_brightness_follow_enabled"],
   nowPlayingAutoOpen: ["switch-now_playing__auto_open", "switch-now_playing_auto_open", "switch-now_playing_auto_open_enabled"],
   networkStatus: ["switch-screen__network_status_icon", "switch-screen_network_status_icon", "switch-network_status_enabled"],
   batteryStatus: ["switch-screen__battery_status", "switch-screen_battery_status", "switch-battery_status_enabled"],
@@ -60,6 +64,10 @@ export function applySseHandlerAliases(handlers: SseHandlers): void {
   addSseAliases(handlers, SSE_ALIAS_GROUPS.clockBarNowPlaying, "switch-screen__clock_bar_now_playing");
   addSseAliases(handlers, SSE_ALIAS_GROUPS.clockBarWeather, "switch-screen__clock_bar_weather");
   addSseAliases(handlers, SSE_ALIAS_GROUPS.clockBarTimeCentered, "switch-screen__clock_bar_time_centered");
+  addSseAliases(handlers, SSE_ALIAS_GROUPS.pullDownSettings, "switch-screen__pull_down_settings");
+  addSseAliases(handlers, SSE_ALIAS_GROUPS.displayWarmth, "number-screen__warm_light");
+  addSseAliases(handlers, SSE_ALIAS_GROUPS.displayWarmthFollow, "switch-screen__warm_light_follow");
+  addSseAliases(handlers, SSE_ALIAS_GROUPS.displayBrightnessFollow, "switch-screen__brightness_follow");
   addSseAliases(handlers, SSE_ALIAS_GROUPS.nowPlayingAutoOpen, "switch-now_playing__auto_open");
   addSseAliases(handlers, SSE_ALIAS_GROUPS.networkStatus, "switch-screen__network_status_icon");
   addSseAliases(handlers, SSE_ALIAS_GROUPS.batteryStatus, "switch-screen__battery_status");

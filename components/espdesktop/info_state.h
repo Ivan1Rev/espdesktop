@@ -231,6 +231,7 @@ struct Calendar {
   uint32_t event_days{0};  // bit d-1 set: day d of `month` has an event
   std::array<CalendarEvent, 6> events{};
   uint8_t event_count{0};
+  int8_t calendars{-1};  // calendars set up on the computer, 0..8; -1 = not sent (older companion)
 };
 
 inline constexpr uint8_t NO_PERCENT = 0xFF;

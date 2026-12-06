@@ -21,6 +21,7 @@ import { CARD_SIZE_SINGLE, CARD_SIZE_WIDE } from "../model/grid";
 import type { CompanionAction } from "../api/companion_catalogue";
 import { createWeatherDailyPreviewLayout } from "./weather_daily_preview";
 import { renderSheetPreview, sheetPreviewKindForCard } from "./sheet_preview";
+import { childPageKey } from "../model/page_keys";
 import {
     buttonConfigDisabledForDevice as isButtonConfigDisabledForDevice,
     cardPreviewTextColor,
@@ -755,8 +756,31 @@ export function createPreviewRenderFeature(dependencies: PreviewRenderDependenci
             return;
         }
         const slot = wanted.slot;
-        const canEditPage = wanted.kind === "now_playing" && !!appShortcutPageOwner(card) &&
+        const appCard = card?.type === "companion";
+        const canEditPage = appCard && !!appShortcutPageOwner(card) &&
             dependencies.codec.canCreateSubpage(state.editingSubpage);
+        // The app pop-up's tiles: the first four action cards of the card's
+        // own shortcut page, in the order they show there (as on the panel).
+        const shortcuts: string[] = [];
+        if (wanted.kind === "app" && appShortcutPageOwner(card)) {
+            try {
+                const sub = state.subpages[childPageKey(state.editingSubpage || 0, slot)];
+                const tokens = sub ? sub.order : [];
+                const seen = new Set<number>();
+                const indices: number[] = [];
+                for (const token of tokens) {
+                    const n = parseInt(String(token), 10);
+                    if (n >= 1 && sub && n <= sub.buttons.length && !seen.has(n)) { seen.add(n); indices.push(n - 1); }
+                }
+                if (sub) sub.buttons.forEach((_b, i) => { if (!seen.has(i + 1)) indices.push(i); });
+                for (const index of indices) {
+                    const b = sub!.buttons[index];
+                    if (!b || b.type !== "companion" || !b.entity) continue;
+                    shortcuts.push(b.label || b.entity);
+                    if (shortcuts.length === 4) break;
+                }
+            } catch { /* no shortcut page at this depth */ }
+        }
         screen.appendChild(renderSheetPreview(dependencies.document, wanted.kind, {
             back: () => {
                 state.sheetPreview = null;
@@ -766,7 +790,7 @@ export function createPreviewRenderFeature(dependencies: PreviewRenderDependenci
                 state.sheetPreview = null;
                 dependencies.codec.enterChildSubpage(state.editingSubpage, slot);
             } : undefined,
-        }));
+        }, { appName: card?.label || card?.entity || "", shortcuts }));
     }
     document.addEventListener("espdesktop:app-icon-cache-cleared", function (event) {
         const context = (event as CustomEvent<{ name: string; value: string }>).detail;

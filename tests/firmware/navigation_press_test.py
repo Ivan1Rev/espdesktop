@@ -90,6 +90,9 @@ bool invoke_saved_companion_card(const ParsedCfg &, const char *, const std::str
 // Add-on (app pop-ups): the sheet this app card also opens, "" for none.
 std::string companion_card_tap_sheet(const ParsedCfg &config) { return config.sheet; }
 bool companion_card_tap_only_opens_sheet(const std::string &) { return false; }
+bool open_card_tap_sheet(const std::string &sheet, const ParsedCfg &, lv_obj_t *, int, bool) {
+  return espdesktop::sheets::open_by_name(sheet.c_str());
+}
 bool navigation_driver_matches(const Context &c) { return c.subpage; }
 '''
 code += function("button_grid_navigation_driver.h", "inline bool navigation_driver_handle_main_click(")

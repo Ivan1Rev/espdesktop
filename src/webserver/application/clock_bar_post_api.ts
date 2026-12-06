@@ -14,6 +14,11 @@ export interface ClockBarPostApiFeature {
     postClockBarNowPlaying(on?: any): void;
     postClockBarWeather(on?: any): void;
     postClockBarTimeCentered(on?: any): void;
+    // Phase P8.
+    postPullDownSettings(on?: any): void;
+    postDisplayWarmth(value?: any): void;
+    postDisplayWarmthFollow(on?: any): void;
+    postDisplayBrightnessFollow(on?: any): void;
     postNowPlayingAutoOpen(on?: any): void;
     postNetworkStatusIcon(on?: any): void;
     postBatteryStatus(on?: any): void;
@@ -102,6 +107,25 @@ export function createClockBarPostApiFeature(
         postSwitchWithObjectIds(entityName("screen_subpage_title_bar"), entityObjectIds("screen_subpage_title_bar"), on,
             "App title bar setting is not available on this firmware. Update the device firmware, then reload this page.");
     }
+    // Phase P8: the settings sheet's settings (the panel writes the same ones).
+    const PULL_DOWN_UNAVAILABLE = "Pull-down settings are not available on this firmware. Update the device firmware, then reload this page.";
+    const WARM_LIGHT_UNAVAILABLE = "Warm light is not available on this firmware. Update the device firmware, then reload this page.";
+    const BRIGHTNESS_FOLLOW_UNAVAILABLE = "Matching the computer screen is not available on this firmware. Update the device firmware, then reload this page.";
+    function postPullDownSettings(on?: any) {
+        postSwitchWithObjectIds(entityName("screen_pull_down_settings"), entityObjectIds("screen_pull_down_settings"), on, PULL_DOWN_UNAVAILABLE);
+    }
+    function postDisplayWarmth(value?: any) {
+        let level = Math.round(Number(value));
+        if (!isFinite(level)) level = 0;
+        level = Math.max(0, Math.min(100, level));
+        postNumberWithObjectIds(entityName("display_warmth"), entityObjectIds("display_warmth"), level, WARM_LIGHT_UNAVAILABLE);
+    }
+    function postDisplayWarmthFollow(on?: any) {
+        postSwitchWithObjectIds(entityName("display_warmth_follow"), entityObjectIds("display_warmth_follow"), on, WARM_LIGHT_UNAVAILABLE);
+    }
+    function postDisplayBrightnessFollow(on?: any) {
+        postSwitchWithObjectIds(entityName("display_brightness_follow"), entityObjectIds("display_brightness_follow"), on, BRIGHTNESS_FOLLOW_UNAVAILABLE);
+    }
     function postReturnHomeOnAppSwitch(on?: any) {
         postSwitchWithObjectIds(entityName("companion_return_home_on_app_switch"), entityObjectIds("companion_return_home_on_app_switch"), on,
             "App subpage setting is not available on this firmware. Update the device firmware, then reload this page.");
@@ -120,6 +144,10 @@ export function createClockBarPostApiFeature(
         postClockBarNowPlaying,
         postClockBarWeather,
         postClockBarTimeCentered,
+        postPullDownSettings,
+        postDisplayWarmth,
+        postDisplayWarmthFollow,
+        postDisplayBrightnessFollow,
         postNowPlayingAutoOpen,
         postNetworkStatusIcon,
         postBatteryStatus,

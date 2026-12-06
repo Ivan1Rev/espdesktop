@@ -1,0 +1,31 @@
+# =============================================================================
+# SAVED LAYOUTS (fork add-on, phase P9)
+# =============================================================================
+# Included by builds/guition-esp32-s3-4848s040.factory.yaml (the V2 release
+# build) and builds/spotify-popup.yaml. Adds ESPDESKTOP_LAYOUTS, which
+# compiles in (components/espdesktop/layouts.cpp):
+#   - up to eight named layouts (cards, pages, folders and their order, never
+#     the panel settings) in the 13 free sectors at the end of the
+#     card_images partition (panel_layouts_flash_region in
+#     panel_flash_layout.h: after the last app-icon record, before the panel
+#     identity block);
+#   - the /api/v1/layouts endpoints the web editor's Layouts card uses, and a
+#     "layouts" member in /api/v1/capabilities;
+#   - the panel's "layouts" sheet (components/espdesktop/sheets) and the
+#     settings sheet's "Layouts" row.
+# Without this package none of that code exists and
+# components/espdesktop/layouts_api.h turns every call into a no-op.
+# =============================================================================
+
+esphome:
+  build_flags:
+    - "-DESPDESKTOP_LAYOUTS"
+  on_boot:
+    # Compiled modules cannot use id(): after a switch the panel shows home
+    # page 1, with every pop-up closed.
+    - priority: -266
+      then:
+        - lambda: |-
+            espdesktop::layouts::bind_go_home([]() {
+              navigation_return_to_first_home_page(id(main_page)->obj);
+            });

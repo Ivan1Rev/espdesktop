@@ -56,6 +56,30 @@ int main() {
   first.companion_runtime().set_obs_actions({});
   assert(first.companion_runtime().consume_refresh_request());
   assert(first.companion_runtime().snapshot().actions.size() == 1);
+  // P11: a value.state that repeats the stored value asks for no refresh;
+  // reasons say what asked (metrics alone -> only metric cards are redrawn).
+  using Runtime = CompanionRuntimeService;
+  auto &runtime = first.companion_runtime();
+  (void) runtime.consume_refresh_reasons();
+  runtime.set_value("media.output_volume", 40);
+  assert(runtime.consume_refresh_request() && runtime.consume_refresh_reasons() == Runtime::REFRESH_VALUES);
+  runtime.set_value("media.output_volume", 40);
+  assert(!runtime.consume_refresh_request() && runtime.consume_refresh_reasons() == 0);
+  runtime.set_value("media.output_volume", 45);
+  assert(runtime.consume_refresh_request() && runtime.consume_refresh_reasons() == Runtime::REFRESH_VALUES);
+  runtime.set_system_metrics({});
+  assert(runtime.consume_refresh_request() && runtime.consume_refresh_reasons() == Runtime::REFRESH_METRICS);
+  runtime.set_system_metrics({});
+  runtime.set_value("media.output_volume", 50);
+  assert(runtime.consume_refresh_request() &&
+         runtime.consume_refresh_reasons() == (Runtime::REFRESH_METRICS | Runtime::REFRESH_VALUES));
+  runtime.remove_value("media.input_mute", true);
+  (void) runtime.consume_refresh_request();
+  (void) runtime.consume_refresh_reasons();
+  runtime.set_value("media.input_mute", 0);  // a new value, and the microphone is back
+  assert(runtime.consume_refresh_request());
+  runtime.set_value("media.input_mute", 0);
+  assert(!runtime.consume_refresh_request());
   second.companion_runtime().set_actions({{"com.example.Second", "Second"}});
   assert(!second.companion_runtime().connected());
   second.companion_runtime().set_mac_update_required(true);

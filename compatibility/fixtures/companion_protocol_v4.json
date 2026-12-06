@@ -6115,12 +6115,12 @@
           "label": "SPY"
         },
         {
-          "id": "IVV",
-          "label": "IVV"
+          "id": "QQQ",
+          "label": "QQQ"
         },
         {
-          "id": "IWM",
-          "label": "IWM"
+          "id": "DIA",
+          "label": "DIA"
         },
         {
           "id": "BTCUSD",
@@ -6374,8 +6374,8 @@
           "label": "SPY"
         },
         {
-          "id": "IVV",
-          "label": "IVV"
+          "id": "QQQ",
+          "label": "QQQ"
         }
       ],
       "selected": 0,
@@ -6415,8 +6415,8 @@
           "label": "SPY"
         },
         {
-          "id": "IVV",
-          "label": "IVV"
+          "id": "QQQ",
+          "label": "QQQ"
         }
       ],
       "selected": 0,
@@ -6464,8 +6464,8 @@
           "label": "SPY"
         },
         {
-          "id": "IVV",
-          "label": "IVV"
+          "id": "QQQ",
+          "label": "QQQ"
         }
       ],
       "selected": 0,
@@ -6625,8 +6625,8 @@
           "label": "SPY"
         },
         {
-          "id": "IVV",
-          "label": "IVV"
+          "id": "QQQ",
+          "label": "QQQ"
         }
       ],
       "selected": 0,
@@ -6686,8 +6686,8 @@
           "label": "SPY"
         },
         {
-          "id": "IVV",
-          "label": "IVV"
+          "id": "QQQ",
+          "label": "QQQ"
         }
       ],
       "selected": 0,
@@ -6747,8 +6747,8 @@
           "label": "SPY"
         },
         {
-          "id": "IVV",
-          "label": "IVV"
+          "id": "QQQ",
+          "label": "QQQ"
         }
       ],
       "selected": 12,
@@ -6808,8 +6808,8 @@
           "label": "SPY"
         },
         {
-          "id": "IVV",
-          "label": "IVV"
+          "id": "QQQ",
+          "label": "QQQ"
         }
       ],
       "selected": 0,
@@ -6873,8 +6873,8 @@
           "label": "SPY"
         },
         {
-          "id": "IVV",
-          "label": "IVV"
+          "id": "QQQ",
+          "label": "QQQ"
         }
       ],
       "selected": 0,
@@ -6931,8 +6931,8 @@
           "label": "SPY"
         },
         {
-          "id": "IVV",
-          "label": "IVV"
+          "id": "QQQ",
+          "label": "QQQ"
         }
       ],
       "selected": 0,
@@ -6992,8 +6992,8 @@
           "label": "SPY"
         },
         {
-          "id": "IVV",
-          "label": "IVV"
+          "id": "QQQ",
+          "label": "QQQ"
         }
       ],
       "selected": 0,
@@ -7281,8 +7281,8 @@
           "label": "SPY"
         },
         {
-          "id": "IVV",
-          "label": "IVV"
+          "id": "QQQ",
+          "label": "QQQ"
         }
       ],
       "selected": 0,
@@ -7341,8 +7341,8 @@
           "label": "SPY"
         },
         {
-          "id": "IVV",
-          "label": "IVV"
+          "id": "QQQ",
+          "label": "QQQ"
         }
       ],
       "selected": 0,
@@ -7402,8 +7402,8 @@
           "label": "SPY"
         },
         {
-          "id": "IVV",
-          "label": "IVV"
+          "id": "QQQ",
+          "label": "QQQ"
         }
       ],
       "selected": 0,
@@ -7463,8 +7463,8 @@
           "label": "SPY"
         },
         {
-          "id": "IVV",
-          "label": "IVV"
+          "id": "QQQ",
+          "label": "QQQ"
         }
       ],
       "selected": 0,
@@ -7524,8 +7524,8 @@
           "label": "SPY"
         },
         {
-          "id": "IVV",
-          "label": "IVV"
+          "id": "QQQ",
+          "label": "QQQ"
         }
       ],
       "selected": 0,
@@ -7584,8 +7584,8 @@
           "label": "SPY"
         },
         {
-          "id": "IVV",
-          "label": "IVV"
+          "id": "QQQ",
+          "label": "QQQ"
         }
       ],
       "selected": 0,
@@ -7820,5 +7820,83 @@
     "direction": "panel_to_mac",
     "state": "connected",
     "valid": true
+  },
+  {
+    "name": "info calendar not set up",
+    "message": {
+      "protocol": 4,
+      "type": "info.calendar",
+      "generation": 3,
+      "updated": 1796207580,
+      "today": 20261202,
+      "month": 202612,
+      "eventDays": [],
+      "events": [],
+      "calendars": 0
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": true
+  },
+  {
+    "name": "info calendar two calendars",
+    "message": {
+      "protocol": 4,
+      "type": "info.calendar",
+      "generation": 3,
+      "updated": 1796207580,
+      "today": 20261202,
+      "month": 202612,
+      "eventDays": [
+        2
+      ],
+      "events": [
+        {
+          "title": "Gym",
+          "date": 20261202,
+          "start": 1796223600,
+          "allDay": false,
+          "color": 1
+        }
+      ],
+      "calendars": 2
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": true
+  },
+  {
+    "name": "info calendar too many calendars",
+    "message": {
+      "protocol": 4,
+      "type": "info.calendar",
+      "generation": 3,
+      "updated": 1796207580,
+      "today": 20261202,
+      "month": 202612,
+      "eventDays": [],
+      "events": [],
+      "calendars": 9
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": false
+  },
+  {
+    "name": "info calendar calendars as text",
+    "message": {
+      "protocol": 4,
+      "type": "info.calendar",
+      "generation": 3,
+      "updated": 1796207580,
+      "today": 20261202,
+      "month": 202612,
+      "eventDays": [],
+      "events": [],
+      "calendars": "1"
+    },
+    "direction": "mac_to_panel",
+    "state": "connected",
+    "valid": false
   }
 ]

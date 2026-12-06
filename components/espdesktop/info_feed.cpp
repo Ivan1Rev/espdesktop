@@ -12,6 +12,7 @@
 
 #include "companion_runtime_access.h"
 #include "debug_remote.h"
+#include "perf_history_feed.h"
 
 #if defined(USE_ESP32)
 #include <esp_heap_caps.h>
@@ -61,6 +62,9 @@ void loop(uint32_t now_ms) {
     debug_remote::register_state_section("info", describe_json);
   }
   store().tick(now_ms, companion_runtime_service().connected());
+  // Phase P7: the performance graphs keep their last 60 s whether or not
+  // anything shows them.
+  perf_history::loop(now_ms);
   const int debug = debug_pending().exchange(-1);
   if (debug == 0) {
     debug_stale() = false;

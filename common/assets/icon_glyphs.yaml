@@ -54,6 +54,8 @@
 - "\U000F067F"  # mdi-weather-snowy-rainy (Weather widget, sheet and clock bar)
 - "\U000F067E"  # mdi-weather-lightning-rainy (Weather widget, sheet and clock bar)
 - "\U000F0164"  # mdi-cloud-off-outline (Weather widget, sheet and clock bar)
+- "\U000F150E"  # mdi-snake (Games & tools launcher: Snake)
+- "\U000F0423"  # mdi-pound (Games & tools launcher: Tic-tac-toe)
 - "\U000F0633"  # mdi-apple-keyboard-command
 - "\U000F0004"  # mdi-account
 - "\U000F0614"  # mdi-application-outline

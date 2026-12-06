@@ -62,6 +62,17 @@ esphome:
             espdesktop::clock_bar_weather::bind(
                 []() { id(clock_bar_apply).execute(); },
                 []() -> bool { return id(clock_bar_weather_enabled).state; });
+            // A title on the left of the bar (card controls, the network
+            // status page) takes the weather's place: lay the bar out again
+            // when one appears or goes (only while the weather is on).
+            clock_bar_left_title_changed_hook() = []() {
+              if (id(clock_bar_weather_enabled).state) id(clock_bar_apply).execute();
+            };
+            app.bind_panel_scalar(Setting::SCREEN_PULL_DOWN_SETTINGS, [](std::string_view value) {
+              // Read by the home pages' swipe handler (button_grid_navigation.h).
+              espdesktop::sheets::pull_down_settings_enabled() = value == "1";
+              id(pull_down_settings_enabled).publish_state(value == "1");
+            });
             app.bind_panel_scalar(Setting::NOW_PLAYING_AUTO_OPEN, [](std::string_view value) {
               id(now_playing_auto_open_enabled).publish_state(value == "1");
             });
@@ -83,6 +94,11 @@ esphome:
             });
             app.bind_panel_scalar(Setting::COMPANION_APP_SUBPAGE_MODE, [](std::string_view value) {
               companion_set_app_subpage_mode(value);
+            });
+            // Fork add-on (P11): light up the card of the app in front on the
+            // computer (default on = stock).
+            app.bind_panel_scalar(Setting::COMPANION_FOCUS_HIGHLIGHT, [](std::string_view value) {
+              companion_set_focus_highlight(value != "0");
             });
             app.bind_panel_scalar(Setting::COMPANION_RETURN_HOME_ON_APP_SWITCH, [](std::string_view value) {
               const bool enabled = value == "1";
@@ -547,6 +563,24 @@ switch:
       - script.execute: clock_bar_apply
     on_turn_off:
       - script.execute: clock_bar_apply
+
+  # Add-on (phase P8): a downward swipe that starts in the clock bar (the top
+  # 40 px of a home page) opens the settings sheet. Only in builds with the
+  # sheets add-on; elsewhere this switch only stores the setting.
+  - platform: template
+    name: "${entity_screen_pull_down_settings}"
+    internal: true
+    id: pull_down_settings_enabled
+    optimistic: false
+    restore_mode: DISABLED
+    entity_category: config
+    icon: "mdi:gesture-swipe-down"
+    web_server:
+      sorting_group_id: sg_display
+    turn_on_action:
+      - lambda: 'id(espdesktop_app).edit_panel_scalar(espdesktop::panel_settings::ScalarSetting::SCREEN_PULL_DOWN_SETTINGS, "1");'
+    turn_off_action:
+      - lambda: 'id(espdesktop_app).edit_panel_scalar(espdesktop::panel_settings::ScalarSetting::SCREEN_PULL_DOWN_SETTINGS, "0");'
 
   # Add-on: the Spotify pop-up also opens by itself on every new song (how it
   # behaved at first). Off, it opens only when something asks for it. Read by

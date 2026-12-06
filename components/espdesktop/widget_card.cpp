@@ -98,6 +98,7 @@ const KindOps *kind_ops(Kind kind) {
     case Kind::CLOCK_ANALOG: return &clock_analog_ops();
     case Kind::DATE: return &date_ops();
     case Kind::WEATHER: return &weather_ops();
+    case Kind::PERFORMANCE: return &performance_ops();
     default: return nullptr;  // shown as the card's icon and label
   }
 }

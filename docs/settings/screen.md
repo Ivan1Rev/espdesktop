@@ -14,7 +14,7 @@ Choose **Apply Configuration** at the bottom of the tab when you’re ready to r
 ## Appearance
 
 - **Active Colour** sets the accent colour.
-- **App Subpages** controls whether keyboard shortcut pages open when an app comes into focus and what happens when you switch apps. See [app page behaviour](/features/subpages#app-page-behavior).
+- **App Subpages** controls whether keyboard shortcut pages open when an app comes into focus and what happens when you switch apps. See [app page behaviour](/features/subpages#app-page-behavior). **Highlight the app in front on the computer** (on by default) lights up the card of the app you are using; turn it off if the panel flickers for a moment when you switch apps.
 - **Theme** offers Dark, Light or Automatic. Automatic follows sunrise and sunset or times you set.
 - **Clock Bar** shows or hides the status bar on the home screen.
 

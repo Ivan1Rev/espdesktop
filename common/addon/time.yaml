@@ -440,6 +440,9 @@ script:
   - id: clock_bar_time_refresh
     then:
       - lambda: |-
+          // Fork (P11, debug builds): what this redraws is counted as "clock".
+          espdesktop::redraw::count(espdesktop::redraw::Source::CLOCK);
+          espdesktop::redraw::Scope redraw_scope(espdesktop::redraw::Source::CLOCK);
           const auto now = id(panel_time).now();
           // Seconds only tick on the fully active display. The dimmed
           // screensaver keeps the clock bar, so it falls back to hours and

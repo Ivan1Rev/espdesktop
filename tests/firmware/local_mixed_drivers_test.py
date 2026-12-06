@@ -74,6 +74,7 @@ std::vector<std::pair<std::string,int>> commands;
 bool companion_toggle_mute(const std::string &key) { commands.emplace_back(key,100); return true; }
 unsigned companion_next_request_number() { return 1; }
 bool invoke_companion_value(const std::string &key, int value, const char *) { commands.emplace_back(key,value); return true; }
+void companion_note_value_sent(const std::string &) {}
 std::vector<std::function<void()>> callbacks;
 template<class T> T *grid_delete_with_owner(lv_obj_t *, T *p) { return p; }
 std::vector<void *> allocations;

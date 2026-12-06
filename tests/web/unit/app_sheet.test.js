@@ -25,7 +25,7 @@ test("app cards keep a known sheet; off, unknown values and other card modes dro
   const options = loadTypeScriptModule("src/webserver/model/config_primitives.ts");
   assert.deepEqual(api.COMPANION_APP_SHEET_CHOICES.map(([value]) => value), VALUES);
   assert.deepEqual(api.COMPANION_APP_SHEET_CHOICES.map(([, label]) => label),
-    ["Off (only open the app)", "App pop-up", "Spotify player", "Claude usage", "TradingView chart"]);
+    ["Off (only open the app)", "App pop-up", "Music player", "Claude usage", "TradingView chart"]);
 
   // The owner's Spotify card: everything else on it stays exactly as it was.
   const spotify = { type: "companion", entity: "linux.spotify", sensor: "",
@@ -72,9 +72,18 @@ test("the firmware and the editor know the same sheets", () => {
   assert.match(editor, /appSheetField\.style\.display = mode === "app" \? "" : "none";/);
   // The sheets this firmware can open are registered under the option's value.
   const api = loadTypeScriptModule("src/webserver/application/companion_shortcut_folder.ts");
-  const sheet = fs.readFileSync(path.join(ROOT, "components/espdesktop/sheets/now_playing_sheet.cpp"), "utf8");
+  // "default" is the sheet named "app" (filled from the card by
+  // open_default_app_sheet in button_grid_basic_action_driver.h).
+  const SHEET_FILES = {
+    now_playing: ["now_playing_sheet.cpp", /constexpr const char \*PLAYER_NAME = "now_playing";/],
+    default: ["app_sheet.cpp", /def\.name = "app";/],
+    claude_usage: ["claude_usage_sheet.cpp", /def\.name = "claude_usage";/],
+    trading: ["trading_sheet.cpp", /def\.name = "trading";/],
+  };
   for (const built of api.COMPANION_APP_SHEETS_BUILT) {
     assert.ok(VALUES.includes(built));
-    assert.match(sheet, new RegExp('constexpr const char \\*PLAYER_NAME = "' + built + '";'));
+    const [file, pattern] = SHEET_FILES[built];
+    assert.match(fs.readFileSync(path.join(ROOT, "components/espdesktop/sheets", file), "utf8"), pattern, built);
   }
+  assert.deepEqual([...api.COMPANION_APP_SHEETS_BUILT].sort(), VALUES.slice(1).sort());
 });

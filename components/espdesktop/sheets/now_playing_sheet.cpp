@@ -1,4 +1,7 @@
-// The Spotify now-playing sheets and the service behind them.
+// The Music (now-playing) sheets and the service behind them. Phase N15: any
+// player the companion follows (Spotify, SoundCloud, YouTube Music, Apple
+// Music...); the source's name shows between the two times, and controls the
+// player does not offer (now_playing `controls`) are hidden or dimmed.
 //
 // Service (runs every loop pass, whether or not a sheet is open): takes the
 // snapshots and the pushed cover JPEG from now_playing_state.h, has the
@@ -186,6 +189,7 @@ struct PlayerUi {
   lv_obj_t *play{nullptr};
   lv_obj_t *next{nullptr};
   lv_obj_t *like{nullptr};
+  lv_obj_t *source{nullptr};  // the player's name ("SoundCloud"), between the two times (phase N15)
   int8_t heart{-1};  // what the heart shows: 0 plain, 1 liked (green), 2 unknown; -1 not drawn yet
 };
 
@@ -414,8 +418,13 @@ uint32_t shown_position(State &s, uint32_t now) {
 }
 
 bool can_seek(const State &s) {
-  return playback_available(s.snapshot) && s.snapshot.generation != 0 && s.snapshot.duration_ms > 0;
+  return playback_available(s.snapshot) && s.snapshot.generation != 0 && s.snapshot.duration_ms > 0 &&
+      offers(s.snapshot, CONTROL_SEEK);
 }
+
+// Phase N15: a control the player does not offer (now_playing `controls`)
+// is left out (heart, Up next, lyrics) or dimmed (the transport buttons).
+bool offers_queue(const State &s) { return offers(s.snapshot, CONTROL_QUEUE); }
 
 // ---------------------------------------------------------------------------
 // The cover
@@ -771,12 +780,15 @@ void render_text(State &s) {
   const Snapshot &snapshot = s.snapshot;
   if (nothing_playing(snapshot)) {
     set_song_text(w.title, "Nothing playing");
-    set_song_text(w.subtitle, "Start a song in Spotify on the computer");
+    set_song_text(w.subtitle, "Play some music on the computer");
     if (!s.banner_frozen) set_song_text(w.hidden_title, "");
+    set_song_text(w.source, "");
     return;
   }
   std::string title = display_text(snapshot.title);
-  if (title.empty()) title = display_text(snapshot.application_name.empty() ? "Spotify" : snapshot.application_name);
+  if (title.empty()) title = display_text(snapshot.application_name.empty() ? "Music" : snapshot.application_name);
+  // Where the song plays (phase N15): "Spotify", "SoundCloud", "Firefox".
+  set_song_text(w.source, display_text(snapshot.application_name));
   set_song_text(w.title, title);
   if (!s.banner_frozen) set_song_text(w.hidden_title, title);
   set_song_text(w.subtitle, join_artist_album(display_text(snapshot.artist), display_text(snapshot.album)));
@@ -785,6 +797,14 @@ void render_text(State &s) {
 void render_controls(State &s, uint32_t now) {
   PlayerUi &w = s.player_ui;
   ui::set_text(ui::button_label(w.play), shown_playing(s, now) ? ICON_PAUSE : ICON_PLAY);
+  const Snapshot &snapshot = s.snapshot;
+  // Phase N15: only what the player offers.
+  ui::set_enabled(w.play, offers(snapshot, CONTROL_PLAY_PAUSE));
+  ui::set_enabled(w.previous, offers(snapshot, CONTROL_PREVIOUS));
+  ui::set_enabled(w.next, offers(snapshot, CONTROL_NEXT));
+  ui::set_hidden(w.lyrics, !offers(snapshot, CONTROL_LYRICS));
+  ui::set_hidden(w.like, !offers(snapshot, CONTROL_LIKE));
+  if (w.queue_button) ui::set_hidden(w.queue_button, s.banner.away() || !offers_queue(s));
   // Lyrics need a song to belong to.
   ui::set_enabled(w.lyrics, !nothing_playing(s.snapshot) && s.lyrics != ui::NO_SHEET);
   const bool known = like_known(s);
@@ -930,7 +950,7 @@ void apply_banner(State &s, uint32_t now) {
     ui::set_hidden(w.banner, s.banner.phase() == BannerSlide::Phase::HIDDEN);
   }
   // With the banner gone, "Up next" goes too and the title appears.
-  if (w.queue_button) ui::set_hidden(w.queue_button, away);
+  if (w.queue_button) ui::set_hidden(w.queue_button, away || !offers_queue(s));
   if (w.hidden_title) {
     if (away) colour_hidden_title(s);
     ui::set_hidden(w.hidden_title, !away);
@@ -993,7 +1013,9 @@ void on_cover_tap(lv_event_t *event) {
 
 void on_close_tap(lv_event_t *) { ui::back(); }
 
-void on_queue_tap(lv_event_t *) { ui::open(state().queue); }
+void on_queue_tap(lv_event_t *) {
+  if (offers_queue(state())) ui::open(state().queue);
+}
 
 void on_lyrics_tap(lv_event_t *) { ui::open(state().lyrics); }
 
@@ -1201,6 +1223,10 @@ void build_player(lv_obj_t *root) {
 
   // The seek bar: a thin bar with a round knob and a tall touch target.
   build_progress(banner, w.progress, SEEK_X - bx, SEEK_Y - by, SEEK_WIDTH, TIMES_CENTRE_Y - by, TIME_WIDTH);
+  // The player's name, small, centred between the two times (phase N15).
+  w.source = song_label(banner, fonts.small, SEEK_WIDTH - 2 * TIME_WIDTH - 8, LV_TEXT_ALIGN_CENTER,
+                        ui::TextTone::SECONDARY);
+  ui::place(w.source, SEEK_X + TIME_WIDTH + 4 - bx, TIMES_CENTRE_Y - ui::line_height(fonts.small) / 2 - by);
 
   // Five round controls, symmetric around play / pause.
   const auto control = [banner, bx, by](const char *icon, ui::TapHandler tap, int32_t centre_x, int32_t size,
@@ -1345,7 +1371,8 @@ void render_header(State &s, SongHeader &w) {
   const Snapshot &snapshot = s.snapshot;
   const bool nothing = nothing_playing(snapshot);
   std::string title = nothing ? std::string("Nothing playing") : display_text(snapshot.title);
-  if (title.empty()) title = "Spotify";
+  if (title.empty()) title = snapshot.application_name.empty() ? std::string("Music")
+                                                                : display_text(snapshot.application_name);
   set_song_text(w.title, title);
   set_song_text(w.subtitle, nothing ? std::string() : display_text(snapshot.artist));
   layout_header(w);
@@ -1711,8 +1738,8 @@ void draw_unsynced(State &s, size_t start, size_t total) {
 void render_lyrics_controls(State &s, uint32_t now) {
   LyricsUi &w = s.lyrics_ui;
   ui::set_text(ui::button_label(w.play), shown_playing(s, now) ? ICON_PAUSE : ICON_PLAY);
-  ui::set_enabled(w.play, playback_available(s.snapshot));
-  ui::set_enabled(w.next, playback_available(s.snapshot));
+  ui::set_enabled(w.play, playback_available(s.snapshot) && offers(s.snapshot, CONTROL_PLAY_PAUSE));
+  ui::set_enabled(w.next, playback_available(s.snapshot) && offers(s.snapshot, CONTROL_NEXT));
 }
 
 // Draws what the lyrics are now and returns the delay until the next look.
@@ -1972,6 +1999,10 @@ void describe_json(std::string &json) {
                 snapshot.has_artwork ? "true" : "false");
   json += buffer;
   append_json_text(json, snapshot.title);
+  json += ",\"source\":";
+  append_json_text(json, snapshot.application_name);
+  std::snprintf(buffer, sizeof(buffer), ",\"controls\":%u", static_cast<unsigned>(snapshot.controls));
+  json += buffer;
   std::snprintf(buffer, sizeof(buffer),
                 ",\"auto_open\":%s,\"auto_opened\":%s,\"seeking\":%s,\"seek_pending\":%s,\"cover\":{\"shown\":%s,"
                 "\"ready\":%s,\"matches\":%s,\"decoding\":%s,\"thumbnail\":%s,\"average\":\"%06x\",\"revision\":%u,"

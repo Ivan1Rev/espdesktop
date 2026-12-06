@@ -1,56 +1,68 @@
 # ESP Desktop V2 (unofficial fork)
 
 This is an **unofficial fork** of [jtenniswood/espdesktop](https://github.com/jtenniswood/espdesktop)
-(EspDesktop), based on its release `v1.6.2`. It adds full-screen pop-ups ("sheets"), a Spotify player
-with lyrics, and widget cards to the **Guition ESP32-S3-4848S040** (4", 480 x 480) panel. Nothing here
+(EspDesktop), based on its release `v1.6.2`. It adds full-screen pop-ups ("sheets"), a music player
+with lyrics, widget cards, several home pages, saved layouts and small games to the
+**Guition ESP32-S3-4848S040** (4", 480 x 480) panel. Nothing here
 is supported by the upstream project; please do not report problems with this fork upstream.
 
 - Branch `v2` (this branch): the firmware and its web editor.
-- Branch [`v2-linux-companion`](https://github.com/Ivan1Rev/espdesktop/tree/v2-linux-companion): the Linux
-  companion with the Spotify bridge (see "Spotify on the panel" below).
+- Branch [`v2-linux-companion`](https://github.com/Ivan1Rev/espdesktop/tree/v2-linux-companion): despite its
+  name, it holds the **Linux, Windows and Mac companions** with this fork's music and info additions (see
+  "The computer side" below).
 - Releases: [github.com/Ivan1Rev/espdesktop/releases](https://github.com/Ivan1Rev/espdesktop/releases)
 
 ## What V2 adds
 
+**Pop-ups and tools**
 - **Sheets:** full-screen glass-style pop-ups with one shared look (title row, close / back button,
   dithered gradient background). Swipe right from the left edge to go back.
-- **Tools launcher:** a grid of the built-in tools (today the calculator and the timer).
-- **Calculator:** a full-screen calculator (percent, sign, backspace, repeated "=", up to 9 digits).
-- **Timer and stopwatch:** presets, +/- one minute, pause / resume; it keeps counting while closed and
-  opens a "Time's up" sheet when it ends.
-- **Spotify player:** the album cover fills the screen with a frosted panel showing title, artist and
-  album, a seek bar you can drag, previous / play-pause / next and like. Tap the cover to hide the panel
-  and see the whole cover.
-- **Up next:** the next songs in the Spotify queue; tap a row to play it.
-- **Lyrics:** time-synced lyrics that follow the song (Spotify's own lyrics, else LRCLIB), with a small
-  player strip; plain lyrics when no timing is available.
-- **Widget cards:** in the web editor's card picker, under "Widgets on the panel":
-  - *Spotify*: the cover and song on the card; a tap opens the player (and starts Spotify on the computer
-    when it is not running).
-  - *Timer*: the time left shows on the card; a tap opens the timer.
-  - *Games & tools*: opens the tools launcher.
-  - *Clock*: a large digital clock, with optional seconds, AM / PM and date; it picks the biggest size
-    that fits the card.
-  - *Analog clock*: a clock face with hands (optional second hand); wide cards show the day and date
-    beside it.
-  - *Date*: weekday, day number and month.
-  - *Weather*: current conditions, today's high / low and, on bigger cards, a few hours or days ahead; a
-    tap opens the forecast. It shows "No weather data" until the Linux companion sends some, and dims
-    old data.
-- **Weather forecast pop-up:** now, feels-like, the next hours and the next days, with a refresh button.
-- **Several home pages:** up to five home pages; swipe left / right between them, with page dots at the
-  bottom. In the web editor: a "Pages 1 2 3 +" row to add, reorder and delete pages, and "Move to Page"
-  on a card's menu.
-- **App card pop-up:** an app card can also open the Spotify player when tapped ("Pop-up on the panel");
-  when Spotify is already running the tap only opens the player.
-- **Clock bar options:** seconds, AM / PM, a centred time, the weather (icon, temperature and place),
-  and a small green note while a song plays.
-- **Card content centring** option for icon + label cards.
-- **Auto-open player** on a new song (panel setting, off by default).
+- **Games & tools launcher:** Merge (the 2048 game), Snake, Tic-tac-toe, Pairs, the calculator, the timer and
+  the calendar; best scores are kept and can be reset.
+- **Calculator:** percent, sign, backspace, repeated "=", up to 9 digits.
+- **Timer and stopwatch:** presets, +/- one minute, pause / resume; keeps counting while closed and opens a
+  "Time's up" pop-up when it ends.
+- **Calendar:** the month with today marked and dots on days with events, previous / next month, and the
+  next three events (from iCal links set in the Linux companion).
+- **Settings pop-up:** brightness, "Match my computer screen", warm light (or "Follow computer night light"),
+  the clock-bar switches and saved layouts. With "Pull down for settings" a swipe down from the clock bar
+  opens it.
+- **App pop-ups:** an app card can also open a pop-up on the panel when tapped: an app pop-up (the app's
+  shortcuts and whether it is in front), the music player, a Claude usage view, or a TradingView-style candle
+  chart with a price scale, timeframes and symbols.
 
-All new settings default to off or to the stock behaviour. Planned but **not built yet**: games, the
-calendar pop-up (clock and date cards are not tappable until it exists), performance and settings widgets,
-Claude usage and TradingView pop-ups (some of these names already appear in the card contract).
+**Music**
+- **Player:** the album cover fills the screen with a frosted panel showing title, artist, album and where it
+  plays, a seek bar, previous / play-pause / next; tap the cover to hide the panel. Only the buttons the player
+  offers are shown.
+- **Up next and like:** with Spotify on Linux and the companion's Spicetify extension.
+- **Lyrics:** time-synced when available (Spotify's own lyrics with the extension, otherwise LRCLIB).
+- **Music from any player:** on Linux every MPRIS player (Spotify, browser tabs such as SoundCloud or
+  YouTube Music, VLC, ...); Windows and Mac support is written but not yet tested (see below).
+
+**Widget cards** (web editor, "Widgets on the panel"; a tap opens the matching pop-up)
+- *Music*: a music icon with small bars while something plays, or the album cover and song.
+- *Clock*, *Analog clock* and *Date*: the biggest size that fits, optional seconds, AM / PM and date; the
+  date card can list the next events.
+- *Weather*: today's temperature with the place by default; "Show details" adds the conditions, high / low
+  and tomorrow on bigger cards. A tap opens the forecast (now, feels-like, yesterday / today / tomorrow and
+  the next hours).
+- *Performance*: CPU, GPU and RAM with bars; a tap opens "This PC" with 60-second graphs.
+- *Timer*, *Games & tools*, *Settings* and *Layouts*.
+
+**Pages, layouts and the clock bar**
+- **Several home pages:** up to five; swipe between them, with page dots. The web editor adds, reorders and
+  deletes pages and moves cards between them.
+- **Saved layouts:** up to eight named layouts (cards and pages, never the settings) stored on the panel;
+  save, switch and delete them on the panel or in the web editor.
+- **Clock bar options:** seconds, AM / PM, a centred time, the weather and a now-playing note.
+- **Warm light:** a whole-screen warm filter (this board only), set by hand or following the computer's
+  night light.
+- **Other:** card content centring, auto-open of the player on a new song (off by default), and fewer
+  screen redraws while idle.
+
+All new settings default to off or to the stock behaviour. Planned but **not built yet**: using the
+board's SD card for layouts.
 
 No screenshots yet: pictures of a panel in daily use would show someone's own music and apps.
 
@@ -85,7 +97,7 @@ upstream configurations and do not get the V2 additions.
 ~~~sh
 npm ci
 python3 scripts/build.py www
-cd builds && esphome -s firmware_version v1.6.2-v2.2 \
+cd builds && esphome -s firmware_version v1.6.2-v2.3 \
   -s espdesktop_component_url file://$(cd .. && pwd) \
   -s mdi_font_file $(cd .. && pwd)/common/assets/fonts/espdesktop-icons-1.ttf \
   compile guition-esp32-s3-4848s040.factory.yaml
@@ -103,33 +115,58 @@ state (`/api/v1/debug/*`). They have no authentication, so they are **not** in a
 release. To use them on a development panel on a network you trust, uncomment the `debug_remote` line in
 `builds/spotify-popup.yaml` and build that file. Never share an image built that way.
 
-## Spotify on the panel
+## The computer side
 
-The panel side works with any companion that sends the now-playing data. Today only the **Linux companion**
-on the [`v2-linux-companion`](https://github.com/Ivan1Rev/espdesktop/tree/v2-linux-companion) branch does
-(the stock macOS and Windows apps do not send it).
+The panel shows what a desktop companion sends. The stock macOS and Windows apps from upstream do not send
+the fork's music or info data; the companions on the
+[`v2-linux-companion`](https://github.com/Ivan1Rev/espdesktop/tree/v2-linux-companion) branch do.
 
-1. Run the Linux companion from that branch (`python3 linux/run.py`, see `linux/README.md`) and pair it
-   with the panel as usual. It also adds Hyprland support (window switching, lock, keyboard shortcuts via
-   `ydotool`), sound and PC-stat cards.
-2. Install [Spicetify](https://spicetify.app/) and the companion's extension
-   (`linux/spicetify/README.md`):
+**Linux (used and tested with this fork).** Run it from that branch (`python3 linux/run.py`, see
+`linux/README.md`) and pair it with the panel as usual. It also adds Hyprland support (window switching,
+lock, keyboard shortcuts via `ydotool`), sound and PC-stat cards.
 
-   ~~~sh
-   python3 linux/tools/install_spicetify_extension.py
-   spicetify config extensions espdesktop-nowplaying.js
-   spicetify apply      # with Spotify closed
-   ~~~
+- Music: every MPRIS player is followed. For the heart, Up next and Spotify's own lyrics, install
+  [Spicetify](https://spicetify.app/) and the companion's extension (`linux/spicetify/README.md`):
 
-3. Add a Spotify widget card (or set "Pop-up on the panel" on a Spotify app card) in the panel's web editor.
+  ~~~sh
+  python3 linux/tools/install_spicetify_extension.py
+  spicetify config extensions espdesktop-nowplaying.js
+  spicetify apply      # with Spotify closed
+  ~~~
 
-**Weather on the panel** also comes from the Linux companion (its "info feeds", using
-[Open-Meteo](https://open-meteo.com): free, no account). It starts on its own once the panel asks for
-weather (a weather card, or "Show weather" in the clock bar settings). The companion also has PC
-performance and display (brightness / night light) feeds for widgets that are not built on the panel yet.
-The weather feed's place is set in the companion's config,
-`~/.config/espdesktop-companion/feeds.json` (`weather.label`, `latitude`, `longitude`); the default is
-London.
+  `~/.config/espdesktop-companion/media.json` can pin or ignore players.
+- Info feeds, only in the Linux companion, set in `~/.config/espdesktop-companion/feeds.json` (written with
+  defaults on the first start; see `linux/README.md`):
+  - weather from [Open-Meteo](https://open-meteo.com) (free, no account). The place is `weather.label`,
+    `latitude` and `longitude`; the default is London;
+  - calendar from your own iCal links (`calendar.ics_urls`, empty by default);
+  - the TradingView-style chart from Yahoo / Binance public data (a generic starter list of symbols; set your
+    own in `trading.symbols`);
+  - Claude usage, read from a file written by `linux/tools/claude_usage_statusline.py` (a Claude Code status
+    line);
+  - performance extras (GPU, download) and the computer screen's brightness and night light.
+
+**Windows and Mac: written, not yet tested on real hardware.** Both apps on that branch have music (now
+playing) support: Windows reads its own media controls, the Mac app reads Now Playing through the bundled
+[mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) (AppleScript fallback). Lyrics come
+from LRCLIB; there is no heart or Up next. Neither has been run on a real Windows PC or Mac yet, and no
+Windows or Mac builds are published here. To build and test them yourself:
+
+- Windows (see `windows/README.md`; .NET 10 SDK, Node.js, Python 3):
+
+  ~~~powershell
+  npm ci
+  dotnet run -c Release --project windows/EspDesktop.Tests
+  dotnet run -c Release --project windows/EspDesktop
+  ~~~
+
+- Mac (see `macos/EspDesktop/README.md`; macOS 13+, `brew install cmake` for the adapter):
+
+  ~~~bash
+  cd macos/EspDesktop
+  ./Run\ EspDesktop.command                      # quick local run
+  ALLOW_ADHOC=1 ./Packaging/build_standalone.sh   # app bundle in .build/standalone
+  ~~~
 
 ## Credits and license
 
@@ -138,6 +175,8 @@ London.
 - [jdnla](https://github.com/jdnla): the Linux companion, from the `companion-platform` branch of
   [jdnla/espdesktop](https://github.com/jdnla/espdesktop) (upstream pull request #646, not merged at the time
   of writing). The `v2-linux-companion` branch is that work plus this fork's additions.
+- [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) by Jonas van den Berg and contributors
+  (BSD 3-Clause), used by the Mac companion on the `v2-linux-companion` branch.
 - License unchanged: see [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 The upstream README follows.

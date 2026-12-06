@@ -16,7 +16,8 @@
         "date",
         "performance",
         "settings",
-        "timer"
+        "timer",
+        "layouts"
       ],
       "defaultValue": "now_playing",
       "omitDefault": false
@@ -44,6 +45,18 @@
       "label": "Hide the date",
       "kind": "flag",
       "omitDefault": true
+    },
+    {
+      "name": "widget_cover",
+      "label": "Card shows the album cover",
+      "kind": "flag",
+      "omitDefault": true
+    },
+    {
+      "name": "widget_details",
+      "label": "Show details",
+      "kind": "flag",
+      "omitDefault": true
     }
   ],
   "normalization": {
@@ -64,7 +77,9 @@
       "widget_app",
       "widget_seconds",
       "widget_am_pm",
-      "widget_no_date"
+      "widget_no_date",
+      "widget_cover",
+      "widget_details"
     ],
     "optionHook": "normalize_widget_options"
   },

@@ -9,6 +9,7 @@
 #   - the Spotify now-playing package (common/device/now_playing_popup.yaml)
 #   - the full-screen sheets package (common/device/sheets.yaml): tools
 #     launcher, calculator, timer / stopwatch, Spotify player and lyrics
+#   - the saved layouts package (common/device/layouts.yaml)
 #   - firmware_manifest_slug points at a manifest that does not exist, so the
 #     stock auto-updater never replaces this fork with an official build
 #     (updates of the fork: download the next release from the fork's GitHub
@@ -37,6 +38,7 @@ packages:
   core: !include ../devices/guition-esp32-s3-4848s040/packages.yaml
   now_playing_popup: !include ../common/device/now_playing_popup.yaml
   sheets: !include ../common/device/sheets.yaml
+  layouts: !include ../common/device/layouts.yaml
 
 esphome:
   name_add_mac_suffix: true

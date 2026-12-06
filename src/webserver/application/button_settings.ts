@@ -924,12 +924,20 @@ export function createButtonSettingsFeature(
                     companion_subpage: "Open a nested page of Companion cards.",
                     companion_url: "Open a URL on the paired Windows PC.",
                 };
-                // Fork add-on: one tile per built widget kind instead of "Widget".
+                // Fork add-on: one tile per built widget kind instead of "Widget",
+                // FIRST in the dialog (phase N15: the owner missed them below the fold).
                 const widgetOption = options.find(option => option.key === "widget");
+                if (widgetOption) {
+                    renderGrid(WIDGET_PICKER_TILES.map(tile => ({
+                        key: tile.key, label: tile.label, icon: tile.icon, description: tile.description,
+                        disabled: widgetOption.disabled, connector: widgetOption.connector, widgetKind: tile.kind,
+                    })), "Widgets on the panel");
+                }
                 const grid = renderGrid(options.filter(option => !option.key.startsWith("companion_obs") &&
                     !isShortcutOption(option.key) && option.key !== "widget").map(option => windowsCompanion
                         ? { ...option, label: option.key === "companion_folder" ? "Folders" : option.label,
-                            description: windowsDescriptions[option.key] ?? option.description } : option));
+                            description: windowsDescriptions[option.key] ?? option.description } : option),
+                    widgetOption ? "Other cards" : undefined);
                 const groupButton = (key: "obs_group" | "apple_shortcuts_group", label: string, icon: string, description: string) =>
                     pickerButton({ key, label, icon, description, disabled: false, connector: "mac_companion" },
                         () => openPickerGroup(key));
@@ -939,13 +947,6 @@ export function createButtonSettingsFeature(
                 }
                 if (obsOptions.length) {
                     grid.appendChild(groupButton("obs_group", "OBS Studio", "monitor-multiple", "Add scene, audio, and broadcast controls."));
-                }
-                if (widgetOption) {
-                    const widgets = renderGrid(WIDGET_PICKER_TILES.map(tile => ({
-                        key: tile.key, label: tile.label, icon: tile.icon, description: tile.description,
-                        disabled: widgetOption.disabled, connector: widgetOption.connector, widgetKind: tile.kind,
-                    })), "Widgets on the panel");
-                    if (widgets.parentElement) widgets.parentElement.style.marginTop = "16px";
                 }
             }
             field.appendChild(picker);

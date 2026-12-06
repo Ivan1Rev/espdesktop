@@ -7,6 +7,7 @@
 #include <array>
 #include <atomic>
 #include <cctype>
+#include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -41,6 +42,7 @@
 #include "card_availability.h"
 #include "card_text_contrast.h"
 #endif
+#include "redraw_stats.h"
 
 inline CompanionPendingActions &companion_pending_actions() {
   return companion_runtime_service().pending_actions;
@@ -362,6 +364,34 @@ inline bool companion_value(const std::string &control_id, int &value) {
   return companion_runtime_service().value(control_id, value);
 }
 
+// Fork (P11): the control a slider on the panel last sent, and when. The
+// runtime skips the card refresh for a value.state that repeats the stored
+// value; right after a drag the companion's answer must still put the slider
+// back where the computer is, even when that value did not change.
+struct CompanionValueTouch {
+  std::string control;
+  uint32_t at{0};
+};
+
+inline CompanionValueTouch &companion_value_touch() {
+  static CompanionValueTouch touch;
+  return touch;
+}
+
+inline uint32_t companion_value_clock_ms() {
+  return static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
+      std::chrono::steady_clock::now().time_since_epoch()).count());
+}
+
+inline void companion_note_value_sent(const std::string &control_id) {
+  companion_value_touch() = CompanionValueTouch{control_id, companion_value_clock_ms()};
+}
+
+inline bool companion_value_recently_sent(const std::string &control_id) {
+  const auto &touch = companion_value_touch();
+  return !touch.control.empty() && touch.control == control_id && companion_value_clock_ms() - touch.at < 5000;
+}
+
 inline void companion_set_value(const std::string &control_id, int value) {
   if (!companion_value_control_valid(control_id)) return;
   value = std::max(0, std::min(100, value));
@@ -369,6 +399,25 @@ inline void companion_set_value(const std::string &control_id, int value) {
   constexpr size_t max_obs_values = 40 + 40;
   const size_t limit = control_id.rfind("obs.", 0) == 0 ? max_obs_values : max_mac_values;
   companion_runtime_service().set_value(control_id, value, limit);
+  espdesktop::redraw::count(espdesktop::redraw::Source::VALUES);
+  if (companion_value_recently_sent(control_id) ||
+      !espdesktop::redraw::fix_enabled(espdesktop::redraw::Fix::VALUES))
+    companion_request_card_refresh();
+}
+
+// Fork add-on (P11): panel setting companion_focus_highlight (default on =
+// stock). Off: app cards never light up for the app in front on the
+// computer (scene / output state of OBS cards is not affected).
+inline std::atomic<bool> &companion_focus_highlight_flag() {
+  static std::atomic<bool> enabled{true};
+  return enabled;
+}
+
+inline bool companion_focus_highlight_enabled() { return companion_focus_highlight_flag().load(); }
+
+inline void companion_set_focus_highlight(bool enabled) {
+  if (companion_focus_highlight_flag().exchange(enabled) == enabled) return;
+  companion_runtime_service().request_focus_refresh();
 }
 
 inline void companion_remove_value(const std::string &control_id, bool no_input_device = false) {
@@ -922,7 +971,7 @@ inline void companion_apply_card_focus(lv_obj_t *button, const std::string &acti
         active = companion_action_available(current, action_id) &&
           companion_published_action(current, "obs.selected." + scene_id);
       }
-    } else {
+    } else if (companion_focus_highlight_enabled()) {
       active = snapshot ? companion_action_focused(*snapshot, focus_id, true)
                         : companion_action_active(focus_id, true);
     }
@@ -1464,11 +1513,17 @@ inline void companion_render_slider(const CompanionSliderRef &ref, const Compani
       lv_label_set_display_text(ref.text_label, label.c_str());
   }
   if (available) {
-    lv_slider_set_value(ref.slider, value->value, LV_ANIM_OFF);
-    lv_obj_send_event(ref.slider, LV_EVENT_VALUE_CHANGED, nullptr);
+    // Fork (P11): an unchanged value on an enabled slider redraws nothing.
+    const bool unchanged = lv_slider_get_value(ref.slider) == value->value &&
+                           !lv_obj_has_state(ref.slider, LV_STATE_DISABLED) &&
+                           espdesktop::redraw::fix_enabled(espdesktop::redraw::Fix::SLIDERS);
+    if (!unchanged) {
+      lv_slider_set_value(ref.slider, value->value, LV_ANIM_OFF);
+      lv_obj_send_event(ref.slider, LV_EVENT_VALUE_CHANGED, nullptr);
+    }
     if (ref.has_icon_on && ref.icon_label && lv_obj_is_valid(ref.icon_label)) {
-      lv_label_set_text(
-        ref.icon_label, value->value > 0 ? ref.icon_on : ref.icon_off);
+      const char *icon = value->value > 0 ? ref.icon_on : ref.icon_off;
+      if (icon && std::strcmp(lv_label_get_text(ref.icon_label), icon) != 0) lv_label_set_text(ref.icon_label, icon);
     }
     lv_obj_clear_state(ref.slider, LV_STATE_DISABLED);
   } else {
@@ -1503,17 +1558,32 @@ inline void companion_refresh_action_card(CompanionCardRef &ref, const Companion
 }
 
 inline void companion_refresh_cards_if_requested() {
+  using espdesktop::redraw::Source;
   const bool full_refresh = companion_card_refresh_requested().exchange(false);
   const bool focus_refresh = companion_runtime_service().consume_focus_refresh_request();
   if (!full_refresh && !focus_refresh) return;
   auto &refs = companion_card_refs();
   const auto snapshot = companion_runtime_snapshot();
   if (!full_refresh) {
+    espdesktop::redraw::count(Source::FOCUS);
+    espdesktop::redraw::Scope scope(Source::FOCUS);
     companion_refresh_card_focus(snapshot);
     return;
   }
+  // Fork (P11): why the refresh was asked for. system_metrics alone (every
+  // 2 s) only changes what metric cards show: refresh just those.
+  const uint32_t reasons = companion_runtime_service().consume_refresh_reasons();
+  constexpr uint32_t METRICS = CompanionRuntimeService::REFRESH_METRICS;
+  const Source source = reasons == METRICS ? Source::METRICS
+      : reasons == CompanionRuntimeService::REFRESH_CATALOGUE ? Source::CATALOGUE
+      : reasons == CompanionRuntimeService::REFRESH_VALUES ? Source::VALUES : Source::CARDS;
+  espdesktop::redraw::count(source);
+  espdesktop::redraw::Scope scope(source);
+  const bool metrics_only = reasons == METRICS && !focus_refresh &&
+                            espdesktop::redraw::fix_enabled(espdesktop::redraw::Fix::METRICS);
   // Keep the command and its label in sync before lower-priority card work.
   for (auto &ref : refs) {
+    if (metrics_only) break;
     if (ref.action_id != "obs.take" || !ref.button || !lv_obj_is_valid(ref.button)) continue;
     companion_set_rendered_obs_action(ref, snapshot);
     companion_refresh_action_card(ref, snapshot);
@@ -1560,10 +1630,15 @@ inline void companion_refresh_cards_if_requested() {
       ++it;
       continue;
     }
+    if (metrics_only) {
+      ++it;
+      continue;
+    }
     if (companion_obs_tokenized_card(it->action_id)) companion_set_rendered_obs_action(*it, snapshot);
     companion_refresh_action_card(*it, snapshot);
     ++it;
   }
+  if (metrics_only) return;
   for (const auto &ref : companion_view_registry().mutes)
     companion_apply_mute_state(ref, snapshot);
   auto &sliders = companion_slider_refs();

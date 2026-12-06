@@ -48,6 +48,32 @@ class MipiRgb : public display::Display {
   // then undefined: retry) or the panel is not double buffered (use
   // copy_presented_frame on the loop instead).
   bool snapshot_presented_frame(uint16_t *pixels, size_t pixel_count) const;
+  // Fork (P11) measurements, main loop only: frames presented, pixels
+  // written by LVGL, pixels copied between the buffers after each present
+  // (and what one union rectangle would have copied), and the time the copy
+  // took. Counters run since boot; the *_max fields since the last read.
+  struct PresentStats {
+    uint32_t presented{0};
+    uint64_t written_px{0};
+    uint64_t copied_px{0};
+    uint64_t union_px{0};
+    uint64_t copy_us{0};
+    uint32_t copy_max_us{0};
+    uint32_t copied_max_px{0};
+    uint32_t union_max_px{0};
+    uint32_t rects_max{0};
+  };
+  PresentStats take_present_stats() {
+    PresentStats out = this->present_stats_;
+    this->present_stats_.copy_max_us = 0;
+    this->present_stats_.copied_max_px = 0;
+    this->present_stats_.union_max_px = 0;
+    this->present_stats_.rects_max = 0;
+    return out;
+  }
+  // 1 = the stock single union rectangle; up to FrameBufferPair::MAX_RECTS.
+  void set_max_dirty_rects(size_t count) { this->frames_.set_max_rects(count); }
+  size_t max_dirty_rects() const { return this->frames_.max_rects(); }
 #endif
   void setup() override;
   void loop() override;
@@ -102,6 +128,7 @@ class MipiRgb : public display::Display {
   // presenting and swapping, even while the front buffer is stable.
   std::atomic<uint32_t> present_sequence_{0};
   std::atomic<const uint16_t *> presented_{nullptr};
+  PresentStats present_stats_{};
 #endif
   StaticSemaphore_t frame_done_storage_{};
   SemaphoreHandle_t frame_done_ = nullptr;

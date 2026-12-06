@@ -378,7 +378,7 @@ class CompanionRuntimeService {
     if (definitions.size() > COMPANION_MAX_REMOTE_DEFINITIONS_PER_CATALOGUE)
       definitions.resize(COMPANION_MAX_REMOTE_DEFINITIONS_PER_CATALOGUE);
     remote_definitions_ = std::move(definitions);
-    request_refresh_();
+    request_refresh_(REFRESH_CATALOGUE);
   }
 
   void set_actions(CompanionActionList actions) {
@@ -386,7 +386,7 @@ class CompanionRuntimeService {
     if (actions == actions_) return;
     if (!actions.empty()) ++action_catalogue_generation_;
     actions_ = std::move(actions);
-    request_refresh_();
+    request_refresh_(REFRESH_CATALOGUE);
   }
 
   void set_obs_actions(CompanionActionList actions) {
@@ -397,7 +397,7 @@ class CompanionRuntimeService {
     actions_.erase(std::remove_if(first_obs, actions_.end(), is_obs), actions_.end());
     for (auto &action : actions) actions_.push_back(std::move(action));
     if (!actions_.empty()) ++action_catalogue_generation_;
-    request_refresh_();
+    request_refresh_(REFRESH_CATALOGUE);
   }
 
   void set_keyboard_actions_supported(bool supported) {
@@ -417,6 +417,18 @@ class CompanionRuntimeService {
     return connected_ && windows_shortcuts_;
   }
 
+  // Fork add-on (app pop-ups): the companion closes an app's window on
+  // "window.close.<app id>" (capability window_close; Linux on Hyprland).
+  void set_window_close_supported(bool supported) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    window_close_supported_ = supported;
+  }
+
+  bool window_close_supported() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return connected_ && window_close_supported_;
+  }
+
   bool shortcut_page_ready(const std::string &owner) const {
     std::lock_guard<std::mutex> lock(mutex_);
     return connected_ && keyboard_actions_supported_ &&
@@ -425,6 +437,7 @@ class CompanionRuntimeService {
 
   void set_value(const std::string &control_id, int value, size_t limit = 0) {
     std::lock_guard<std::mutex> lock(mutex_);
+    bool changed = false;
     auto item = std::find_if(values_.begin(), values_.end(),
       [&control_id](const CompanionValue &candidate) { return candidate.id == control_id; });
     if (item == values_.end()) {
@@ -436,13 +449,24 @@ class CompanionRuntimeService {
         if (static_cast<size_t>(used) >= limit) return;
       }
       values_.push_back({control_id, value});
+      changed = true;
     } else {
+      changed = item->value != value;
       item->value = value;
     }
-    if (control_id == "media.input_mute") no_input_device_ = false;
-    for (auto &pending : pending_mutes_)
-      if (pending.acknowledged && pending.control == control_id && pending.value == value) pending = {};
-    request_refresh_();
+    if (control_id == "media.input_mute") {
+      changed = changed || no_input_device_;
+      no_input_device_ = false;
+    }
+    for (auto &pending : pending_mutes_) {
+      if (pending.acknowledged && pending.control == control_id && pending.value == value) {
+        pending = {};
+        changed = true;
+      }
+    }
+    // Fork (P11): the companion repeats unchanged values; redrawing every
+    // slider and mute card for them is waste.
+    if (changed) request_refresh_(REFRESH_VALUES);
   }
 
   void remove_value(const std::string &control_id, bool no_input_device = false) {
@@ -453,13 +477,13 @@ class CompanionRuntimeService {
     values_.erase(std::remove_if(values_.begin(), values_.end(),
       [&control_id](const CompanionValue &candidate) { return candidate.id == control_id; }),
       values_.end());
-    request_refresh_();
+    request_refresh_(REFRESH_VALUES);
   }
 
   void set_system_metrics(CompanionSystemMetricsSnapshot snapshot) {
     std::lock_guard<std::mutex> lock(mutex_);
     system_metrics_ = std::move(snapshot);
-    request_refresh_();
+    request_refresh_(REFRESH_METRICS);
   }
 
   void set_app_subpage_mode(CompanionAppSubpageMode mode) {
@@ -593,19 +617,32 @@ class CompanionRuntimeService {
       closed_app_subpage_action_id_.clear();
       keyboard_actions_supported_ = false;
       windows_shortcuts_ = false;
+      window_close_supported_ = false;
       system_metrics_ = {};
     }
     request_refresh_();
   }
 
+  // Fork (P11): why the card refresh was asked for (bits below). Zero when
+  // the flag was set directly (refresh_flag()): treat that as "everything".
+  static constexpr uint32_t REFRESH_OTHER = 1u << 0;
+  static constexpr uint32_t REFRESH_METRICS = 1u << 1;
+  static constexpr uint32_t REFRESH_CATALOGUE = 1u << 2;
+  static constexpr uint32_t REFRESH_VALUES = 1u << 3;
+  uint32_t consume_refresh_reasons() { return refresh_reasons_.exchange(0); }
+
   void request_refresh() { request_refresh_(); }
+  void request_focus_refresh() { focus_refresh_requested_.store(true); }
   bool consume_refresh_request() { return refresh_requested_.exchange(false); }
   bool consume_focus_refresh_request() { return focus_refresh_requested_.exchange(false); }
   bool focus_refresh_pending() const { return focus_refresh_requested_.load(); }
   std::atomic<bool> &refresh_flag() { return refresh_requested_; }
 
  private:
-  void request_refresh_() { refresh_requested_.store(true); }
+  void request_refresh_(uint32_t reason = REFRESH_OTHER) {
+    refresh_reasons_.fetch_or(reason);
+    refresh_requested_.store(true);
+  }
 
   mutable std::mutex mutex_;
   CompanionActionList actions_;
@@ -634,9 +671,11 @@ class CompanionRuntimeService {
   std::string closed_app_subpage_action_id_;
   bool keyboard_actions_supported_{false};
   bool windows_shortcuts_{false};
+  bool window_close_supported_{false};
   bool connected_{false};
   CompanionSystemMetricsSnapshot system_metrics_;
   std::atomic<bool> mac_update_required_{false};
   std::atomic<bool> refresh_requested_{false};
+  std::atomic<uint32_t> refresh_reasons_{0};
   std::atomic<bool> focus_refresh_requested_{false};
 };

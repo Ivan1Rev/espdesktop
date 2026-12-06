@@ -6,6 +6,7 @@
 # Wi-Fi saved through the captive portal keeps its key) plus:
 #   - the Spotify now-playing package (common/device/now_playing_popup.yaml)
 #   - the full-screen sheets package (common/device/sheets.yaml)
+#   - the saved layouts package (common/device/layouts.yaml)
 #   - OPTIONAL, OFF by default: the debug remote package
 #     (common/device/debug_remote.yaml, see below)
 #   - a manifest slug that does not exist, so the stock auto-updater never
@@ -21,7 +22,7 @@
 substitutions:
   name: "espdesktop-4848s040"
   friendly_name: "Guition ESP32-S3-4848S040"
-  firmware_version: "v1.6.2-v2.2-dev"
+  firmware_version: "v1.6.2-v2.3-dev"
   # No such manifest exists on espdesktop.com: update checks get a 404, so the
   # stock auto-updater can never replace this fork with an official build.
   firmware_manifest_slug: "guition-esp32-s3-4848s040-v2-fork"
@@ -44,6 +45,10 @@ packages:
   # Full-screen sheets: tools launcher, calculator, timer. Remove this line
   # (and the `sheets` source below) for a build without them.
   sheets: !include ../common/device/sheets.yaml
+  # Saved layouts (cards and pages, never the settings) on the panel's own
+  # storage, the /api/v1/layouts endpoints and the layouts sheet. Remove this
+  # line for a build without them.
+  layouts: !include ../common/device/layouts.yaml
 
 esphome:
   name_add_mac_suffix: true

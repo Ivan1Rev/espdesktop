@@ -19,6 +19,8 @@ constexpr size_t COMPANION_APP_ICON_PIXEL_BYTES = 172800;
 constexpr const char *COMPANION_APP_ICONS_CAPABILITY = "app_icons";
 constexpr const char *COMPANION_APP_ICONS_ALPHA_CAPABILITY = "app_icons_alpha";
 constexpr const char *COMPANION_APP_ICONS_HIGH_RESOLUTION_CAPABILITY = "app_icons_240";
+constexpr const char *COMPANION_WINDOW_CLOSE_CAPABILITY = "window_close";
+constexpr const char *COMPANION_WINDOW_CLOSE_ACTION_PREFIX = "window.close.";
 
 constexpr bool COMPANION_BROWSER_STARTS_PAIRING = true;
 constexpr bool COMPANION_BROWSER_EXPOSES_PAIRING_CODE = true;
